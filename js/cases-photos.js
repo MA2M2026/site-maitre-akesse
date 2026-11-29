@@ -33,11 +33,13 @@
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-case-choisir'; b.dataset.boutonLibre = '';
         b.setAttribute('aria-label', (c.fichier ? T('Remplacer la photo : ', 'Replace the photo: ') : T('Choisir la photo : ', 'Choose the photo: ')) + c.titre);
         const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy';
-        if (c.fichier) { if (!c.adresse) c.adresse = URL.createObjectURL(c.fichier); img.src = c.adresse; } else if (c.exemple) img.src = c.exemple;
+        // (29/11/2026, propriétaire) case vide : pas d'image d'exemple, seulement le « + » et le nom de la photo demandée
+        if (c.fichier) { if (!c.adresse) c.adresse = URL.createObjectURL(c.fichier); img.src = c.adresse; }
         const nom = document.createElement('span'); nom.className = 'pc-case-nom'; nom.textContent = c.titre;
         const signe = document.createElement('i'); signe.setAttribute('aria-hidden', 'true'); signe.className = 'pc-case-signe';
         signe.textContent = c.enCours ? '…' : c.fichier ? '✓' : '+';
-        b.append(img, signe, nom);
+        if (c.fichier) b.append(img); else b.append(Object.assign(document.createElement('span'), { className: 'pc-case-vide' }));
+        b.append(signe, nom);
         b.addEventListener('click', () => { choisie = k; choix.value = ''; choix.click(); });
         el.appendChild(b);
         if (c.fichier) {

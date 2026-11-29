@@ -92,10 +92,15 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     ok(new RegExp(photo + '-photo\\.webp').test(couv.photo) && new RegExp(photo + '-masque\\.webp').test(couv.masque) && couv.blanc && !couv.decoupe && !couv.voile && Math.abs(couv.bas - couv.ecran) <= 2,
       n + 'couverture plein écran : sa photo entière, « MA2M » blanc derrière la mannequin, sans voile');
     ok(couv.touchable, n + 'bandeau des cookies affiché : « Continuer » reste touchable');
+    // (29/11/2026, propriétaire) écran fixe : la page ne défile pas, ni bas de page ni bouton « Appli MA2M », la fiche tient dans l'écran
+    const fixe = await p.evaluate(() => ({ page: document.documentElement.scrollHeight - innerHeight, pied: [...document.querySelectorAll('.site-footer, .ma2m-installer, .bandeau-integrer')].some((e) => e.getClientRects().length) }));
+    ok(fixe.page <= 1 && !fixe.pied, n + 'écran fixe : la page ne défile pas, ni bas de page ni bouton « Appli » (' + JSON.stringify(fixe) + ')');
     if (await p.isVisible('#bandeau-cookies [data-cookies="non"]')) await p.click('#bandeau-cookies [data-cookies="non"]');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
     const doc = await p.getAttribute('#fiche .pc-doc', 'href');
     const pdf = await p.evaluate((u) => fetch(u, { method: 'HEAD' }).then((r) => r.status), doc);
+    { const deb = await p.evaluate(() => { const e = document.getElementById('fiche'); return e.scrollHeight - e.clientHeight; });
+      ok(deb <= 8, n + 'la fiche tient dans l’écran (' + deb + ' px de trop)'); }
     if (ecran.width >= 768) {   // (29/11/2026, propriétaire) tablette et ordinateur : la fiche occupe l'écran, pas une colonne de téléphone
       const part = await p.evaluate(() => document.querySelector('#fiche .pc-dedans').getBoundingClientRect().width / innerWidth);
       ok(part >= 0.7, n + 'fiche en plein écran (' + Math.round(part * 100) + ' % de la largeur)');

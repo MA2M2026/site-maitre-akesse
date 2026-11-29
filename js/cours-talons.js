@@ -260,7 +260,7 @@
     msg.className = 'form-msg'; msg.textContent = '';
     const titre = form.querySelector('.ct-etape[data-etape="' + n + '"] .ct-etape-titre');
     // (page en écrans : chaque étape tient dans l'écran, on remonte simplement en haut ; sinon on amène le titre)
-    if (defiler && (document.body.classList.contains('ecrans-actif') || document.querySelector('main.pc'))) window.scrollTo(0, 0);
+    if (defiler && (document.body.classList.contains('ecrans-actif') || document.querySelector('main.pc'))) { window.scrollTo(0, 0); const ec = form.closest('.pc-ecran'); if (ec) ec.scrollTop = 0; }
     else if (defiler && titre && typeof titre.scrollIntoView === 'function') titre.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   function erreur(texte, champ) {

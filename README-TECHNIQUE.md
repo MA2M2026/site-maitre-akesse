@@ -279,8 +279,14 @@ Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence
   existants en écrans nommés (`projet`, `experience`, `vous`, `profil`, `parent`, `mesures`, `medias`, `resume` ;
   `window.CandidatureEtapes.nom()`), un écran sauté quand il ne concerne pas la personne. L'envoi ne change pas
   (`js/formulaire-candidature.js`) ; il annonce sa fin par l'événement `ma2m:candidature-envoyee`.
-- **Tablette et ordinateur** (≥ 768 px) : fiche et formulaire en plein écran (largeur `--pc-largeur`, textes et cartes
-  agrandis ; ≥ 1100 px : blocs de la fiche côte à côte, grandes cartes sur deux colonnes). Fond des écrans : la photo de
+- **Écrans fixes** (propriétaire, 29/11/2026) : la page ne défile jamais (`html, body` sans défilement), ni bas de page
+  ni bouton « Appli MA2M » ; chaque écran fait exactement la hauteur de l'écran et ne défile en lui-même que sur un très
+  petit téléphone. Les feuilles de style de ces pages sont chargées NORMALEMENT (plus de « styles du haut » ni de
+  `css-differe.js`, retirées de `scripts/css-critique.mjs`) : sinon le texte brut et l'icône Instagram du bas de page
+  apparaissaient un instant (« temps mort »).
+- **Tablette** (600-1099 px) : l'écran du téléphone agrandi à toute la largeur (`zoom` 1,45 à 1,7). **Ordinateur**
+  (≥ 1100 px) : fiche et formulaire en plein écran (largeur `--pc-largeur`, textes et cartes agrandis, blocs de la fiche
+  côte à côte, grandes cartes sur deux colonnes). Cases photos vides : seulement « + » et le nom (pas de photo d'exemple). Fond des écrans : la photo de
   la couverture de la page, floutée (9 px) ; photos à fond clair assombries d'abord (`--pc-fond-lumiere`), sinon rose.
 - **Félicitations** : `Rubriques.feliciter(boite)` : rond, titre, pluie de paillettes (blanc, or, rouge mat).
 - Retour du téléphone : écran précédent ; une adresse directe (`#inscription`, `#candidature`, `#porte-equipe`) ouvre
