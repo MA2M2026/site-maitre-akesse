@@ -26,7 +26,9 @@
   function depuisAdresse(e) {
     // (une fenêtre fermée par le bouton Retour, js/verrou-defilement.js : l'écran ne change pas)
     if (e && e.state && e.state.ma2mFenetre) return;
-    const h = decodeURIComponent((location.hash || '').slice(1));
+    // (une adresse abîmée, ex. « #%E9 », ne doit pas bloquer la page : on garde le texte tel quel)
+    let h = (location.hash || '').slice(1);
+    try { h = decodeURIComponent(h); } catch (err) { /* texte brut */ }
     const i = h ? ecrans.findIndex((s) => s.id === h || s.querySelector('#' + CSS.escape(h))) : 0;
     const cible = i > 0 ? i : 0;
     if (e && !ecrans[cible].hidden) return;   // (déjà affiché : on ne remonte pas en haut)
@@ -91,5 +93,7 @@
     pleuvoir();
     if (typeof boite.scrollIntoView === 'function') boite.scrollIntoView({ block: 'start' });
   }
-  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(ecrans.findIndex((s) => s.id === id), false), feliciter, pleuvoir };
+  // montrerId : sans nouvelle entrée d'historique (reprise d'un envoi…) ; aller : avec (le Retour du téléphone revient)
+  const indexDe = (id) => ecrans.findIndex((s) => s.id === id);
+  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir };
 })();

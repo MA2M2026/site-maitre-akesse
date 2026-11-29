@@ -39,7 +39,7 @@
     const cible = document.getElementById('form-casting');
     if (!cible) return;
     // page des rubriques (js/rubriques.js) : on va à l'écran du formulaire ; sinon, on fait défiler
-    if (window.Rubriques && cible.closest('.pc-ecran')) { window.Rubriques.montrerId(cible.closest('.pc-ecran').id); return; }
+    if (window.Rubriques && cible.closest('.pc-ecran')) { window.Rubriques.aller(cible.closest('.pc-ecran').id); return; }
     if (typeof cible.scrollIntoView === 'function') cible.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   // cartes : toute la carte se touche ; son bouton amène au formulaire (le lien vers MA2M Academy reste un lien)

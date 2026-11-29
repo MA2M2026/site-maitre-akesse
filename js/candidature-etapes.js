@@ -108,7 +108,7 @@
 
   // ---------- navigation (un écran peut être sauté : « si »)
   const tous = () => etapes.concat([resume]);
-  const utile = (n) => n === DEFS.length + 1 || !DEFS[n - 1].si || DEFS[n - 1].si();
+  const utile = (n) => n >= 1 && (n === DEFS.length + 1 || !DEFS[n - 1].si || DEFS[n - 1].si());
   const utiles = () => tous().map((f, i) => i + 1).filter(utile);
   const suivante = (n) => utiles().find((k) => k > n) || DEFS.length + 1;
   const precedente = (n) => utiles().filter((k) => k < n).pop() || 1;
@@ -191,7 +191,7 @@
   }
   function dessinerResume() {
     recap.textContent = '';
-    const premiere = PC ? (projet ? numeroDe('casting') : utile(numeroDe('projet')) && numeroDe('projet') ? numeroDe('projet') : utile(numeroDe('experience')) && numeroDe('experience') ? numeroDe('experience') : 0) : 1;
+    const premiere = PC ? (projet ? numeroDe('casting') : utile(numeroDe('projet')) ? numeroDe('projet') : utile(numeroDe('experience')) ? numeroDe('experience') : 0) : 1;
     if (projet) { const p = val('ca-projet') === '__autre__' ? val('ca-projet-autre') : val('ca-projet'); const info = (window.CASTINGS_INFOS || {})[p] || {}; ligne('🎫', p, [info.date, info.lieu].filter(Boolean).join(' · '), premiere); }
     else if (premiere || !PC) ligne('🎓', [$('ca-porte') && val('ca-porte') ? texteOption('ca-porte') : '', texteOption('ca-experience')].filter(Boolean).join(' · '), val('ca-lien-travail'), premiere || 1);  // (porte : refonte du 25/11/2026)
     const age = $('ca-majorite') && $('ca-majorite').value ? texteOption('ca-majorite') : '';  // (ARTCI : majeure ou mineure)
@@ -240,10 +240,10 @@
     // cases photos : 3 pour une débutante (portrait, en pied, au choix), 4 sinon (+ sans maquillage) — photosMin()
     const EX = '/assets/parcours/exemple-';
     const casesDemandees = () => [
-      { titre: T('Portrait', 'Portrait'), exemple: EX + 'visage.webp' },
-      { titre: T('En pied', 'Full length'), exemple: EX + 'pied.webp' },
-    ].concat((typeof photosMin === 'function' ? photosMin() : 4) >= 4 ? [{ titre: T('Sans maquillage', 'No make-up'), exemple: EX + 'naturel.webp' }] : [])
-      .concat([{ titre: T('Au choix', 'Your choice'), exemple: EX + 'choix.webp' }]);
+      { cle: 'visage', titre: T('Portrait', 'Portrait'), exemple: EX + 'visage.webp' },
+      { cle: 'pied', titre: T('En pied', 'Full length'), exemple: EX + 'pied.webp' },
+    ].concat((typeof photosMin === 'function' ? photosMin() : 4) >= 4 ? [{ cle: 'naturel', titre: T('Sans maquillage', 'No make-up'), exemple: EX + 'naturel.webp' }] : [])
+      .concat([{ cle: 'choix', titre: T('Au choix', 'Your choice'), exemple: EX + 'choix.webp' }]);
     if (window.CasesPhotos && $('ca-photos')) {
       cases = window.CasesPhotos.monter($('ca-photos'), {
         cases: casesDemandees(), cacher: [$('ca-photos-compteur'), $('ca-photos-consigne'), $('ca-photos-apercu')],
@@ -257,11 +257,12 @@
       const lab = document.querySelector('label[for="ca-photos"]'); if (lab) lab.textContent = T('Vos photos *', 'Your photos *');
     }
     if (window.CasesPhotos && $('ca-video')) window.CasesPhotos.monterVideo($('ca-video'), {
-      etat: $('ca-video-info'), titre: T('Votre vidéo de présentation', 'Your introduction video'), aide: T('Seule ou seul, face à la caméra · 3 minutes au plus', 'Alone, facing the camera · 3 minutes at most'),
+      etat: $('ca-video-info'), prete: () => typeof videoChoisie !== 'undefined' && !!videoChoisie, titre: T('Votre vidéo de présentation', 'Your introduction video'), aide: T('Seule ou seul, face à la caméra · 3 minutes au plus', 'Alone, facing the camera · 3 minutes at most'),
     });
     // envoi réussi (js/formulaire-candidature.js) : « Félicitations ! » avec des paillettes (js/rubriques.js)
     document.addEventListener('ma2m:candidature-envoyee', (e) => {
       if (!e.detail || !e.detail.complet || !window.Rubriques) return;
+      const ecran = form.closest('.pc-ecran'); if (ecran && ecran.hidden) window.Rubriques.montrerId(ecran.id);
       const merci = el('div', 'ct-merci');
       [$('ca-msg'), $('ca-fiche-inscription')].filter(Boolean).forEach((x) => merci.appendChild(x));
       form.after(merci); form.classList.add('u-hidden');

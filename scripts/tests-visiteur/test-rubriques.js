@@ -43,6 +43,17 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     ok(await p.locator('.pc-cases .pc-case').count() === 1 && /(En pied|Full length)/.test(await p.textContent('.pc-cases .pc-case-nom')), n + 'élégance : une seule case « En pied », avec sa photo d’exemple');
     { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-cases .pc-case-choisir')]); await fc.setFiles(chemin.join(MEDIAS, 'photo0.jpg')); }
     await p.waitForFunction(() => document.querySelectorAll('.pc-cases .pc-case--pleine').length === 1, null, { timeout: 15000 }).catch(() => {});
+    // (relecture du 29/11/2026) la photo suit SA case quand le nombre de cases change : « En pied » reste « En pied »
+    await p.click('#ct-retour'); await p.waitForTimeout(250); await p.selectOption('#ct-objectif', 'miss'); await p.waitForTimeout(250);
+    const pleineMiss = await p.evaluate(() => [...document.querySelectorAll('.pc-cases .pc-case')].map((c) => c.classList.contains('pc-case--pleine')).join());
+    await p.selectOption('#ct-objectif', 'elegance'); await p.waitForTimeout(250); await suiv();
+    ok(pleineMiss === 'false,true,false,false,false' && await p.locator('.pc-cases .pc-case--pleine').count() === 1, n + 'objectif changé : la photo « En pied » reste dans la case « En pied » (' + pleineMiss + ')');
+    // la case vidéo : choisie puis retirée avec ✕ (vidéo facultative)
+    { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-case--video .pc-case-choisir')]); await fc.setFiles(chemin.join(MEDIAS, 'video.mp4')); }
+    await p.waitForFunction(() => /✓/.test(document.getElementById('ct-video-info').textContent), null, { timeout: 30000 }).catch(() => {});
+    const videoPleine = await p.locator('.pc-case--video.pc-case--pleine').count();
+    await p.click('.pc-case--video .pc-case-retirer'); await p.waitForTimeout(300);
+    ok(videoPleine === 1 && await p.locator('.pc-case--video.pc-case--pleine').count() === 0 && await p.isHidden('.pc-case--video .pc-case-retirer'), n + 'case vidéo : ✓ quand elle est prête, ✕ la retire');
     await suiv();
     ok(await nom() === 'paiement', n + 'élégance : 1 photo sans vidéo suffit');
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1 && !errs.length, n + 'aucun débordement, aucune erreur ' + errs.join(' | '));
@@ -93,6 +104,11 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
       ok(await p.isVisible('#fiche') && await p.isHidden('#form-casting'), n + 'le bouton Retour du téléphone revient à la fiche');
       await p.goto('http://127.0.0.1:' + PORT + '/' + page + '#candidature'); await p.waitForTimeout(1200);
       ok(await p.isVisible('#form-casting') && await p.isHidden('#couverture'), n + 'lien direct #candidature : le formulaire s’ouvre tout de suite');
+    }
+    if (nom === 'academie') {   // (relecture du 29/11/2026) une adresse abîmée ne bloque pas le changement d'écran
+      await p.goto('http://127.0.0.1:' + PORT + '/' + page + '#%E9'); await p.waitForTimeout(800);
+      await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(400);
+      ok(await p.isVisible('#couverture'), n + 'adresse abîmée (#%E9) : les écrans changent sans erreur');
     }
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1 && !errs.length && !absents.length, n + 'aucun débordement, aucune erreur, aucune image absente ' + errs.concat(absents).join(' | '));
     await ctx.close();

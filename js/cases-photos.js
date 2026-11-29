@@ -66,11 +66,16 @@
     });
 
     const api = {
-      // nouvelles cases (ex. 5 photos pour un concours, 1 pour l'élégance) : les photos déjà choisies restent à leur place
+      // nouvelles cases (ex. 5 photos pour un concours, 1 pour l'élégance) : chaque photo déjà choisie suit SA case (même
+      // « cle » : visage, pied…) ; une photo dont la case n'est plus demandée est retirée, et la personne en est prévenue
       definirCases(liste) {
-        liste.forEach((d, k) => { cases[k] = Object.assign(cases[k] || { fichier: null, adresse: null, enCours: false }, d); });
-        cases.splice(liste.length).forEach((c) => c.adresse && URL.revokeObjectURL(c.adresse));
-        info.className = 'pc-cases-info'; dessiner(); signaler();
+        const avant = cases.splice(0);
+        liste.forEach((d) => { const v = avant.find((c) => c.cle === d.cle); if (v) avant.splice(avant.indexOf(v), 1); cases.push(Object.assign(v || { fichier: null, adresse: null, enCours: false }, d)); });
+        const retirees = avant.filter((c) => c.fichier);
+        avant.forEach((c) => c.adresse && URL.revokeObjectURL(c.adresse));
+        info.className = 'pc-cases-info';
+        dessiner(); signaler();
+        if (retirees.length) info.textContent = T('Photo retirée (plus demandée) : ', 'Photo removed (no longer needed): ') + retirees.map((c) => c.titre).join(', ') + '.';
       },
       fichiers,
       enPreparation: () => enPreparation,
@@ -84,7 +89,8 @@
   }
 
   // case vidéo : entree = le champ vidéo d'origine (son traitement ne change pas) ; options.titre, options.etat :
-  // l'élément où le formulaire écrit « ✓ Vidéo prête… » (la case passe alors en « pleine »)
+  // l'élément où le formulaire écrit l'état de la vidéo (la case est revue à chaque changement) ; options.prete() : le
+  // formulaire a bien une vidéo prête (la case passe alors en « pleine ») ; ✕ retire la vidéo (champ vidé, « change »)
   function monterVideo(entree, options) {
     const el = document.createElement('div'); el.className = 'pc-case pc-case--video';
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-case-choisir'; b.dataset.boutonLibre = '';
@@ -93,11 +99,16 @@
     const aide = document.createElement('small'); aide.className = 'pc-case-aide';
     b.append(signe, nom, aide);
     b.addEventListener('click', () => entree.click());
-    el.appendChild(b);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'pc-case-retirer'; x.textContent = '✕'; x.dataset.boutonLibre = '';
+    x.setAttribute('aria-label', T('Retirer la vidéo', 'Remove the video'));
+    x.addEventListener('click', () => { entree.value = ''; entree.dispatchEvent(new Event('change', { bubbles: true })); });
+    el.append(b, x);
     entree.classList.add('u-hidden');
     entree.before(el);
     const maj = () => {
-      const texte = (options.etat && options.etat.textContent) || '', prete = /^✓/.test(texte.trim()) || (!!entree.files && !!entree.files.length && !/err/.test((options.etat || {}).className || ''));
+      const choisie = !!entree.files && !!entree.files.length;
+      const prete = choisie && (options.prete ? !!options.prete() : /^✓/.test(((options.etat && options.etat.textContent) || '').trim()));
+      x.hidden = !choisie;
       el.classList.toggle('pc-case--pleine', prete);
       signe.textContent = prete ? '✓' : '▶';
       nom.textContent = typeof options.titre === 'function' ? options.titre() : options.titre;

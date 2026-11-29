@@ -317,12 +317,12 @@
   // concours de Miss ou de beauté : 5 photos (visage, en pied, profil, de dos, au choix) ; sinon une seule, en pied
   const EXEMPLES = '/assets/parcours/exemple-';
   function casesDemandees() {
-    const pied = { titre: T('En pied', 'Full length'), exemple: EXEMPLES + 'pied.webp' };
+    const pied = { cle: 'pied', titre: T('En pied', 'Full length'), exemple: EXEMPLES + 'pied.webp' };
     return concours() ? [
-      { titre: T('Visage', 'Face'), exemple: EXEMPLES + 'visage.webp' }, pied,
-      { titre: T('Profil', 'Profile'), exemple: EXEMPLES + 'profil.webp' },
-      { titre: T('De dos', 'From behind'), exemple: EXEMPLES + 'dos.webp' },
-      { titre: T('Au choix', 'Your choice'), exemple: EXEMPLES + 'choix.webp' },
+      { cle: 'visage', titre: T('Visage', 'Face'), exemple: EXEMPLES + 'visage.webp' }, pied,
+      { cle: 'profil', titre: T('Profil', 'Profile'), exemple: EXEMPLES + 'profil.webp' },
+      { cle: 'dos', titre: T('De dos', 'From behind'), exemple: EXEMPLES + 'dos.webp' },
+      { cle: 'choix', titre: T('Au choix', 'Your choice'), exemple: EXEMPLES + 'choix.webp' },
     ] : [pied];
   }
   casesPhotos = window.CasesPhotos.monter($('ct-photos'), {
@@ -330,7 +330,7 @@
     quandChange: (liste) => { photos = liste.slice(0, PHOTOS_MAX); mediasChanges(); },
   });
   caseVideo = window.CasesPhotos.monterVideo($('ct-video'), {
-    etat: $('ct-video-info'),
+    etat: $('ct-video-info'), prete: () => !!video,
     titre: () => (videoRequise() ? T('Votre vidéo de marche', 'Your walking video') : T('Votre vidéo de marche (facultative)', 'Your walking video (optional)')),
     aide: T('Marchez face à la caméra, en talons · 3 minutes au plus', 'Walk towards the camera, in heels · 3 minutes at most'),
   });

@@ -58,6 +58,9 @@ const PORT = String(9930 + Math.floor(Math.random() * 30));
     await p.waitForTimeout(800);
     ok(await p.isVisible('#form-casting') && await p.inputValue('#ca-porte') === 'equipe' && await nomEcran() === 'projet' && await p.getAttribute('.pc-choix[data-valeur="equipe"]', 'aria-checked') === 'true',
       n('academie.html#porte-equipe') + 'formulaire réglé sur « Me former et intégrer l’agence »');
+    await p.goBack(); await p.waitForTimeout(400);
+    ok(await p.isVisible('#couverture') && await p.isHidden('#form-casting'), n('academie.html#porte-equipe') + 'le bouton Retour du téléphone revient à l’écran d’avant (pas hors de la page)');
+    await p.goForward(); await p.waitForTimeout(500);
     await continuer();
     ok(await nomEcran() === 'experience', n('academie.html') + 'équipe de l’agence : l’écran « Votre niveau » est demandé');
     await p.click('.pc-choix[data-valeur="oui"]');
