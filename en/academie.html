@@ -53,8 +53,8 @@
   0%, 55% { left: -60%; }
   100% { left: 130%; }
 }</style>
-<link rel="stylesheet" href="../css/pages-ecrans.css?v=99ea25cd">
-<noscript id="css-complet"><link rel="stylesheet" href="../css/polices.css?v=f8b78de5"><link rel="stylesheet" href="../css/menu.css?v=ae3392a5"><link rel="stylesheet" href="../css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="../css/style.css?v=a429d16c"><link rel="stylesheet" href="../css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="../css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="../css/integrer-agence.css?v=9c53cc33"><link rel="stylesheet" href="../css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="../css/jetons.css?v=a7178e63"><link rel="stylesheet" href="../css/installation.css?v=f02732d5"><link rel="stylesheet" href="../css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="../css/bouton-ma2m.css?v=c65b8b41"></noscript>
+<noscript id="css-complet"><link rel="stylesheet" href="../css/polices.css?v=f8b78de5"><link rel="stylesheet" href="../css/menu.css?v=ae3392a5"><link rel="stylesheet" href="../css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="../css/style.css?v=a429d16c"><link rel="stylesheet" href="../css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="../css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="../css/integrer-agence.css?v=d08dbfe9"><link rel="stylesheet" href="../css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="../css/jetons.css?v=a7178e63"><link rel="stylesheet" href="../css/installation.css?v=f02732d5"><link rel="stylesheet" href="../css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="../css/bouton-ma2m.css?v=c65b8b41">
+<link rel="stylesheet" href="../css/rubriques.css?v=e3b0c4af"></noscript>
 <script src="../js/css-differe.js?v=d938ae04" async></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#7C2128">
@@ -71,46 +71,30 @@
 
 <div class="menu-overlay" id="menuOverlay" data-gabarit="menu"></div>
 <script src="../js/gabarit.js?v=8523b0dd"></script>
-<main data-ecrans>
-
-<section class="ia-haut lx-hero">
-  <img class="lx-hero-photo" src="../assets/cours-talons/mannequin-podium.jpg?v=2" alt="" width="1080" height="1350" fetchpriority="high">
-  <div class="lx-hero-voile" aria-hidden="true"></div>
-  <div class="lx-hero-cadre" aria-hidden="true"></div>
-  <p class="lx-hero-lieu" aria-hidden="true">Abidjan · Riviera Faya</p>
-  <div class="container ia-haut-grille">
-    <div class="lx-hero-texte">
-      <div class="eyebrow reveal">Academy of Modelling Arts</div>
-      <h1 class="reveal reveal-delay-1">MA2M Academy<span class="oeil">.</span></h1>
-      <p class="reveal reveal-delay-2 u-maxw-60ch-texte u-mt-1-2 lx-chapeau">The training department of Maître Akesse Model Management. We train those who want to learn modelling, and we bring experienced models up to the standards of the house.</p>
-    </div>
+<main class="pc pc--academie pc--sans-cadre">
+<!-- (29/11/2026, maquette des cours de talons validée par la propriétaire, « applique à tout ») couverture « MA2M » :
+     photo plein écran, sans voile, la mannequin détourée devant les lettres ; puis la fiche, puis le formulaire -->
+<section class="pc-ecran pc-couv" id="couverture" aria-label="MA2M Academy, Academy of modelling arts">
+  <div class="pc-calque" aria-hidden="true"></div>
+  <p class="pc-lettres" aria-hidden="true">MA2M</p>
+  <div class="pc-bas">
+    <h1 class="pc-rubrique"><small>MA2M Academy</small>Academy of<br>modelling arts</h1>
+    <a class="pc-continuer" href="#fiche" data-pc-continuer>Continue →</a>
   </div>
 </section>
 
-<section class="video-pleine reveal" aria-label="Video: how to join the agency">
-  <video class="vp-verticale" controls playsinline preload="none" poster="../assets/integrer-agence/affiche.jpg?v=6" width="720" height="1280"><source src="../assets/integrer-agence/integrer-agence.mp4?v=6" type="video/mp4"></video>
-  <video class="vp-horizontale" controls playsinline preload="none" poster="../assets/integrer-agence/affiche-large.jpg?v=6" width="1280" height="720"><source src="../assets/integrer-agence/integrer-agence-large.mp4?v=6" type="video/mp4"></video>
-</section>
-
-<section class="ia-section">
-  <div class="container">
-    <p class="ia-intro reveal">Posture, walk, runway, photo posing, castings, shows: demanding training, focused on the reality of the profession.</p>
-    <div class="ia-criteres"><div class="ia-critere lx-verre reveal"><span class="ia-grand">18 months</span><span>of initial training</span></div><div class="ia-critere lx-verre reveal reveal-delay-1"><span class="ia-grand">9 months</span><span>refresher course</span></div><div class="ia-critere lx-verre reveal reveal-delay-2"><span class="ia-grand">Mar – Nov</span><span>class months</span></div></div>
-    <p class="ia-gratuit lx-verre reveal">You pay for training, not for entry into the agency. The training contract includes no representation. Joining the agency team is free and decided separately.</p>
+<section class="pc-ecran pc-fiche" id="fiche" hidden>
+  <div class="pc-dedans">
+    <h2>Learn modelling,<br>step by step</h2>
+    <p class="pc-chapo">Riviera Faya, Abidjan · every Sunday, 3 to 6 pm, from March to November.</p>
+    <div class="pc-bloc"><small>Initial training</small><h3>18 months</h3><p>Two 9-month levels, to start from scratch and become a professional.</p></div><div class="pc-bloc"><small>Refresher course</small><h3>9 months</h3><p>For experienced models joining the agency team.</p></div><div class="pc-bloc"><small>Our criteria</small><h3>1.75 m · 1.85 m</h3><p>Women 1.75 m, men 1.85 m minimum, from age 14 (parental consent under 18). The registration sheet, with the fees, is given to you after your application.</p></div>
+    <a class="pc-doc" href="/assets/documents/MA2M-Academy-Documentation.pdf" target="_blank" rel="noopener" download><i aria-hidden="true">⬇</i><span>Download the brochure<small>Programme, training, criteria, FAQ (PDF, in French)</small></span></a>
+    <div class="pc-pied"><a class="pc-continuer" href="#candidature" data-pc-continuer>Continue →</a></div>
   </div>
 </section>
 
-<section class="ia-section ia-section--criteres">
-  <div class="container">
-    <h2 class="lx-titre-section reveal">Our criteria</h2>
-    <div class="ia-criteres"><div class="ia-critere lx-verre reveal reveal-delay-0"><span class="ia-grand">1,75 m</span><span>minimum for women</span></div><div class="ia-critere lx-verre reveal reveal-delay-1"><span class="ia-grand">1,85 m</span><span>minimum for men</span></div><div class="ia-critere lx-verre reveal reveal-delay-2"><span class="ia-grand">14+</span><span>years minimum</span></div><div class="ia-critere lx-verre reveal reveal-delay-2"><span class="ia-grand">14 – 17</span><span>with the consent of a parent or guardian, who confirms through a personal link</span></div></div>
-    <p class="ia-note reveal">Please only apply if you meet these criteria.</p>
-  </div>
-</section>
-
-<section class="u-pt-1 ia-formulaire lx-formulaire" id="candidature">
+<section class="pc-ecran pc-form ia-formulaire lx-formulaire" id="candidature" hidden>
   <div class="container ca-1">
-    <h2 class="lx-titre-section reveal">Your application</h2>
     <form id="form-casting" data-parcours="agence">
       <div id="ca-bloc-agence-info" class="ca-2">
         <p class="ca-3">📤 Your application to <strong>MA2M Academy</strong>: simply fill in the form below.</p>
@@ -159,11 +143,11 @@
 <script src="../js/video-allegee.js?v=c3f34d58"></script>
 <script src="../js/confort.js?v=cad83e86"></script>
 <script src="../js/menu.js?v=8382bd5a"></script>
-<script src="../js/diaporama-luxe.js?v=56c3c955"></script>
-<script src="../js/integrer-agence.js?v=a872f7de"></script>
-<script src="../js/formulaire-candidature.js?v=4a2ab58f"></script>
-<script src="../js/candidature-etapes.js?v=b5b566a3"></script>
+<script src="../js/integrer-agence.js?v=3beaeb54"></script>
+<script src="../js/formulaire-candidature.js?v=fd8a5599"></script>
+<script src="../js/cases-photos.js?v=8fc16aeb"></script>
+<script src="../js/candidature-etapes.js?v=7674ae9b"></script>
 <script src="../js/brouillon.js?v=8c0a08ff"></script>
-<script src="../js/pages-ecrans.js?v=6414142f"></script>
+<script src="../js/rubriques.js?v=683811dc"></script>
 </body>
 </html>

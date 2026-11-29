@@ -1,0 +1,272 @@
+/* Parcours des rubriques (29/11/2026, maquette validée par la propriétaire) : couverture « MA2M » mêlé à la photo,
+   fiche courte avec la documentation à télécharger, puis le formulaire, une question par écran, comme une application.
+   Partagé par les rubriques (Cours de talons, MA2M Academy, Agence de représentation, Casting) ; js/rubriques.js.
+   Couleurs : rouge mat du site (#7C2128), blanc, noir charbon ; jamais de rose. */
+.pc { --pc-rouge: #7C2128; --pc-charbon: #2B2B2B; --pc-gris: #6B6B6B; --pc-filet: #E2E2E2; }
+.pc-ecran[hidden] { display: none !important; }
+
+/* ---------- couverture ---------- */
+.pc-couv { position: relative; overflow: hidden; background: var(--pc-rouge); color: #fff; height: calc(100svh - var(--pc-entete, 72px)); min-height: 560px; }
+.pc-couv .pc-calque { position: absolute; inset: 0; background-image: var(--pc-photo); background-size: cover; background-position: var(--pc-cadrage, 56% 0); }
+/* (29/11/2026, propriétaire : « ne détoure pas les images » ; le texte doit être INCRUSTÉ, la tête de la mannequin
+   DEVANT les lettres, sans tête collée par-dessus) la photo reste entière et intacte ; « MA2M », en blanc, passe DERRIÈRE
+   la mannequin grâce à un masque invisible (<rubrique>-masque.webp : opaque partout, transparent sur la mannequin,
+   calculé par GrabCut). La boîte des lettres couvre toute la couverture : le masque y est exactement à la place de la
+   photo ; --pc-lettres-k : hauteur des lettres (part de la hauteur de l'écran). */
+.pc-couv .pc-lettres { position: absolute; z-index: 2; inset: 0; margin: 0; padding-top: calc(max(560px, 100svh - var(--pc-entete, 72px)) * var(--pc-lettres-k, 0.09)); text-align: center; font: 800 clamp(92px, 29vw, 190px)/0.9 'Montserrat', sans-serif; letter-spacing: -0.035em; color: #fff;
+  -webkit-mask-image: var(--pc-masque, none); mask-image: var(--pc-masque, none); -webkit-mask-size: cover; mask-size: cover;
+  -webkit-mask-position: var(--pc-cadrage, 56% 0); mask-position: var(--pc-cadrage, 56% 0); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+/* (29/11/2026, propriétaire : « enlève le voile rouge ») la photo reste naturelle ; le titre du bas se lit grâce à une ombre */
+.pc-couv .pc-rubrique { text-shadow: 0 2px 14px rgba(0,0,0,0.75), 0 1px 3px rgba(0,0,0,0.6); }
+.pc-couv .pc-bas { position: absolute; z-index: 5; left: 22px; right: 22px; bottom: max(22px, env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
+.pc-couv .pc-rubrique { margin: 0 0 18px; font: 800 clamp(26px, 7.6vw, 40px)/1.03 'Montserrat', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; }
+.pc-couv .pc-rubrique small { display: block; font: 700 11px 'Montserrat', sans-serif; letter-spacing: 0.36em; opacity: 0.88; margin-bottom: 8px; }
+
+/* ---------- boutons « Continuer » : toute la largeur ---------- */
+.pc .pc-continuer, .pc-form #ct-suivant:not(.u-hidden), .pc-form #ct-envoyer:not(.u-hidden), .pc-form .lx-suivant, .pc-form #btn-envoyer { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 58px; border-radius: 14px; border: 0; background: var(--pc-rouge); color: #fff; font: 700 16px 'Montserrat', sans-serif; letter-spacing: 0.02em; text-decoration: none; cursor: pointer; box-shadow: none; }
+.pc-couv .pc-continuer, .pc-fiche .pc-continuer { background: #fff; color: var(--pc-rouge); }
+
+/* ---------- fiche ---------- */
+.pc-fiche { background: var(--pc-rouge); color: #fff; min-height: calc(100svh - var(--pc-entete, 72px)); display: flex; flex-direction: column; }
+.pc-fiche .pc-dedans { width: 100%; max-width: 560px; margin: 0 auto; padding: 26px 22px 24px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.pc-fiche h2 { font: 500 clamp(30px, 8.6vw, 40px)/1.05 'Cormorant Garamond', serif; margin: 0; color: #fff; }
+.pc-fiche .pc-chapo { margin: 0 0 6px; font-size: 14px; line-height: 1.5; opacity: 0.92; }
+.pc-fiche .pc-bloc { background: #fff; color: var(--pc-charbon); border-radius: 16px; padding: 16px 18px; }
+.pc-fiche .pc-bloc small { font: 700 10.5px 'Montserrat', sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: var(--pc-rouge); }
+.pc-fiche .pc-bloc h3 { font: 500 26px/1.1 'Cormorant Garamond', serif; margin: 2px 0 4px; color: var(--pc-charbon); }
+.pc-fiche .pc-bloc p { margin: 0; font-size: 13px; color: var(--pc-gris); line-height: 1.45; }
+.pc-fiche .pc-bloc .pc-prix { margin-top: 8px; font: 800 20px 'Montserrat', sans-serif; color: var(--pc-rouge); }
+.pc-fiche .pc-bloc .pc-prix span { font: 600 12px 'Montserrat', sans-serif; color: var(--pc-gris); margin-left: 4px; }
+.pc-fiche .pc-doc { display: flex; gap: 12px; align-items: center; border: 1.5px solid rgba(255,255,255,0.65); border-radius: 14px; padding: 14px 16px; color: #fff; text-decoration: none; font: 700 14px 'Montserrat', sans-serif; }
+.pc-fiche .pc-doc i { font-style: normal; font-size: 22px; }
+.pc-fiche .pc-doc small { display: block; font: 500 12px 'Montserrat', sans-serif; opacity: 0.88; margin-top: 2px; }
+.pc-fiche .pc-pied { margin-top: auto; padding-top: 8px; }
+
+/* ---------- formulaire : une question par écran, sur fond blanc ---------- */
+.pc-form { background: #fff; color: var(--pc-charbon); min-height: calc(100svh - var(--pc-entete, 72px)); }
+.pc-form .container { max-width: 560px; padding: 18px 22px 26px; }
+.pc-form .lx-ecrin { background: none; border: 0; box-shadow: none; padding: 0; }
+.pc-form .lx-titre-section, .pc-form .ct-etape-titre span { display: none; }
+.pc-progres { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+.pc-progres .pc-barre { flex: 1; height: 5px; border-radius: 9px; background: var(--pc-filet); position: relative; overflow: hidden; }
+.pc-progres .pc-barre i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 9px; background: var(--pc-rouge); transition: width 0.3s ease; }
+.pc-progres .pc-compte { font: 700 12px 'Montserrat', sans-serif; color: var(--pc-gris); min-width: 30px; text-align: right; }
+.pc-progres #ct-retour, .pc-progres .pc-retour { all: unset; cursor: pointer; font-size: 24px; line-height: 1; color: var(--pc-charbon); padding: 4px 6px 4px 0; }
+.pc-progres #ct-retour.u-hidden, .pc-progres .pc-retour.u-hidden { visibility: hidden; display: inline-block !important; }
+.pc-form .ct-etape { border: 0; padding: 0; margin: 0; }
+.pc-form .ct-etape-titre { display: block; margin: 18px 0 10px; }
+.pc-form .ct-etape-titre h3 { font: 500 clamp(30px, 8.4vw, 38px)/1.08 'Cormorant Garamond', serif; color: var(--pc-charbon); margin: 0; }
+.pc-form .ct-consigne { display: none; }
+.pc-form label, .pc-form .ct-label { color: var(--pc-charbon); }
+.pc-form .ct-aide, .pc-form .ct-info { color: var(--pc-gris); }
+.pc-form input[type="text"], .pc-form input[type="tel"], .pc-form input[type="date"], .pc-form select { min-height: 52px; border: 1.5px solid var(--pc-filet); border-radius: 12px; background: #fff; color: var(--pc-charbon); font-size: 16px; }
+/* grandes cartes avec photo pour les choix */
+.pc-form .ct-choix, .pc-form .ct-parcours-choix, .pc-form .ct-facon { display: flex; align-items: stretch; gap: 14px; border: 1.5px solid var(--pc-filet); border-radius: 16px; background: #fff; overflow: hidden; margin: 0 0 12px; padding: 0; min-height: 96px; cursor: pointer; color: var(--pc-charbon); }
+.pc-form .ct-choix > img, .pc-form .ct-parcours-choix > img { width: 104px; flex: none; object-fit: cover; object-position: 50% 18%; }
+.pc-form .ct-choix > span, .pc-form .ct-parcours-choix > span, .pc-form .ct-facon > span { display: flex; flex-direction: column; justify-content: center; padding: 14px 14px 14px 0; flex: 1; }
+.pc-form .ct-facon > span { padding-left: 14px; flex-direction: row; gap: 12px; align-items: center; }
+.pc-form .ct-choix strong, .pc-form .ct-parcours-choix strong, .pc-form .ct-facon strong { font: 700 16.5px 'Montserrat', sans-serif; color: var(--pc-charbon); }
+.pc-form .ct-choix em, .pc-form .ct-parcours-choix em, .pc-form .ct-facon em { font-style: normal; font-size: 12.5px; color: var(--pc-gris); margin-top: 4px; line-height: 1.4; }
+.pc-form .ct-choix b { margin-top: 8px; font: 700 15px 'Montserrat', sans-serif; color: var(--pc-rouge); }
+.pc-form .ct-choix input, .pc-form .ct-parcours-choix input, .pc-form .ct-facon input { position: absolute; opacity: 0; pointer-events: none; }
+.pc-form .ct-choix:has(input:checked), .pc-form .ct-parcours-choix:has(input:checked), .pc-form .ct-facon:has(input:checked) { border-color: var(--pc-rouge); box-shadow: inset 0 0 0 2px var(--pc-rouge); }
+.pc-form .ct-choix:has(input:focus-visible), .pc-form .ct-parcours-choix:has(input:focus-visible), .pc-form .ct-facon:has(input:focus-visible) { outline: 3px solid var(--pc-charbon); outline-offset: 2px; }
+/* pastilles (civilité, paiement, niveau) */
+.pc-form .ct-pastille span { border-radius: 999px; border: 1.5px solid var(--pc-filet); padding: 11px 16px; font: 600 14px 'Montserrat', sans-serif; color: var(--pc-charbon); background: #fff; }
+.pc-form .ct-pastille input:checked + span { background: var(--pc-rouge); border-color: var(--pc-rouge); color: #fff; }
+.pc-form .ct-boutons { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.pc-form .ct-boutons .ct-retour { display: none; }
+
+/* ---------- félicitations, avec des paillettes ---------- */
+.pc-bravo { position: relative; text-align: center; padding: 28px 8px 8px; overflow: hidden; }
+.pc-bravo .pc-rond { width: 104px; height: 104px; margin: 0 auto; border-radius: 50%; background: var(--pc-rouge); color: #fff; font-size: 52px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 10px rgba(212,175,55,0.22), 0 0 0 22px rgba(212,175,55,0.1), 0 18px 40px rgba(124,33,40,0.35); position: relative; z-index: 1; }
+.pc-bravo h2 { position: relative; z-index: 1; margin: 26px 0 10px; font: 600 42px/1.1 'Cormorant Garamond', serif; color: var(--pc-rouge); }
+.pc-bravo p { position: relative; z-index: 1; color: var(--pc-gris); font-size: 14.5px; line-height: 1.6; }
+.pc-bravo .pc-continuer { position: relative; z-index: 1; margin-top: 22px; }
+.pc-paillettes { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.pc-paillettes i { position: absolute; top: -6%; display: block; font-style: normal; animation: pc-pluie var(--d, 3.2s) cubic-bezier(0.2, 0.6, 0.4, 1) var(--r, 0s) forwards; }
+.pc-paillettes i.c { border-radius: 2px; }
+.pc-paillettes i.p { border-radius: 50%; }
+@keyframes pc-pluie { 0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; } 85% { opacity: 1; } 100% { transform: translate3d(var(--x, 0), 108vh, 0) rotate(var(--t, 540deg)); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .pc-paillettes i { animation: none; top: var(--y, 50%); } }
+
+/* (le formulaire est un bloc blanc : .contexte-clair de css/jetons.css change les couleurs ; ci-dessous, ce que
+   css/cours-talons.css avait prévu pour le fond rouge) */
+.pc-form.ct-inscription { padding-top: 0; }
+.pc-form .ct-form-boite { padding-top: 18px; }
+.pc-form .ct-choix > span, .pc-form .ct-parcours-choix > span, .pc-form .ct-facon > span { background: none; border: 0; border-radius: 0; color: var(--encre); transform: none; box-shadow: none; }
+.pc-form .ct-choix > span { padding-right: 52px; }
+.pc-form .ct-choix:hover > span, .pc-form .ct-choix input:checked + span, .pc-form .ct-parcours-choix input:checked + span, .pc-form .ct-facon input:checked + span { background: none; transform: none; box-shadow: none; color: var(--encre); }
+.pc-form .ct-choix > span::after { border-color: var(--lignes); background: #fff; }
+.pc-form .ct-choix input:checked + span::after { background: var(--rouge-mat); border-color: var(--rouge-mat); color: #fff; }
+.pc-form .ct-choix input:checked + span strong, .pc-form .ct-choix input:checked + span em { color: var(--encre); }
+.pc-form .ct-choix input:checked + span em { color: var(--encre-douce); }
+
+/* photos de chaque couverture (pas de style écrit dans la page : la sécurité du site l'interdit) */
+.pc--talons { --pc-photo: url('/assets/parcours/talons-photo.webp'); --pc-masque: url('/assets/parcours/talons-masque.webp'); --pc-cadrage: 56% 0; --pc-lettres-k: 0.13; }
+.pc-form .ct-pastille span { background: #fff; border: 1.5px solid var(--lignes); color: var(--encre); box-shadow: none; }
+.pc-form .ct-pastille:hover span { background: #fff; border-color: var(--rouge-mat); }
+.pc-form .ct-pastille input:checked + span, .pc-form .ct-pastille:hover input:checked + span { background: var(--rouge-mat); border-color: var(--rouge-mat); color: #fff; }
+.pc-form .ct-pastille input:focus-visible + span { outline: 3px solid var(--encre); }
+.pc-form .ct-merci.pc-bravo { background: none; color: var(--encre); border-radius: 0; padding: 28px 8px 8px; }
+.pc-form .ct-merci.pc-bravo a.pc-continuer { color: #fff; text-decoration: none; }
+.pc-fiche .pc-dedans { gap: 10px; padding-top: 20px; }
+.pc-fiche .pc-bloc { padding: 13px 16px; }
+
+/* un élément caché par le formulaire reste caché, même quand ce style lui donne une mise en page */
+/* (sauf un bloc que le formulaire rouvre lui-même avec style.display, ex. la civilité : js/formulaire-candidature.js) */
+.pc .u-hidden:not([style*="display"]) { display: none !important; }
+
+/* (29/11/2026, propriétaire) la photo remplit TOUJOURS tout l'écran, quitte à ne montrer que le visage ; en largeur
+   (tablette couchée, ordinateur), on remonte la photo pour que la tête passe devant « MA2M » */
+@media (min-aspect-ratio: 3/4) { .pc-couv .pc-calque { background-position: 50% var(--pc-cadrage-large, 13%); } .pc-couv .pc-lettres { -webkit-mask-position: 50% var(--pc-cadrage-large, 13%); mask-position: 50% var(--pc-cadrage-large, 13%); padding-top: calc(max(560px, 100svh - var(--pc-entete, 72px)) * var(--pc-lettres-k-large, var(--pc-lettres-k, 0.09))); } }
+
+/* (29/11/2026, propriétaire) « Continuer » toujours fixé en bas de l'écran, sur toute la largeur */
+.pc-fiche .pc-pied, .pc-form .ct-boutons { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; margin: 0;
+  padding: 12px max(22px, calc((100% - 516px) / 2)) max(14px, env(safe-area-inset-bottom)); }
+.pc-fiche .pc-pied { background: var(--pc-rouge); }
+.pc-form .ct-boutons { background: #fff; box-shadow: 0 -10px 24px -18px rgba(43,43,43,0.45); }
+.pc-fiche .pc-dedans { padding-bottom: 100px; }
+.pc-form .container { padding-bottom: 110px; }
+.pc-couv .pc-bas { bottom: max(18px, env(safe-area-inset-bottom)); }
+/* le bouton WhatsApp du site remonte au-dessus de « Continuer » */
+body:has(main.pc) .whatsapp-flottant { bottom: 96px; }
+/* couverture et fiche : rien par-dessus (le bouton WhatsApp reste sur les écrans du formulaire) */
+body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hidden])) .whatsapp-flottant { display: none; }
+
+/* (29/11/2026, propriétaire) derrière la fiche et chaque étape du formulaire : la même photo, floutée, sous le voile
+   rouge mat de la couverture ; le formulaire reste dans un cadre blanc, lisible */
+.pc-fiche, .pc-form { position: relative; isolation: isolate; background: var(--pc-rouge); }
+.pc-fiche::before, .pc-form::before { content: ""; position: fixed; inset: -40px; z-index: -2; background-image: var(--pc-photo); background-size: cover; background-position: var(--pc-cadrage, 56% 0); filter: blur(16px); }
+.pc-fiche::after, .pc-form::after { content: ""; position: fixed; inset: 0; z-index: -1; background: #7C2128; mix-blend-mode: multiply; opacity: 0.78; }
+.pc-form .container { background: #fff; border-radius: 22px; margin: 14px auto 0; width: calc(100% - 24px); box-shadow: 0 24px 50px -30px rgba(0,0,0,0.6); }
+.pc-form .ct-boutons { background: none; box-shadow: none; }
+.pc .pc-form .ct-boutons #ct-suivant:not(.u-hidden), .pc .pc-form .ct-boutons #ct-envoyer:not(.u-hidden) { background: #fff; color: var(--pc-rouge); box-shadow: 0 10px 26px -14px rgba(0,0,0,0.6); }
+.pc-fiche .pc-pied { background: none; }
+/* (les boutons du site lisent ces jetons, css/bouton-ma2m.css) : blancs à écriture rouge mat sur le fond flouté */
+.pc-form .ct-boutons { --bouton-fond: #FFFFFF; --bouton-texte: var(--rouge-mat); --bouton-survol: #F2F2F2; --fond: #FFFFFF; }
+/* le cadre blanc s arrête au-dessus de « Continuer » : le bouton blanc se pose sur le fond flouté */
+.pc .pc-form .container { padding-bottom: 22px; margin-bottom: 98px; min-height: calc(100svh - var(--pc-entete, 72px) - 112px); }
+
+/* ===== variante « sans cadre » (essai du 29/11/2026) : tout est écrit directement sur la photo floutée ===== */
+.pc--sans-cadre .pc-form { --encre: #FFFFFF; --encre-douce: rgba(255,255,255,0.82); --lignes: rgba(255,255,255,0.35); color: #fff; }
+.pc--sans-cadre .pc .pc-form .container, .pc.pc--sans-cadre .pc-form .container { background: none; box-shadow: none; }
+.pc--sans-cadre .pc-form .ct-etape-titre h3, .pc--sans-cadre .pc-form label, .pc--sans-cadre .pc-form .ct-label, .pc--sans-cadre .pc-form legend { color: #fff; }
+.pc--sans-cadre .pc-form .ct-aide, .pc--sans-cadre .pc-form .ct-info, .pc--sans-cadre .pc-form .ct-total, .pc--sans-cadre .pc-form p { color: rgba(255,255,255,0.88); }
+.pc--sans-cadre .pc-progres #ct-retour, .pc--sans-cadre .pc-progres .pc-retour { color: #fff; }
+.pc--sans-cadre .pc-progres .pc-barre { background: rgba(255,255,255,0.28); }
+.pc--sans-cadre .pc-progres .pc-barre i { background: #fff; }
+.pc--sans-cadre .pc-progres .pc-compte { color: rgba(255,255,255,0.85); }
+.pc--sans-cadre .pc-form .ct-choix, .pc--sans-cadre .pc-form .ct-parcours-choix, .pc--sans-cadre .pc-form .ct-facon { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pc--sans-cadre .pc-form .ct-choix strong, .pc--sans-cadre .pc-form .ct-parcours-choix strong, .pc--sans-cadre .pc-form .ct-facon strong,
+.pc--sans-cadre .pc-form .ct-choix input:checked + span strong { color: #fff; }
+.pc--sans-cadre .pc-form .ct-choix em, .pc--sans-cadre .pc-form .ct-parcours-choix em, .pc--sans-cadre .pc-form .ct-facon em, .pc--sans-cadre .pc-form .ct-choix input:checked + span em { color: rgba(255,255,255,0.82); }
+.pc--sans-cadre .pc-form .ct-choix b { color: #fff; }
+.pc--sans-cadre .pc-form .ct-choix:has(input:checked), .pc--sans-cadre .pc-form .ct-parcours-choix:has(input:checked), .pc--sans-cadre .pc-form .ct-facon:has(input:checked) { border-color: #fff; box-shadow: inset 0 0 0 2px #fff; background: rgba(255,255,255,0.18); }
+.pc--sans-cadre .pc-form .ct-choix > span::after { background: transparent; border-color: rgba(255,255,255,0.7); }
+.pc--sans-cadre .pc-form .ct-choix input:checked + span::after { background: #fff; border-color: #fff; color: var(--rouge-mat); }
+.pc--sans-cadre .pc-form .ct-pastille span { background: transparent; border-color: rgba(255,255,255,0.6); color: #fff; }
+.pc--sans-cadre .pc-form .ct-pastille:hover span { background: rgba(255,255,255,0.1); border-color: #fff; }
+.pc--sans-cadre .pc-form .ct-pastille input:checked + span, .pc--sans-cadre .pc-form .ct-pastille:hover input:checked + span { background: #fff; border-color: #fff; color: var(--rouge-mat); }
+.pc--sans-cadre .pc-form input[type="text"], .pc--sans-cadre .pc-form input[type="tel"], .pc--sans-cadre .pc-form input[type="date"], .pc--sans-cadre .pc-form select { border-color: transparent; }
+.pc--sans-cadre .pc-form .ct-merci.pc-bravo { color: #fff; }
+.pc--sans-cadre .pc-bravo h2 { color: #fff; }
+.pc--sans-cadre .pc-bravo p { color: rgba(255,255,255,0.9); }
+.pc--sans-cadre .pc-form a { color: #fff; }
+
+/* (29/11/2026, propriétaire) tous les « Continuer » en rouge mat, écriture blanche, comme « Retour à l'accueil » */
+.pc .pc-continuer, .pc-couv .pc-continuer, .pc-fiche .pc-continuer, .pc .pc-form .ct-boutons #ct-suivant:not(.u-hidden), .pc .pc-form .ct-boutons #ct-envoyer:not(.u-hidden), .pc .pc-form .ct-boutons .lx-suivant, .pc .pc-form .ct-boutons #btn-envoyer {
+  background: var(--rouge-mat); color: #fff; border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 12px 28px -14px rgba(0,0,0,0.7); }
+.pc-form .ct-boutons { --bouton-fond: var(--rouge-mat); --bouton-texte: #FFFFFF; --bouton-survol: var(--rouge-profond); }
+
+/* (29/11/2026, propriétaire) plus aucun fond blanc : les formules de la fiche, les cases à remplir, les listes, les
+   boutons des photos et les pastilles prennent le même style « verre » que les grandes cartes, écriture blanche */
+.pc--sans-cadre .pc-fiche .pc-bloc { background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; }
+.pc--sans-cadre .pc-fiche .pc-bloc small, .pc--sans-cadre .pc-fiche .pc-bloc h3, .pc--sans-cadre .pc-fiche .pc-bloc .pc-prix { color: #fff; }
+.pc--sans-cadre .pc-fiche .pc-bloc p, .pc--sans-cadre .pc-fiche .pc-bloc .pc-prix span { color: rgba(255,255,255,0.82); }
+.pc--sans-cadre .pc-form input[type="text"], .pc--sans-cadre .pc-form input[type="tel"], .pc--sans-cadre .pc-form input[type="date"],
+.pc--sans-cadre .pc-form input[type="email"], .pc--sans-cadre .pc-form input[type="number"], .pc--sans-cadre .pc-form input[type="file"],
+.pc--sans-cadre .pc-form select, .pc--sans-cadre .pc-form textarea {
+  /* (css/charte-ma2m.css impose à toutes les cases fond, écriture et bord en !important : on change leurs couleurs ici) */
+  --surface: rgba(255,255,255,0.1); --encre: #FFFFFF; --lignes: rgba(255,255,255,0.45); background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.45); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pc--sans-cadre .pc-form input::placeholder, .pc--sans-cadre .pc-form textarea::placeholder { color: rgba(255,255,255,0.6); }
+.pc--sans-cadre .pc-form input:focus, .pc--sans-cadre .pc-form select:focus, .pc--sans-cadre .pc-form textarea:focus { border-color: #fff; outline: 2px solid rgba(255,255,255,0.5); outline-offset: 1px; }
+/* (la liste déroulante qui s'ouvre reste lisible : fond charbon) */
+.pc--sans-cadre .pc-form option { background: #7C2128; color: #fff; }
+.pc--sans-cadre .pc-form input[type="file"]::file-selector-button { background: var(--rouge-mat); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; }
+.pc--sans-cadre .pc-form .ct-pastille input:checked + span, .pc--sans-cadre .pc-form .ct-pastille:hover input:checked + span { background: var(--rouge-mat); border-color: #fff; color: #fff; }
+/* (cartes sans photo, ex. le paiement : le texte ne colle plus au bord gauche) */
+.pc-form .ct-choix:not(:has(> img)) > span { padding-left: 16px; }
+
+/* (29/11/2026, propriétaire) les choix courts (civilité, niveau, paiement) : des cases alignées côte à côte, de même
+   taille, au lieu de pastilles empilées */
+.pc-form .ct-niveaux { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.pc-form .ct-niveaux .ct-pastille { display: flex; margin: 0; }
+.pc-form .ct-niveaux .ct-pastille span { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 64px; padding: 10px 8px; border-radius: 14px; font-size: 13.5px; line-height: 1.25; }
+.pc--sans-cadre .pc-form .ct-niveaux .ct-pastille span { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pc--sans-cadre .pc-form .ct-niveaux .ct-pastille input:checked + span { background: var(--rouge-mat); border-color: #fff; box-shadow: inset 0 0 0 1px #fff; }
+
+/* ---------- cases photos et case vidéo (29/11/2026, maquette validée ; js/cases-photos.js) ---------- */
+.pc-cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px; }
+.pc-cases[data-nombre="1"] { grid-template-columns: minmax(0, 190px); justify-content: center; }
+.pc-cases[data-nombre="2"], .pc-cases[data-nombre="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pc-case { position: relative; }
+.pc-case-choisir { display: block; width: 100%; padding: 0; border: 1.5px dashed rgba(255,255,255,0.6); border-radius: 14px; overflow: hidden; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font: inherit; text-align: center; }
+.pc-case-choisir img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; opacity: 0.55; filter: grayscale(0.35); }
+.pc-case--pleine .pc-case-choisir { border: 2px solid #fff; }
+.pc-case--pleine .pc-case-choisir img { opacity: 1; filter: none; }
+.pc-case-nom { display: block; padding: 7px 4px 8px; font: 700 12.5px 'Montserrat', sans-serif; letter-spacing: 0.02em; }
+.pc-case-signe { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--rouge-mat, #7C2128); border: 1.5px solid #fff; color: #fff; font: 700 22px/1 'Montserrat', sans-serif; font-style: normal; pointer-events: none; }
+.pc-case--pleine .pc-case-signe { left: auto; right: 6px; top: 6px; transform: none; width: 26px; height: 26px; font-size: 14px; }
+.pc-case-retirer { position: absolute; left: 6px; top: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.92); color: var(--rouge-mat, #7C2128); font: 700 14px/1 'Montserrat', sans-serif; cursor: pointer; }
+.pc-case-choisir:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.pc-cases-info { margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,0.85); }
+.pc-cases-info.err { color: #fff; font-weight: 700; }
+/* la case vidéo : une seule, sur toute la largeur */
+.pc-case--video .pc-case-choisir { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 18px 14px 14px; }
+.pc-case--video .pc-case-signe { position: static; transform: none; margin-bottom: 6px; }
+.pc-case--video.pc-case--pleine .pc-case-signe { width: 42px; height: 42px; font-size: 20px; }
+.pc-case--video .pc-case-nom { padding: 0; font-size: 14.5px; }
+.pc-case-aide { font-size: 12px; opacity: 0.82; }
+
+/* ---------- les autres rubriques (29/11/2026, « applique à tout ») : photo de couverture de chaque page (sans voile),
+   lettres « MA2M » taillées dans la photo (teintées de rouge mat sur les photos claires) ; formulaire de candidature (js/candidature-etapes.js) */
+.pc--academie { --pc-photo: url('/assets/parcours/academie-photo.webp'); --pc-masque: url('/assets/parcours/academie-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 12%; --pc-lettres-k: 0.22; }
+.pc--representation { --pc-photo: url('/assets/parcours/representation-photo.webp'); --pc-masque: url('/assets/parcours/representation-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 20%; --pc-lettres-k: 0.20; }
+.pc--casting { --pc-photo: url('/assets/parcours/casting-photo.webp'); --pc-masque: url('/assets/parcours/casting-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 20%; --pc-lettres-k: 0.18; }
+.pc--integrer { --pc-photo: url('/assets/parcours/integrer-photo.webp'); --pc-masque: url('/assets/parcours/integrer-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 20%; --pc-lettres-k: 0.27; --pc-lettres-k-large: 0.20; }
+/* les cartes avec photo (votre projet, votre niveau, les deux chemins d'Intégrer l'agence) : même dessin que les talons */
+.pc .pc-choix { width: 100%; text-align: left; font: inherit; cursor: pointer; padding: 0; text-decoration: none; }
+.pc--sans-cadre .pc-choix { background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.35); border-radius: 16px; color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; gap: 14px; min-height: 96px; overflow: hidden; margin: 0 0 12px; }
+.pc--sans-cadre .pc-choix > img { width: 104px; flex: none; object-fit: cover; object-position: 50% 18%; }
+.pc--sans-cadre .pc-choix > span { display: flex; flex-direction: column; justify-content: center; padding: 14px 16px 14px 0; flex: 1; }
+.pc--sans-cadre .pc-choix strong { font: 700 16.5px 'Montserrat', sans-serif; color: #fff; }
+.pc--sans-cadre .pc-choix em { font-style: normal; font-size: 12.5px; color: rgba(255,255,255,0.82); margin-top: 4px; line-height: 1.4; }
+.pc--sans-cadre .pc-choix.choisi { border-color: #fff; box-shadow: inset 0 0 0 2px #fff; background: rgba(255,255,255,0.18); }
+.pc--sans-cadre .pc-choix.choisi > span strong::after { content: " ✓"; }
+.pc-choix:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* formulaire de candidature dans les rubriques : textes en blanc sur la photo floutée */
+.pc--sans-cadre .pc-form .ca-7, .pc--sans-cadre .pc-form .ca-13, .pc--sans-cadre .pc-form .ca-14, .pc--sans-cadre .pc-form .ca-6, .pc--sans-cadre .pc-form .ca-12,
+.pc--sans-cadre .pc-form .ca-3, .pc--sans-cadre .pc-form .ca-5, .pc--sans-cadre .pc-form .ca-video-aide, .pc--sans-cadre .pc-form .lx-consigne, .pc--sans-cadre .pc-form .ca-24 { color: rgba(255,255,255,0.9); }
+.pc--sans-cadre .pc-form .ca-11, .pc--sans-cadre .pc-form .ca-18, .pc--sans-cadre .pc-form .ca-video-aide strong { color: #fff; }
+.pc--sans-cadre .pc-form .ca-2, .pc--sans-cadre .pc-form .ca-10 { background: none; border: 0; padding: 0; }
+.pc-form .lx-etape { border: 0; margin: 0; padding: 0; min-width: 0; }
+.pc-form .form-grille { display: block; }
+.pc-form .lx-etape .form-champ { margin-bottom: 14px; }
+.pc--sans-cadre .pc-form textarea { min-height: 120px; }
+/* le résumé « Vérifions votre dossier » */
+.pc--sans-cadre .pc-form .lx-recap-ligne { background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.3); color: #fff; }
+.pc--sans-cadre .pc-form .lx-recap-ligne b, .pc--sans-cadre .pc-form .lx-recap-ligne small { color: #fff; }
+.pc--sans-cadre .pc-form .lx-changer { color: #fff; text-decoration: underline; background: none; border: 0; }
+.pc--sans-cadre .pc-form .form-msg { color: #fff; }
+/* (l'ancienne animation d'apparition des étapes transforme l'écran : « Continuer » ne se fixerait plus en bas ; le
+   formulaire perd aussi son ancien cadre) */
+.pc .pc-form .lx-etape { transform: none !important; animation: none !important; }
+.pc .pc-form #form-casting, .pc .pc-form .ca-1 { background: none; border: 0; box-shadow: none; padding: 0; margin: 0; max-width: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.pc .pc-form .ca-1 { padding: 18px 22px 26px; margin: 0 auto; max-width: 560px; }
+/* la barre de progression tout en haut, comme les cours de talons ; messages d'erreur sans fond rose */
+.pc .pc-form.ia-formulaire, .pc .pc-form.lx-formulaire { padding-top: 0; margin-top: 0; }
+.pc--sans-cadre .pc-form .form-msg.err, .pc--sans-cadre .pc-form .form-msg.ok { background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.6); color: #fff; }
+/* (bandeau des cookies affiché : --pc-bandeau, js/rubriques.js) les boutons du bas restent visibles et touchables */
+.pc-couv .pc-bas { bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--pc-bandeau, 0px)); }
+.pc-fiche .pc-pied, .pc-form .ct-boutons { bottom: var(--pc-bandeau, 0px); }

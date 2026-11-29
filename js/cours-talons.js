@@ -22,7 +22,12 @@
   const WHATSAPP_AGENCE = window.TalonsCommun.NUMERO_AGENCE;  // js/talons-commun.js
   // 2 à 5 photos ; vidéo de 3 minutes au plus (décisions de la propriétaire, 10/11/2026). Le programme Google Drive
   // refuse plus de 60 Mo : la vidéo est allégée en 480p (environ 6 Mo la minute) et son poids final est vérifié.
-  const PHOTOS_MAX = 5, PHOTOS_MIN = 2;
+  // (29/11/2026, décision de la propriétaire) concours de Miss ou de beauté : 5 photos et la vidéo de la marche,
+  // obligatoires ; pour les autres (élégance, événement… les mamans) : 1 photo suffit, la vidéo est facultative.
+  const PHOTOS_MAX = 5;
+  const concours = () => ['miss', 'beaute'].includes($('ct-objectif').value);
+  const photosMin = () => (concours() ? 5 : 1);
+  const videoRequise = () => concours();
   const VIDEO_MAX_SECONDES = VIDEO_DUREE_MAX_SECONDES;  // (js/app.js)
   const VIDEO_MAX_OCTETS = VIDEO_ENVOI_MAX_OCTETS, VIDEO_MAX_ORIGINAL = VIDEO_ORIGINALE_MAX_OCTETS;  // (js/app.js)
   const ALLEGEMENT = VIDEO_ALLEGEMENT_RAPIDE;  // (js/app.js : 480p, ~6 Mo la minute)
@@ -35,6 +40,7 @@
   let etape = 1;
   let ecransPrets = false;   // (les écrans du formulaire sont prêts : voir ETAPES plus bas)
   let photos = [];
+  let casesPhotos = null, caseVideo = null;   // cases photos et vidéo (js/cases-photos.js), créées plus bas
   let video = null, videoEnPreparation = null, numeroVideo = 0;
   // nouvel essai après une coupure : même identifiant (la base ne double pas l'inscription) et photos / vidéo déjà
   // envoyées vers Drive gardées (oubliées dès qu'on change les photos ou la vidéo)
@@ -198,7 +204,19 @@
   $('ct-mois').addEventListener('change', majFormule);
   form.querySelectorAll('input[name="parcours"]').forEach((r) => r.addEventListener('change', majFormule));
   form.querySelectorAll('input[name="paiement"]').forEach((r) => r.addEventListener('change', majFormule));
-  $('ct-objectif').addEventListener('change', () => $('ct-bloc-concours').classList.toggle('u-hidden', !['miss', 'beaute'].includes($('ct-objectif').value)));
+  $('ct-objectif').addEventListener('change', () => { $('ct-bloc-concours').classList.toggle('u-hidden', !['miss', 'beaute'].includes($('ct-objectif').value)); majEcranPhotos(); });
+  function majEcranPhotos() {
+    const ecran = form.querySelector('.ct-etape[data-nom="photos"]'); if (!ecran) return;
+    const titre = ecran.querySelector('.ct-etape-titre h3'), lPhotos = form.querySelector('label[for="ct-photos"]'), lVideo = form.querySelector('label[for="ct-video"]');
+    if (titre) titre.textContent = concours() ? T('5 photos et une vidéo de votre marche', '5 photos and a video of your walk') : T('Une photo de vous', 'A photo of you');
+    if (lPhotos) lPhotos.textContent = concours() ? T('Vos 5 photos *', 'Your 5 photos *') : T('Votre photo en pied, de la tête aux pieds *', 'Your full-length photo, head to toe *');
+    if (lVideo) lVideo.textContent = concours() ? T('Vidéo de votre marche (3 minutes maximum) *', 'Video of your walk (3 minutes maximum) *') : T('Vidéo de votre marche (facultative, 3 minutes maximum)', 'Video of your walk (optional, 3 minutes maximum)');
+    const aide = ecran.querySelector('.ct-aide');
+    if (aide) aide.textContent = concours() ? T('Elles servent à évaluer votre niveau pour préparer votre concours : visage, en pied, profil, de dos, et une photo de votre choix ; la vidéo : marchez face à la caméra, en talons.', 'They help us assess your level to prepare your competition: face, full length, profile, from behind and one photo of your choice; the video: walk towards the camera, in heels.')
+      : T('Une photo en pied suffit : elle aide la formatrice à voir votre silhouette et votre posture avant le premier cours.', 'One full-length photo is enough: it helps the trainer see your figure and posture before the first class.');
+    if (casesPhotos) casesPhotos.definirCases(casesDemandees());
+    if (caseVideo) caseVideo.maj();
+  }
   $('ct-majorite').addEventListener('change', () => $('ct-bloc-parent').classList.toggle('u-hidden', !mineure()));
   form.querySelectorAll('input[name="decision"]').forEach((r) => r.addEventListener('change', () => $('ct-bloc-wave').classList.toggle('u-hidden', decision() !== 'maintenant')));
 
@@ -221,6 +239,7 @@
   function rafraichir() {
     const n = etape, liste = utiles(), rang = liste.indexOf(n) + 1, fin = n === liste[liste.length - 1];
     $('ct-compteur').textContent = T('Étape ', 'Step ') + rang + T(' sur ', ' of ') + liste.length;
+    if ($('pc-barre')) { $('pc-barre').style.width = Math.round(rang / liste.length * 100) + '%'; $('pc-compte').textContent = rang + '/' + liste.length; }
     const rond = ETAPES[n - 1].querySelector('.ct-etape-titre span'); if (rond) rond.textContent = String(rang);
     const legende = ETAPES[n - 1].querySelector('legend');
     if (legende) legende.textContent = T('Étape ', 'Step ') + rang + T(' sur ', ' of ') + liste.length + T(' : ', ': ') + ((ETAPES[n - 1].querySelector('.ct-etape-titre h3') || {}).textContent || '');
@@ -241,7 +260,7 @@
     msg.className = 'form-msg'; msg.textContent = '';
     const titre = form.querySelector('.ct-etape[data-etape="' + n + '"] .ct-etape-titre');
     // (page en écrans : chaque étape tient dans l'écran, on remonte simplement en haut ; sinon on amène le titre)
-    if (defiler && document.body.classList.contains('ecrans-actif')) window.scrollTo(0, 0);
+    if (defiler && (document.body.classList.contains('ecrans-actif') || document.querySelector('main.pc'))) window.scrollTo(0, 0);
     else if (defiler && titre && typeof titre.scrollIntoView === 'function') titre.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   function erreur(texte, champ) {
@@ -282,9 +301,9 @@
     }
     if (nom === 'paiement' && !decision()) return erreur(T('Choisissez : payer maintenant ou plus tard.', 'Please choose: pay now or later.'));
     if (nom === 'photos') {
-      if (nbPhotosEnPreparation) return erreur(T('Vos photos sont en cours de préparation : un instant, puis appuyez à nouveau.', 'Your photos are being prepared: wait a moment, then tap again.'), $('ct-photos'));
-      if (photos.length < PHOTOS_MIN) return erreur(T('Ajoutez 2 à 5 photos.', 'Please add 2 to 5 photos.'), $('ct-photos'));
-      if (!video && !videoEnPreparation) return erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video'));
+      if (casesPhotos.enPreparation()) return erreur(T('Vos photos sont en cours de préparation : un instant, puis appuyez à nouveau.', 'Your photos are being prepared: wait a moment, then tap again.'), casesPhotos.premiereVide());
+      if (photos.length < photosMin()) return erreur(concours() ? T('Ajoutez vos 5 photos : touchez chaque case.', 'Please add your 5 photos: tap each box.') : T('Ajoutez votre photo en pied : touchez la case.', 'Please add your full-length photo: tap the box.'), casesPhotos.premiereVide());
+      if (videoRequise() && !video && !videoEnPreparation) return erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), document.querySelector('.pc-case--video .pc-case-choisir') || $('ct-video'));
     }
     return true;
   }
@@ -294,38 +313,26 @@
   });
   $('ct-retour').addEventListener('click', () => { const avant = utiles().filter((k) => k < etape).pop(); montrer(avant || 1); });
 
-  // ---------- photos (2 à 5)
-  function rafraichirPhotos() {
-    const boite = $('ct-photos-apercu');
-    boite.querySelectorAll('img').forEach((im) => URL.revokeObjectURL(im.src));
-    boite.innerHTML = '';
-    photos.forEach((f, i) => {
-      const fig = document.createElement('figure');
-      const img = document.createElement('img'); img.src = URL.createObjectURL(f); img.alt = 'Photo ' + (i + 1);
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.setAttribute('aria-label', T('Retirer la photo ', 'Remove photo ') + (i + 1));
-      b.addEventListener('click', () => { photos.splice(i, 1); mediasChanges(); rafraichirPhotos(); });
-      fig.append(img, b); boite.appendChild(fig);
-    });
-    const info = $('ct-photos-info');
-    info.className = 'ct-info' + (photos.length && photos.length < PHOTOS_MIN ? ' err' : '');
-    info.textContent = photos.length ? T(`${photos.length} photo${photos.length > 1 ? 's' : ''} sur ${PHOTOS_MAX}.`, `${photos.length} photo${photos.length > 1 ? 's' : ''} out of ${PHOTOS_MAX}.`) : '';
+  // ---------- photos : une case par photo demandée (29/11/2026, maquette validée par la propriétaire ; js/cases-photos.js)
+  // concours de Miss ou de beauté : 5 photos (visage, en pied, profil, de dos, au choix) ; sinon une seule, en pied
+  const EXEMPLES = '/assets/parcours/exemple-';
+  function casesDemandees() {
+    const pied = { cle: 'pied', titre: T('En pied', 'Full length'), exemple: EXEMPLES + 'pied.webp' };
+    return concours() ? [
+      { cle: 'visage', titre: T('Visage', 'Face'), exemple: EXEMPLES + 'visage.webp' }, pied,
+      { cle: 'profil', titre: T('Profil', 'Profile'), exemple: EXEMPLES + 'profil.webp' },
+      { cle: 'dos', titre: T('De dos', 'From behind'), exemple: EXEMPLES + 'dos.webp' },
+      { cle: 'choix', titre: T('Au choix', 'Your choice'), exemple: EXEMPLES + 'choix.webp' },
+    ] : [pied];
   }
-  // (12/11/2026) chaque photo est lue et allégée DÈS QU'ELLE EST CHOISIE (preparerPhotosEnvoi, js/app.js)
-  let photosEnPreparation = Promise.resolve(), nbPhotosEnPreparation = 0;
-  $('ct-photos').addEventListener('change', (e) => {
-    // (16/11/2026) les fichiers qui ne sont pas des photos sont écartés ET signalés par preparerPhotosEnvoi (js/app.js)
-    const nouvelles = Array.from(e.target.files || []);
-    e.target.value = '';
-    $('ct-photos-info').textContent = T('Préparation des photos…', 'Preparing the photos…');
-    nbPhotosEnPreparation++;
-    const travail = photosEnPreparation.then(() => preparerPhotosEnvoi(nouvelles)).then(({ pretes, illisibles, pasPhotos }) => {
-      nbPhotosEnPreparation--;
-      photos = photos.concat(pretes).slice(0, PHOTOS_MAX);
-      mediasChanges();
-      rafraichirPhotos();
-      if (illisibles.length || pasPhotos.length) { const info = $('ct-photos-info'); info.className = 'ct-info err'; info.textContent += ' ' + textePhotosIllisibles(illisibles, pasPhotos); }
-    });
-    photosEnPreparation = travail.catch(() => { nbPhotosEnPreparation = Math.max(0, nbPhotosEnPreparation - 1); });
+  casesPhotos = window.CasesPhotos.monter($('ct-photos'), {
+    cases: casesDemandees(), cacher: [$('ct-photos-apercu'), $('ct-photos-info')],
+    quandChange: (liste) => { photos = liste.slice(0, PHOTOS_MAX); mediasChanges(); },
+  });
+  caseVideo = window.CasesPhotos.monterVideo($('ct-video'), {
+    etat: $('ct-video-info'), prete: () => !!video,
+    titre: () => (videoRequise() ? T('Votre vidéo de marche', 'Your walking video') : T('Votre vidéo de marche (facultative)', 'Your walking video (optional)')),
+    aide: T('Marchez face à la caméra, en talons · 3 minutes au plus', 'Walk towards the camera, in heels · 3 minutes at most'),
   });
 
   // ---------- vidéo (3 minutes au plus, allégée sur l'appareil si elle est lourde)
@@ -398,7 +405,9 @@
       Object.assign(d, { r2Fait: true, r2: r.chemins, r2Rangs: r.rangs });
       await EnvoiFiable.garder('cours-talons', etat);
     }
-    if (!d.video) majJauge('ct-jauge-video', 0, T('Vidéo : en attente…', 'Video: waiting…'));
+    const avecVideo = !!(etat.video || d.video);
+    $('ct-jauge-video').classList.toggle('u-hidden', !avecVideo);
+    if (avecVideo && !d.video) majJauge('ct-jauge-video', 0, T('Vidéo : en attente…', 'Video: waiting…'));
     const infosDrive = { nom: etat.ligne.nom, email: '', phone: etat.ligne.telephone, type: 'projet', projet: 'Cours de talons', source: 'cours_talons', ref: etat.ligne.id };
     if (!d.liens.length) {
       // (envoyerPhotosAvecJauges, js/app.js : le même outil que les candidatures ; le programme Google enregistre lui-même
@@ -408,6 +417,7 @@
       r2Vertes();
       if (d.liens.length) await EnvoiFiable.garder('cours-talons', etat);
     }
+    if (!avecVideo) return;
     if (!d.video) {
       d.video = await envoyerVideoAvecJauge(URL_SCRIPT_PHOTOS_CASTING, { ...infosDrive, dossier: d.dossier }, etat.video, 'ct-jauge-video');
       if (d.video) await EnvoiFiable.garder('cours-talons', etat);
@@ -451,7 +461,7 @@
       l.niveau ? `Niveau : ${l.niveau}` : '', l.adresse ? `Lieu : ${l.adresse}` : '', l.disponibilites ? `Disponibilités : ${l.disponibilites}` : '',
       l.parent_nom ? `⚠️ Mineure. Parent : ${l.parent_nom} · ${l.parent_telephone}` : '',
       `Paiement : ${l.decision === 'maintenant' ? 'payé maintenant par ' + (MP ? MP.nom(l.moyen || 'wave') : 'Wave') + (l.reference_wave ? ' (réf. ' + l.reference_wave + ')' : '') : 'plus tard'}`,
-      l.photos.length ? 'Photos : ' + l.photos.join(' ') : 'Photos : non reçues', 'Vidéo : ' + (l.video || 'non reçue')].filter(Boolean).join('\n');
+      l.photos.length ? 'Photos : ' + l.photos.join(' ') : 'Photos : non reçues', 'Vidéo : ' + (l.video || (['miss', 'beaute'].includes(l.objectif) ? 'non reçue' : 'non demandée'))].filter(Boolean).join('\n');
   }
 
   async function terminerInscription(etat, reprise) {
@@ -524,21 +534,23 @@
           ? T('Merci ! Votre inscription est bien reçue et vos créneaux sont gardés 48 h, le temps de votre paiement. L’agence vous recontacte sur WhatsApp.', 'Thank you! Your sign-up has been received and your slots are held for 48 hours while you pay. The agency will contact you on WhatsApp.')
           : T('Merci ! Votre inscription est bien reçue. L’agence vous recontacte sur WhatsApp pour fixer la date et le paiement.', 'Thank you! Your sign-up has been received. The agency will contact you on WhatsApp to set the date and the payment.'));
     merci.appendChild(p1);
-    if (envoi.liens.length && lienVideo) {
+    if (envoi.liens.length && (lienVideo || !etat.video)) {
       const pOk = document.createElement('p');
       const nb = envoi.liens.length, manque = (etat.photos || []).length - nb;
-      pOk.textContent = '✓ ' + T(`${nb > 1 ? 'Vos ' + nb + ' photos' : 'Votre photo'} et votre vidéo sont bien arrivées à l’agence.`, `Your ${nb > 1 ? nb + ' photos' : 'photo'} and your video have reached the agency.`)
+      pOk.textContent = '✓ ' + (lienVideo ? T(`${nb > 1 ? 'Vos ' + nb + ' photos' : 'Votre photo'} et votre vidéo sont bien arrivées à l’agence.`, `Your ${nb > 1 ? nb + ' photos' : 'photo'} and your video have reached the agency.`) : T(`${nb > 1 ? 'Vos ' + nb + ' photos sont bien arrivées' : 'Votre photo est bien arrivée'} à l’agence.`, `Your ${nb > 1 ? nb + ' photos have' : 'photo has'} reached the agency.`))
         + (manque > 0 ? ' ' + T(`(${manque} photo${manque > 1 ? 's' : ''} illisible${manque > 1 ? 's' : ''} : envoyez-la${manque > 1 ? 's' : ''} sur WhatsApp si besoin.)`, `(${manque} unreadable photo${manque > 1 ? 's' : ''}: send ${manque > 1 ? 'them' : 'it'} on WhatsApp if needed.)`) : '');
       merci.appendChild(pOk);
     }
     if (error) { const a = document.createElement('a'); a.href = lienWhatsApp; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn btn--principal'; a.textContent = T('Envoyer sur WhatsApp', 'Send on WhatsApp'); merci.appendChild(a); }
-    if (!envoi.liens.length || !lienVideo) {
+    if (!envoi.liens.length || (etat.video && !lienVideo)) {
       const p2 = document.createElement('p');
       p2.textContent = T('Vos photos ou votre vidéo n’ont pas pu partir (connexion instable ?) : envoyez-les sur WhatsApp au +225 05 45 65 66 87 avec votre nom.', 'Your photos or video could not be sent (unstable connection?): please send them on WhatsApp to +225 05 45 65 66 87 with your name.');
       merci.appendChild(p2);
     }
     form.querySelectorAll('.ct-etape, .ct-boutons').forEach((el) => el.classList.add('u-hidden'));
-    if (typeof merci.scrollIntoView === 'function') merci.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    document.querySelectorAll('.pc-progres').forEach((el) => el.classList.add('u-hidden'));
+    if (window.Rubriques && !error) window.Rubriques.feliciter(merci, '', document.documentElement.lang === 'en' ? '/en/' : '/');
+    else if (typeof merci.scrollIntoView === 'function') merci.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   form.addEventListener('submit', async (e) => {
@@ -551,13 +563,14 @@
     EnvoiFiable.demanderNotifications();  // (12/11/2026 : « Inscription envoyée ✓ » si elle passe sur une autre application)
     const btn = $('ct-envoyer'); btn.disabled = true; $('ct-retour').disabled = true;
     try {
-      if (!video && !videoEnPreparation) { montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
+      if (videoRequise() && !video && !videoEnPreparation) { montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       // (le message et les jauges d'abord : la préparation de la vidéo peut prendre un moment)
       envoiEnCours = true; $('ct-envoi-jauges').classList.remove('u-hidden');
       afficherMsg(msg, T('Préparation de votre vidéo…', 'Preparing your video…'), 'ok');
       if (videoEnPreparation) await videoEnPreparation;
-      await photosEnPreparation;
-      if (!video) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
+      if (!video && $('ct-video').files && $('ct-video').files.length) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Votre vidéo n’a pas pu être préparée : retirez-la ou choisissez-en une autre (3 minutes au plus).', 'Your video could not be prepared: remove it or choose another one (3 minutes at most).'), $('ct-video')); return; }
+      await casesPhotos.attendre();
+      if (videoRequise() && !video) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       const etat = { ligne: Object.assign({ id: idInscription }, ligneInscription([], null)), montant: fcfa(montant()), photos, video, d: dejaEnvoye, page: location.pathname };
       await EnvoiFiable.garder('cours-talons', etat);
       await EnvoiFiable.seul('cours-talons', () => terminerInscription(etat), true);
@@ -567,6 +580,7 @@
   });
 
   majFormule();
+  majEcranPhotos();
   montrer(1, false);  // (sans défilement au chargement)
   // Reprise d'un envoi coupé (12/11/2026) : l'inscription gardée dans le téléphone se termine toute seule
   window.MA2M_REPRISE_ICI = 'cours-talons';
@@ -574,6 +588,10 @@
     const etat = await EnvoiFiable.lire('cours-talons');
     if (!etat || !etat.ligne) return;
     const btn = $('ct-envoyer'); btn.disabled = true;
+    const ecranForm = document.getElementById('inscription');
+    // (js/rubriques.js peut ne pas être encore chargé : il lira alors MA2M_ECRAN_DEPART en démarrant)
+    window.MA2M_ECRAN_DEPART = 'inscription';
+    if (ecranForm && ecranForm.hidden && window.Rubriques) window.Rubriques.montrerId('inscription');
     montrer(numeroDe('envoi'), false);   // (dernière étape : « Envoyer » désactivé, jauges, pas de « Suivant »)
     afficherMsg(msg, T('Votre inscription n’avait pas fini de s’envoyer : nous terminons l’envoi…', 'Your sign-up had not finished sending: we are finishing it…'), 'ok');
     if (typeof msg.scrollIntoView === 'function') msg.scrollIntoView({ block: 'center' });

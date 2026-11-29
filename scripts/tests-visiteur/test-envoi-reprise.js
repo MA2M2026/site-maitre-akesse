@@ -44,6 +44,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
     fiche: (document.getElementById('ca-fiche-inscription') || {}).href || '' }));
   const courriels = journal.filter((j) => j[0] === 'EMAIL').length;
   ok(drive.includes('video_debut') && !drive.includes('photos'), 'reprise : la vidéo repart toute seule, les photos ne sont pas renvoyées (' + drive.join(', ') + ')');
+  ok(await p.isVisible('#ca-msg') && await p.isHidden('#couverture'), 'reprise (page des rubriques) : l’écran du formulaire est montré, pas la couverture');
   ok(/Merci/.test(fin.msg) && fin.garde === null && !fin.bandeau, 'reprise : message de fin, dossier oublié du téléphone, pas de bandeau sur le formulaire');
   ok(/\/assets\/documents\/MA2M-Academy-Frais-de-formation\.pdf$/.test(fin.fiche), 'MA2M Academy : après l’envoi, bouton « Consulter la fiche d’inscription » (les tarifs ne sont pas sur le site)');
   // (25/11/2026) e-mail à l'agence : le département en clair, plus « candidature casting » ni « Agency Roster »
@@ -71,6 +72,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
   ok(drive.includes('video_debut') && !drive.includes('photos'), 'cours de talons, reprise : la vidéo repart, les photos ne sont pas renvoyées (' + drive.join(', ') + ')');
   ok(inscrits.length === 1 && /photo-1/.test(inscrits[0][3]) && /drive\.google\.com\/video/.test(inscrits[0][3]) && /Merci/.test(t.merci) && t.garde === null,
     'cours de talons, reprise : inscription enregistrée une fois (photos + vidéo), « Merci », oubliée du téléphone');
+  ok(await p.isVisible('#ct-merci'), 'cours de talons, reprise : l’écran du formulaire est montré (message de fin visible, pas caché derrière la couverture)');
   ok(!errs.length, 'aucune erreur de page ' + errs.join(' | '));
   await b.close();
   console.log(ko ? '\n❌ ' + ko + ' échec(s)' : '\n✅ Reprise d’un envoi coupé : tout passe');

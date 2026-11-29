@@ -255,6 +255,47 @@ décisions : document « Audit — Restructuration MA2M » (Claude Docs) ; texte
   encore modifiables depuis l'Administration (à ajouter dans `PAGES` de `scripts/textes-pages.py`, `PAGES_TEXTES` de
   `middleware.js` et `js/admin/site-textes.js` si la propriétaire le demande).
 
+## 🎬 Parcours des rubriques : couverture, fiche, formulaire comme une application (29/11/2026, maquette validée)
+Décisions de la propriétaire (maquette des cours de talons validée, puis « applique à tout ») : **Cours de talons, MA2M
+Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence** (FR/EN) sont des suites d'écrans dans
+`<main class="pc pc--<rubrique> pc--sans-cadre">` (`css/rubriques.css`, `js/rubriques.js`, essai `test-rubriques.js`) :
+- **Couverture** (modèle validé par la propriétaire le 29/11/2026) : une photo ENTIÈRE d'une mannequin adulte, en
+  plein écran, **jamais détourée ni retouchée, sans aucun voile** ; « MA2M » en Montserrat 800, **en blanc**, passe
+  DERRIÈRE la tête de la mannequin grâce à un masque invisible (`assets/parcours/<rubrique>-masque.webp` : opaque
+  partout, transparent sur la mannequin ; calculé avec GrabCut, OpenCV, script `masque-lettres.py` du scratchpad, puis
+  vérifié à l'œil). Photos : talons (robe rose), Academy (plumes de paon, `alicia-5`), Représentation (blazer,
+  `galerie-tailleur`), Casting (à genoux sur fond noir, `mina-cv`), Intégrer l'agence (tenue blanche, `galerie-blanc`).
+  Hauteur des lettres : `--pc-lettres-k` (part de la hauteur de l'écran), `--pc-lettres-k-large` sur ordinateur.
+  Seulement le nom du département et le titre en bas.
+- **Fiche** : l'essentiel (prix seulement pour les talons ; l'Académie n'affiche aucun montant) + « Télécharger la
+  documentation » (PDF complet, `assets/documents/MA2M-*-Documentation.pdf`, voir « Documents PDF »). Intégrer
+  l'agence : la fiche est le choix entre les deux chemins (grandes cartes vers l'Académie et la Représentation).
+- **Formulaire** : une question par écran, barre « 2/8 » et flèche ← en haut, grandes cartes avec photo pour les
+  choix, **cases photos et case vidéo** (`js/cases-photos.js` : une case par photo demandée, avec une photo d'exemple
+  `assets/parcours/exemple-*.webp` et son nom ; ✕ retire), choix courts en cases alignées, écritures blanches sur la
+  même photo floutée (léger voile rouge mat). **« Continuer » toujours fixé en bas**, rouge mat ; il remonte au-dessus
+  du bandeau des cookies (`--pc-bandeau`). Aucun bouton vers une autre rubrique.
+  Candidatures (Académie, Représentation, Casting) : `js/candidature-etapes.js` en mode rubrique range les champs
+  existants en écrans nommés (`projet`, `experience`, `vous`, `profil`, `parent`, `mesures`, `medias`, `resume` ;
+  `window.CandidatureEtapes.nom()`), un écran sauté quand il ne concerne pas la personne. L'envoi ne change pas
+  (`js/formulaire-candidature.js`) ; il annonce sa fin par l'événement `ma2m:candidature-envoyee`.
+- **Félicitations** : `Rubriques.feliciter(boite)` : rond, titre, pluie de paillettes (blanc, or, rouge mat).
+- Retour du téléphone : écran précédent ; une adresse directe (`#inscription`, `#candidature`, `#porte-equipe`) ouvre
+  le bon écran. L'ancien système des « pages en écrans » (`js/pages-ecrans.js`) et le diaporama (`js/diaporama-luxe.js`)
+  ont été retirés le 29/11/2026 (plus aucune page ne les utilisait).
+- **Cours de talons** : programme caché dans la page (`#programme hidden`, lu par le formulaire). Photos : concours de
+  Miss ou de beauté → 5 cases (visage, en pied, profil, de dos, au choix) et la vidéo obligatoires ; sinon 1 case
+  « En pied », vidéo facultative (`photosMin`, `videoRequise`, `js/cours-talons.js`).
+
+## 📄 Documents PDF (charte commune, 29/11/2026)
+`outils/documents-ma2m/charte-documents.css` (rouge mat, charbon, blanc ; jamais de rose) ; fabrication :
+`node outils/documents-ma2m/faire-pdf.js <doc.html> <sortie.pdf> [aperçus]`. Ce script **aplatit** les photos à calques
+(couverture « MA2M », photos voilées) en une seule image : certains lecteurs de PDF de téléphone affichaient les
+transparences en rose. Documentations : talons et Académie (écrites à la main, `outils/documentation-*/`), Représentation,
+Casting et Intégrer l'agence (fabriquées par `outils/documents-ma2m/documentations-rubriques.py`). Couverture = même photo
+et même masque que la page du site (`faire-pdf.js` sert les documents par un petit serveur local : le navigateur
+refuse les masques venus d'un fichier local).
+
 ## 🔗 Liens envoyés par WhatsApp : phrase rassurante (24/11/2026, demande de la propriétaire)
 WhatsApp affiche « Ouvrir le lien ? » quand un lien vient d'un numéro absent des contacts de la personne (on ne peut pas
 l'empêcher). `texteLienRassurant(texte)` (`js/app.js`, phrase `PHRASE_LIEN_SUR`) ajoute, juste après la ligne du premier
@@ -5659,7 +5700,7 @@ au 12/11/2026 ; les vidéos, elles, arrivaient). Voir `maquettes/URGENT-photos-c
     laissé sur Drive et signalé au journal. `maxDuration` 30 s pour `api/r2-presigner.js` (vercel.json).
     Test : `test-rattrapage-photos.js`.
 
-## Pages en écrans (22/11/2026, demande de la propriétaire : « trop long à faire défiler »)
+## Pages en écrans (22/11/2026 — RETIRÉES le 29/11/2026, remplacées par le parcours des rubriques ci-dessus)
 
 Une page dont le `<main>` porte `data-ecrans` s'affiche comme une suite d'écrans : `js/pages-ecrans.js` (partagé)
 et `css/pages-ecrans.css`. Pages : **Intégrer l'agence**, **Postuler à un casting** et **Cours de talons** (FR/EN ;

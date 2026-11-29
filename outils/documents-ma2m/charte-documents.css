@@ -1,0 +1,315 @@
+/* Couleurs (29/11/2026, propriétaire) : rouge mat de l'agence et noir charbon, jamais de rose.
+   Charte commune des documents PDF de MA2M (plaquette entreprises, documentations des rubriques) — A4 portrait,
+   rouge mat MA2M + blanc, Cormorant Garamond + Montserrat. Partagée : ne pas recopier dans chaque document. */
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 500; src: url('../../assets/polices/cormorant-garamond-latin-500-normal.woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 500; src: url('../../assets/polices/cormorant-garamond-latin-ext-500-normal.woff2'); unicode-range: U+0100-024F; }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 400; font-style: italic; src: url('../../assets/polices/cormorant-garamond-latin-400-italic.woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 400; font-style: italic; src: url('../../assets/polices/cormorant-garamond-latin-ext-400-italic.woff2'); unicode-range: U+0100-024F; }
+@font-face { font-family: 'Montserrat'; font-weight: 500; src: url('../../assets/polices/montserrat-latin-500-normal.woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 600; src: url('../../assets/polices/montserrat-latin-600-normal.woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 700; src: url('../../assets/polices/montserrat-latin-700-normal.woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 600; src: url('../../assets/polices/montserrat-latin-ext-600-normal.woff2'); unicode-range: U+0100-024F; }
+@page { size: A4; margin: 0; }
+:root { --rouge: #7C2128; --rouge-fonce: #5E171D; --blanc: #fff; --texte: #2B2B2B; --doux: #5C5C5C; --filet: #D9D9D9; --gris: #444444; --charbon: #2B2B2B; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Montserrat', sans-serif; color: var(--texte); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; background: var(--blanc); }
+.page.rouge { background: var(--rouge); color: #fff; }
+.pied { position: absolute; z-index: 4; left: 16mm; right: 16mm; bottom: 10mm; display: flex; justify-content: space-between; font: 600 6.5pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--doux); }
+.rouge .pied { color: rgba(255,255,255,0.75); }
+.eyebrow { font: 600 7.5pt 'Montserrat'; letter-spacing: 0.42em; text-transform: uppercase; color: var(--rouge); display: flex; align-items: center; gap: 10px; }
+.eyebrow::before { content: ""; width: 26px; height: 1px; background: currentColor; }
+.rouge .eyebrow { color: #fff; }
+h1, h2 { font-family: 'Cormorant Garamond', serif; font-weight: 500; line-height: 1.02; letter-spacing: -0.01em; }
+h1 em, h2 em { font-style: italic; font-weight: 400; }
+h2 { font-size: 32pt; margin: 6mm 0 5mm; }
+p { font-size: 9.5pt; line-height: 1.65; }
+.chapo { font-size: 9.8pt; color: var(--gris); max-width: 150mm; }
+.rouge .chapo { color: rgba(255,255,255,0.92); }
+.contenu { position: absolute; left: 16mm; right: 16mm; top: 22mm; }
+.photo { position: absolute; overflow: hidden; }
+.photo img, .img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
+.logo { height: 13mm; filter: brightness(0) invert(1); }
+
+/* couverture */
+.couv .photo { inset: 0; }
+/* (29/11/2026, propriétaire) voile du rouge mat du site (#7C2128), jamais rose : posé en « multiplier », il fonce
+   la photo vers le rouge mat au lieu de la blanchir en rose ; plein en bas, sous le titre */
+/* (29/11/2026, propriétaire : « le voile rose ne doit plus exister », modèle validé de la page des talons) : sur un fond
+   de photo clair, le rouge posé en haut et au milieu donnait un rose-mauve. Comme sur le site : la photo est d'abord
+   foncée au noir charbon, et le rouge mat n'arrive qu'en bas, sous le titre. */
+.couv .bas, .couv .haut { text-shadow: 0 1mm 5mm rgba(0,0,0,0.75), 0 0.3mm 1mm rgba(0,0,0,0.6); }
+.couv .bas { z-index: 3; }
+.couv .haut { position: absolute; z-index: 2; left: 16mm; right: 16mm; top: 13mm; display: flex; justify-content: space-between; align-items: flex-start; color: #fff; }
+.couv .haut span { font: 600 6.5pt 'Montserrat'; letter-spacing: 0.32em; text-transform: uppercase; text-align: right; line-height: 1.8; }
+.couv .bas { position: absolute; z-index: 2; left: 16mm; right: 16mm; bottom: 22mm; color: #fff; }
+.couv h1 { font-size: 54pt; margin: 5mm 0 5mm; }
+.couv .accroche { font-size: 10pt; max-width: 140mm; margin-bottom: 6mm; opacity: 0.95; }
+.couv .ligne { font: 600 7.5pt 'Montserrat'; letter-spacing: 0.4em; text-transform: uppercase; opacity: 0.9; }
+.cadre { position: absolute; inset: 7mm; border: 1px solid rgba(255,255,255,0.45); z-index: 3; pointer-events: none; }
+
+/* sommaire */
+.som .photo { right: 0; top: 0; bottom: 0; width: 70mm; }
+.som .contenu { right: 86mm; top: 26mm; }
+.som ol { list-style: none; margin-top: 10mm; }
+.som li { display: grid; grid-template-columns: 12mm 1fr 10mm; align-items: baseline; padding: 4.2mm 0; border-bottom: 1px solid var(--filet); }
+.som li b { font: italic 400 15pt 'Cormorant Garamond'; color: var(--rouge); }
+.som li span { font: 500 14.5pt/1.2 'Cormorant Garamond'; }
+.som li small { display: block; font: 500 7.5pt/1.5 'Montserrat'; color: var(--doux); margin-top: 1mm; }
+.som li i { font: 600 7.5pt 'Montserrat'; color: var(--rouge); text-align: right; font-style: normal; }
+.som .partie { margin-top: 8mm; font: 600 6.8pt 'Montserrat'; letter-spacing: 0.32em; text-transform: uppercase; color: var(--doux); }
+
+/* besoin */
+.besoin .photo { left: 0; top: 0; bottom: 0; width: 84mm; }
+.besoin .contenu { left: 98mm; top: 24mm; }
+.besoin h2 { font-size: 30pt; }
+.citation { margin-top: 7mm; padding-left: 6mm; border-left: 2px solid var(--rouge); font: italic 400 15pt/1.35 'Cormorant Garamond'; color: var(--rouge); }
+.constat { margin-top: 8mm; border-top: 1px solid var(--filet); }
+.constat div { padding: 3.4mm 0; border-bottom: 1px solid var(--filet); }
+.constat b { display: block; font: 600 7pt 'Montserrat'; letter-spacing: 0.24em; text-transform: uppercase; color: var(--rouge); margin-bottom: 1mm; }
+.constat span { font: 500 12.5pt/1.3 'Cormorant Garamond'; }
+
+/* raisons (style liste numérotée) */
+.raisons { margin-top: 7mm; }
+.raisons > div { display: grid; grid-template-columns: 13mm 1fr; padding: 3.4mm 0; border-top: 1px solid var(--filet); }
+.raisons > div:last-child { border-bottom: 1px solid var(--filet); }
+.raisons b { font: italic 400 17pt 'Cormorant Garamond'; color: var(--rouge); line-height: 1; }
+.raisons h3 { font: 500 14.5pt/1.2 'Cormorant Garamond'; margin-bottom: 1mm; }
+.raisons p { font-size: 8.6pt; color: var(--gris); line-height: 1.55; }
+.bandeau-noir { position: absolute; left: 16mm; right: 16mm; bottom: 22mm; background: var(--rouge); color: #fff; padding: 6mm 8mm; display: grid; grid-template-columns: 1fr auto; gap: 8mm; align-items: center; }
+.bandeau-noir p { font: italic 400 15pt/1.35 'Cormorant Garamond'; }
+.bandeau-noir span { font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.85; text-align: right; line-height: 1.8; }
+
+/* situations (rouge) */
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 8mm; }
+.scene .img { height: 84mm; overflow: hidden; }
+.scene h3 { font: 500 16pt 'Cormorant Garamond'; margin: 3mm 0 1mm; }
+.scene p { font-size: 8.2pt; line-height: 1.5; opacity: 0.9; }
+
+/* gains */
+.cibles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 7mm; }
+.cible { border-top: 2px solid var(--rouge); padding-top: 4mm; }
+.cible small { font: 600 6.8pt 'Montserrat'; letter-spacing: 0.26em; text-transform: uppercase; color: var(--rouge); }
+.cible h3 { font: 500 15pt/1.15 'Cormorant Garamond'; margin: 2mm 0 3mm; }
+.cible li { list-style: none; font-size: 8.2pt; line-height: 1.5; color: var(--gris); padding: 1.4mm 0 1.4mm 5mm; position: relative; }
+.cible li::before { content: ""; position: absolute; left: 0; top: 3.1mm; width: 2.2mm; height: 2.2mm; background: var(--rouge); transform: rotate(45deg); }
+.occasions { margin-top: 9mm; }
+.occasions .liste { display: flex; flex-wrap: wrap; gap: 3mm; margin-top: 4mm; }
+.occasions .liste span { border: 1px solid var(--rouge); color: var(--rouge); border-radius: 999px; padding: 2.2mm 5mm; font: 600 7.5pt 'Montserrat'; letter-spacing: 0.08em; }
+.gains .photo { left: 16mm; right: 16mm; bottom: 22mm; height: 84mm; }
+
+/* programme (vue d'ensemble) */
+.samedis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin-top: 8mm; }
+.samedi .img { height: 62mm; overflow: hidden; position: relative; }
+.samedi .num { position: absolute; left: 0; top: 0; background: var(--rouge); color: #fff; font: 700 6.6pt 'Montserrat'; letter-spacing: 0.22em; padding: 2mm 3mm; }
+.samedi h3 { font: 500 14pt/1.15 'Cormorant Garamond'; margin: 3mm 0 1.5mm; }
+.samedi p { font-size: 7.8pt; color: var(--gris); line-height: 1.5; }
+.methode { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 10mm; }
+.methode div { background: #fff; border: 1px solid var(--rouge); padding: 6mm 7mm; }
+.methode b { display: block; font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); margin-bottom: 2mm; }
+.methode h3 { font: 500 17pt 'Cormorant Garamond'; margin-bottom: 2mm; }
+.methode p { font-size: 8.4pt; color: var(--gris); line-height: 1.55; }
+.fil { margin-top: 8mm; display: flex; justify-content: space-between; font: 600 7pt 'Montserrat'; letter-spacing: 0.2em; text-transform: uppercase; color: var(--rouge); border-top: 1px solid var(--filet); padding-top: 4mm; }
+
+/* séances détaillées */
+.seance { margin-top: 7mm; }
+.seance .tete { display: grid; grid-template-columns: 52mm 1fr; gap: 7mm; align-items: stretch; }
+.seance .img { height: 56mm; overflow: hidden; }
+.seance .num { font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.seance h3 { font: 500 22pt/1.05 'Cormorant Garamond'; margin: 2mm 0 2mm; }
+.seance h3 em { font-style: italic; font-weight: 400; }
+.seance .objectif { font-size: 8.6pt; color: var(--gris); }
+.colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 4mm; }
+.colonnes div { border-top: 1px solid var(--rouge); padding-top: 2.5mm; }
+.colonnes b { font: 600 6.8pt 'Montserrat'; letter-spacing: 0.28em; text-transform: uppercase; color: var(--rouge); }
+.colonnes li { list-style: none; font-size: 8pt; line-height: 1.45; color: var(--texte); padding: 1.1mm 0 1.1mm 4mm; position: relative; }
+.colonnes li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.acquis { margin-top: 3.5mm; background: #fff; border: 1px solid var(--rouge); padding: 3mm 5mm; font: italic 400 12pt/1.35 'Cormorant Garamond'; color: var(--rouge); }
+.acquis b { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.26em; text-transform: uppercase; font-style: normal; margin-right: 2mm; }
+.separateur { height: 1px; background: var(--filet); margin-top: 7mm; }
+
+/* format (rouge) */
+.p-format .photo.haut { right: 0; top: 0; width: 82mm; height: 150mm; }
+.p-format .contenu { width: 102mm; right: auto; top: 24mm; }
+.format { margin-top: 9mm; }
+.format div { display: grid; grid-template-columns: 36mm 1fr; gap: 4mm; padding: 4.2mm 0; border-top: 1px solid rgba(255,255,255,0.28); }
+.format div:last-child { border-bottom: 1px solid rgba(255,255,255,0.28); }
+.format b { font: 600 7pt 'Montserrat'; letter-spacing: 0.28em; text-transform: uppercase; opacity: 0.85; padding-top: 1.2mm; }
+.format span { font: 500 15pt/1.25 'Cormorant Garamond'; }
+.bande { position: absolute; left: 0; right: 0; bottom: 0; height: 120mm; }
+.bande .photo { top: 0; height: 100%; width: 33.4%; }
+
+
+/* investissement */
+.trois { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 8mm; }
+.trois div { border: 1px solid var(--filet); padding: 5mm 5mm 4mm; }
+.trois div.fort { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+.trois b { display: block; font: 500 30pt/1 'Cormorant Garamond'; color: var(--rouge); }
+.trois .fort b { color: #fff; }
+.trois b small { font: 700 9pt 'Montserrat'; letter-spacing: 0.06em; margin-left: 1.5mm; }
+.trois span { display: block; margin-top: 2.5mm; font-size: 7.8pt; line-height: 1.45; color: var(--doux); }
+.trois .fort span { color: rgba(255,255,255,0.9); }
+.soustitre { margin-top: 11mm; font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+table.tarifs { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+.tarifs th { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.22em; text-transform: uppercase; color: var(--doux); text-align: left; padding: 2.5mm 3mm; border-bottom: 1px solid var(--texte); }
+.tarifs th:last-child, .tarifs td:last-child { text-align: right; }
+.tarifs td { padding: 3.6mm 3mm; border-bottom: 1px solid var(--filet); font-size: 9pt; }
+.tarifs td:first-child { font: 500 13pt 'Cormorant Garamond'; }
+.tarifs td:last-child { font-weight: 700; }
+.tarifs tr.fort td { background: var(--rouge); color: #fff; }
+.note { margin-top: 6mm; font: italic 400 13pt/1.4 'Cormorant Garamond'; color: var(--texte); }
+.note-petite { margin-top: 3mm; font-size: 8pt; color: var(--doux); }
+.inclus { margin-top: 9mm; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.inclus div { border-top: 1px solid var(--rouge); padding-top: 3mm; font: 500 12pt/1.25 'Cormorant Garamond'; }
+.inclus small { display: block; font: 600 6.4pt 'Montserrat'; letter-spacing: 0.24em; text-transform: uppercase; color: var(--rouge); margin-bottom: 1.5mm; }
+
+/* cas pratiques */
+.cas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 8mm; }
+.cas > div { border: 1px solid var(--filet); display: flex; flex-direction: column; }
+.cas .img { height: 52mm; overflow: hidden; }
+.cas .corps { padding: 5mm; display: flex; flex-direction: column; flex: 1; }
+.cas small { font: 600 6.4pt 'Montserrat'; letter-spacing: 0.26em; text-transform: uppercase; color: var(--rouge); }
+.cas h3 { font: 500 15pt/1.15 'Cormorant Garamond'; margin: 2mm 0 2.5mm; }
+.cas p { font-size: 7.9pt; line-height: 1.5; color: var(--gris); }
+.cas li { list-style: none; font-size: 7.8pt; line-height: 1.45; padding: 1mm 0 1mm 4mm; position: relative; color: var(--texte); }
+.cas li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.cas ul { margin: 3mm 0; }
+.cas .total { margin-top: auto; border-top: 1px solid var(--filet); padding-top: 3mm; }
+.cas .total span { display: block; font: 600 6.4pt 'Montserrat'; letter-spacing: 0.22em; text-transform: uppercase; color: var(--doux); }
+.cas .total b { font: 500 19pt 'Cormorant Garamond'; color: var(--rouge); }
+.cas > div.fort { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+.cas .fort small, .cas .fort h3, .cas .fort li, .cas .fort p, .cas .fort .total b { color: #fff; }
+.cas .fort li::before { color: #fff; }
+.cas .fort .total { border-color: rgba(255,255,255,0.35); }
+.cas .fort .total span { color: rgba(255,255,255,0.8); }
+.gagnant { margin-top: 7mm; background: #fff; border: 1px solid var(--rouge); padding: 6mm 8mm; }
+.gagnant b { font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.gagnant p { margin-top: 2mm; font: italic 400 13.5pt/1.4 'Cormorant Garamond'; color: var(--texte); }
+
+/* proforma */
+.pro { position: absolute; left: 14mm; right: 14mm; top: 14mm; bottom: 22mm; border: 1px solid var(--filet); }
+.pro .entete { background: var(--rouge); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 7mm 8mm; }
+.pro .entete .logo { height: 11mm; }
+.pro .entete div { text-align: right; }
+.pro .entete strong { display: block; font: 700 10pt 'Montserrat'; letter-spacing: 0.5em; }
+.pro .entete span { font: 600 6.4pt 'Montserrat'; letter-spacing: 0.25em; opacity: 0.85; }
+.pro .corps { padding: 7mm 8mm; }
+.pro .parties { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10mm; padding-bottom: 6mm; border-bottom: 1px solid var(--texte); }
+.pro small { display: block; font: 600 6.4pt 'Montserrat'; letter-spacing: 0.26em; text-transform: uppercase; color: var(--doux); margin-bottom: 2mm; }
+.pro .parties h3 { font: 500 16pt 'Cormorant Garamond'; }
+.pro .parties p { font-size: 8.4pt; line-height: 1.55; }
+.pro .parties .gris { color: var(--doux); font-size: 8pt; }
+.pro table { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+.pro th { font: 600 6.2pt 'Montserrat'; letter-spacing: 0.22em; text-transform: uppercase; color: var(--doux); text-align: left; padding: 4mm 0 3mm; border-bottom: 1px solid var(--filet); }
+.pro th:nth-child(n+2), .pro td:nth-child(n+2) { text-align: right; }
+.pro td { padding: 4mm 0; border-bottom: 1px solid var(--filet); vertical-align: top; font-size: 8.4pt; }
+.pro td:first-child { width: 48%; }
+.pro td h4 { font: 500 13.5pt 'Cormorant Garamond'; font-weight: 500; }
+.pro td p { font-size: 7.6pt; color: var(--doux); line-height: 1.45; margin-top: 0.8mm; }
+.pro td:last-child { font-weight: 700; }
+.pro .total { margin-top: 6mm; background: var(--rouge); color: #fff; display: flex; justify-content: space-between; align-items: baseline; padding: 5mm 7mm; }
+.pro .total span { font: italic 400 17pt 'Cormorant Garamond'; }
+.pro .total b { font: 500 24pt 'Cormorant Garamond'; }
+.pro .engagement { margin-top: 5mm; border: 1px solid var(--rouge); padding: 4mm 6mm; }
+.pro .engagement b { font: 700 6.4pt 'Montserrat'; letter-spacing: 0.26em; text-transform: uppercase; color: var(--rouge); }
+.pro .engagement p { margin-top: 1.5mm; font: italic 400 12pt/1.4 'Cormorant Garamond'; }
+.pro .signatures { position: absolute; left: 8mm; right: 8mm; bottom: 9mm; display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; }
+.pro .signatures div { border-top: 1px solid var(--texte); padding-top: 2mm; font: 600 6.2pt 'Montserrat'; letter-spacing: 0.2em; text-transform: uppercase; color: var(--doux); }
+
+/* étapes + qui sommes-nous */
+.etapes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-top: 8mm; }
+.etapes div { border-top: 2px solid var(--rouge); padding-top: 4mm; }
+.etapes b { display: block; font: italic 400 30pt/1 'Cormorant Garamond'; color: var(--rouge); }
+.etapes h3 { font: 600 8pt 'Montserrat'; letter-spacing: 0.12em; text-transform: uppercase; margin: 3mm 0 2mm; }
+.etapes p { font-size: 8pt; color: var(--gris); line-height: 1.5; }
+.qui { position: absolute; left: 0; right: 0; bottom: 0; height: 128mm; background: var(--rouge); color: #fff; display: grid; grid-template-columns: 88mm 1fr; }
+.qui .photo { position: relative; height: 100%; }
+.qui .texte { padding: 14mm 16mm 18mm 12mm; }
+.qui h2 { font-size: 26pt; margin: 4mm 0 4mm; }
+.qui p { font-size: 8.8pt; opacity: 0.95; }
+.qui .piliers { margin-top: 6mm; font: 600 7pt 'Montserrat'; letter-spacing: 0.4em; text-transform: uppercase; }
+.p-agence .pied { color: rgba(255,255,255,0.75); left: 104mm; }
+
+/* contact (rouge) */
+/* (29/11/2026, propriétaire : « enlève le voile rouge ») photo naturelle sur le côté, texte sur le rouge mat uni */
+.p-contact .photo { right: 0; top: 0; bottom: 0; width: 66mm; }
+.p-contact .contenu { right: 80mm; }
+.p-contact .coordonnees { grid-template-columns: 1fr; gap: 4mm; margin-top: 9mm; }
+.p-contact .coordonnees span { font-size: 14pt; }
+.p-contact .qrs { gap: 7mm; }
+.p-contact .qrs img { width: 26mm; height: 26mm; }
+.p-contact .qrs div { gap: 3.5mm; }
+
+.p-contact .contenu { z-index: 2; color: #fff; }
+.p-contact h2 { font-size: 44pt; }
+.coordonnees { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 10mm; margin-top: 12mm; }
+.coordonnees div { border-top: 1px solid rgba(255,255,255,0.35); padding-top: 3.5mm; }
+.coordonnees b { display: block; font: 600 6.8pt 'Montserrat'; letter-spacing: 0.32em; text-transform: uppercase; opacity: 0.8; margin-bottom: 1.6mm; }
+.coordonnees span { font: 500 15pt 'Cormorant Garamond'; }
+.qrs { display: flex; gap: 12mm; margin-top: 14mm; }
+.qrs div { display: flex; align-items: center; gap: 5mm; }
+.qrs img { width: 30mm; height: 30mm; background: #fff; padding: 1.5mm; }
+.qrs span { font: 600 7pt 'Montserrat'; letter-spacing: 0.25em; text-transform: uppercase; line-height: 1.8; }
+.bouton { display: inline-block; margin-top: 14mm; background: #fff; color: var(--rouge); border-radius: 999px; padding: 4.5mm 11mm; font: 700 9pt 'Montserrat'; letter-spacing: 0.08em; }
+
+
+/* ===== documentations des rubriques (formules, mois, questions, précisions) ===== */
+.formules { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 9mm; }
+.formule { border: 1px solid var(--filet); padding: 7mm 7mm 6mm; display: flex; flex-direction: column; }
+.formule.fort { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+.formule small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.formule.fort small { color: rgba(255,255,255,0.85); }
+.formule h3 { font: 500 24pt/1.05 'Cormorant Garamond'; margin: 2.5mm 0 1.5mm; }
+.formule .quand { font-size: 8.4pt; color: var(--gris); }
+.formule.fort .quand { color: rgba(255,255,255,0.9); }
+.formule .prix { margin-top: 6mm; padding-top: 4mm; border-top: 1px solid var(--filet); }
+.formule.fort .prix { border-color: rgba(255,255,255,0.35); }
+.formule .prix b { font: 500 30pt/1 'Cormorant Garamond'; color: var(--rouge); }
+.formule.fort .prix b { color: #fff; }
+.formule .prix b small { font: 700 9pt 'Montserrat'; letter-spacing: 0.06em; color: inherit; margin-left: 1.5mm; }
+.formule .prix b.petit { font-size: 22pt; white-space: nowrap; }
+.formule .prix span { display: block; margin-top: 1.5mm; font-size: 8pt; color: var(--doux); }
+.formule.fort .prix span { color: rgba(255,255,255,0.88); }
+.formule ul { margin-top: 5mm; }
+.formule li { list-style: none; font-size: 8.4pt; line-height: 1.5; padding: 1.2mm 0 1.2mm 4.5mm; position: relative; }
+.formule li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.formule.fort li::before { color: #fff; }
+.mois { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 7mm; margin-top: 8mm; }
+.mois > div { border-top: 2px solid var(--rouge); padding-top: 3.5mm; }
+.mois small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.mois h3 { font: 500 19pt/1.1 'Cormorant Garamond'; margin: 1.5mm 0 2.5mm; }
+.mois li { list-style: none; font-size: 8.6pt; line-height: 1.5; padding: 1mm 0 1mm 4.5mm; position: relative; color: var(--texte); }
+.mois li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.mois .img { height: 46mm; overflow: hidden; margin-bottom: 3.5mm; }
+.mois .img img { object-position: 50% 20%; }
+.faq { margin-top: 8mm; }
+.faq div { padding: 3.6mm 0; border-top: 1px solid var(--filet); }
+.faq div:last-child { border-bottom: 1px solid var(--filet); }
+.faq h3 { font: 500 14pt/1.2 'Cormorant Garamond'; color: var(--rouge); margin-bottom: 1mm; }
+.faq p { font-size: 8.6pt; color: var(--gris); line-height: 1.55; }
+.precision { margin-top: 7mm; background: #fff; border: 1px solid var(--rouge); border-left-width: 3px; padding: 5mm 7mm; }
+.precision b { font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.precision p { margin-top: 1.5mm; font: italic 400 13pt/1.4 'Cormorant Garamond'; color: var(--texte); }
+.qualites { display: flex; flex-wrap: wrap; gap: 3mm; margin-top: 7mm; }
+.qualites span { border: 1px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 2.2mm 5mm; font: 600 7.5pt 'Montserrat'; letter-spacing: 0.12em; text-transform: uppercase; }
+.gains .photo.basse { height: 56mm; }
+.p-atelier .photo { right: 0; top: 0; bottom: 0; width: 78mm; }
+.p-atelier .contenu { right: 94mm; top: 26mm; }
+
+/* ===== couverture « MA2M » des documentations (29/11/2026, propriétaire : la même que la couverture des rubriques du
+   site, css/rubriques.css) : photo pleine page, « MA2M » en Montserrat 800 qui passe derrière la tête de la mannequin (photo entière, masque invisible),
+   en bas seulement le nom de l'Académie et le titre, même police. Photo naturelle, sans voile (propriétaire, 29/11/2026) ; le tout
+   est aplati en une seule image par faire-pdf.js (aucune transparence dans le PDF, jamais de rose sur téléphone). */
+@font-face { font-family: 'Montserrat'; font-weight: 800; src: url('../../assets/polices/montserrat-latin-800-normal.woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 800; src: url('../../assets/polices/montserrat-latin-ext-800-normal.woff2'); unicode-range: U+0100-024F; }
+.couv-ma2m { background: var(--rouge); color: #fff; }
+.couv-ma2m .photo { inset: 0; }
+.couv-ma2m .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--cadrage, 56% 0); }
+.couv-ma2m .lettres { position: absolute; z-index: 2; inset: 0; margin: 0; padding-top: calc(297mm * var(--lettres-k, 0.12)); text-align: center; font: 800 172pt/0.9 'Montserrat', sans-serif; letter-spacing: -0.035em; color: #fff;
+  /* (29/11/2026, même couverture que le site, css/rubriques.css) photo entière, « MA2M » blanc DERRIÈRE la mannequin :
+     masque invisible <rubrique>-masque.webp, à la même place que la photo */
+  -webkit-mask-image: var(--masque, none); mask-image: var(--masque, none); -webkit-mask-size: cover; mask-size: cover;
+  -webkit-mask-position: var(--cadrage, 56% 0); mask-position: var(--cadrage, 56% 0); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.couv-ma2m .bas { position: absolute; z-index: 5; left: 16mm; right: 16mm; bottom: 20mm; }
+.couv-ma2m h1 { margin: 0; font: 800 30pt/1.05 'Montserrat', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; text-shadow: 0 1mm 5mm rgba(0,0,0,0.75), 0 0.3mm 1mm rgba(0,0,0,0.6); }
+.couv-ma2m h1 small { display: block; font: 700 9pt 'Montserrat', sans-serif; letter-spacing: 0.36em; opacity: 0.88; margin-bottom: 4mm; }

@@ -72,20 +72,24 @@ async function navigateur() {
     // menu et haut de page
     const menu = await p.textContent('#menuOverlay');
     ok(menu.includes(en ? 'Heel Classes' : 'Cours de talons') && menu.includes(en ? 'Open to all' : 'Ouvert à toutes'), n + 'menu : « ' + (en ? 'Heel Classes · Open to all' : 'Cours de talons · Ouvert à toutes') + ' »');
-    const avert = await p.textContent('.ct-avertissement');
-    ok(/intégrer l'agence|member of the agency/i.test(avert) && await p.locator('.ct-avertissement a[href="integrer-agence.html"]').count() === 1, n + 'avertissement « pas pour intégrer l’agence », avec le lien vers « Intégrer l’agence »');
-    ok(await p.locator('.video-pleine video source[src*="assets/cours-talons/atelier-talons-elegance.mp4"]').count() === 1, n + 'vidéo de présentation sur la page');
-    // (22/11/2026) page en écrans : les formules sont sur deux écrans (deux sections .ct-formules)
-    const prix = (await p.$$eval('.ct-formules', (l) => l.map((x) => x.textContent))).join(' ');
-    ok(prix.includes('30 000') && prix.includes('25 000') && /le mois : 4 dimanches|a month: 4 Sundays/.test(prix) && /1 à 12 mois|1 to 12 months/.test(prix) && /la séance|per session/.test(prix), n + 'prix : groupe 30 000 le mois (4 dimanches, 1 à 12 mois), privé à la séance');
-    // (14/11/2026) le programme du groupe, mois après mois (validé par la propriétaire)
-    const prog = await p.$$eval('.lx-prog-section .lx-prog-mois h3', (l) => l.map((x) => x.textContent));
-    ok(prog.length === 7 && prog[0] === (en ? 'The basics' : 'Les bases') && prog[5] === (en ? 'Pageants' : 'Miss et concours') && prog[6] === (en ? 'Fine-tuning' : 'Perfectionnement'), n + 'programme : 6 mois puis le perfectionnement (' + prog.join(', ') + ')');
-    ok(await p.locator('.ct-carte a[href="#programme"]').count() === 1, n + 'la carte du groupe mène au programme');
-
-    // (22/11/2026) page en écrans (js/pages-ecrans.js) : on avance avec la flèche jusqu'au formulaire, comme une élève
+    // (29/11/2026, maquette validée par la propriétaire) couverture « MA2M » mêlé à la photo, puis la fiche (formules, prix,
+    // documentation à télécharger), puis le formulaire ; plus de vidéo, de programme ni de questions sur la page
+    ok(await p.isVisible('#couverture .pc-lettres') && /MA2M/.test(await p.textContent('#couverture .pc-lettres')) && await p.isHidden('#fiche') && await p.isHidden('#form-talons')
+      && /(Atelier Talons|Heels)/.test(await p.textContent('#couverture h1')) && !(await p.locator('main .ct-avertissement, main .ct-faq, main .video-pleine, main a[href*="integrer-agence"], main a[href*="academie"]').count()),
+      n + 'couverture : « MA2M », le titre, « Continuer » ; aucun lien vers une autre rubrique');
     const refus = p.locator('#bandeau-cookies button', { hasText: /Refuser|Decline|Refuse/ }); if (await refus.count() && await refus.first().isVisible()) await refus.first().click();
-    for (let i = 0; i < 15 && await p.locator('.ecrans-suivant').count() && !(await p.isVisible('#form-talons')); i++) { await p.click('.ecrans-suivant'); await p.waitForTimeout(300); }
+    await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    const prix = await p.textContent('#fiche');
+    ok(await p.isVisible('#fiche') && prix.includes(en ? '30,000' : '30 000') && prix.includes(en ? '25,000' : '25 000') && /4 (dimanches|Sundays)/.test(prix)
+      && await p.locator('#fiche a.pc-doc[href="/assets/documents/MA2M-Atelier-Talons-Documentation.pdf"]').count() === 1, n + 'fiche : les deux formules avec leurs prix, « Télécharger la documentation »');
+    // le programme reste dans la page (caché) : le formulaire y lit les thèmes de « J'ai déjà la base »
+    const prog = await p.$$eval('.lx-prog-section .lx-prog-mois h3', (l) => l.map((x) => x.textContent));
+    ok(prog.length === 7 && prog[0] === (en ? 'The basics' : 'Les bases') && prog[6] === (en ? 'Fine-tuning' : 'Perfectionnement') && await p.isHidden('#programme'), n + 'programme gardé, caché, pour les thèmes du formulaire');
+    await p.click('#fiche [data-pc-continuer]'); await p.waitForTimeout(400);
+    ok(await p.isVisible('#form-talons') && await p.isHidden('#fiche'), n + '« Continuer » : le formulaire, sur un écran à lui seul');
+    await p.goBack(); await p.waitForTimeout(400);
+    ok(await p.isVisible('#fiche') && await p.isHidden('#form-talons'), n + 'bouton Retour du téléphone : retour à la fiche');
+    await p.click('#fiche [data-pc-continuer]'); await p.waitForTimeout(400);
     // (23/11/2026, demande de la propriétaire) le formulaire en petits écrans, une question à la fois : formule, parcours,
     // thèmes, détails, créneaux, calendrier, vous, parent, objectif, photos, paiement, dernière étape
     const nomCourant = () => p.evaluate(() => { const e = [...document.querySelectorAll('.ct-etape')].find((x) => !x.classList.contains('u-hidden')); return e && e.dataset.nom; });
@@ -229,15 +233,31 @@ async function navigateur() {
     // étape 3 : photos et vidéo
     await p.click('#ct-suivant');
     ok(/photo/i.test(await p.textContent('#ct-msg')), n + 'étape 3 : sans photos, un message les demande');
-    await p.setInputFiles('#ct-photos', [1, 2, 3, 4, 0, 1].map((i) => chemin.join(MEDIAS, 'photo' + i + '.jpg')));
-    // (12/11/2026) les photos sont lues et allégées dès le choix : on attend la fin de la préparation
-    await p.waitForFunction(() => !/Préparation|Preparing/.test(document.getElementById('ct-photos-info').textContent) && document.querySelectorAll('#ct-photos-apercu img').length, null, { timeout: 15000 }).catch(() => {});
-    ok(await p.locator('#ct-photos-apercu img').count() === 5 && /sur 5|out of 5/.test(await p.textContent('#ct-photos-info')), n + '6 photos choisies : 5 gardées au maximum');
-    for (const k of [5, 4, 3]) await p.click('#ct-photos-apercu figure:nth-child(' + k + ') button');
-    ok(/3 minutes/.test(await p.textContent('.ct-etape[data-nom="photos"]')), n + 'vidéo : « 3 minutes maximum » annoncé');
-    await p.setInputFiles('#ct-video', chemin.join(MEDIAS, 'video.mp4'));
+    // (29/11/2026, maquette validée) une case par photo demandée : on touche la case, on choisit SA photo (js/cases-photos.js)
+    const remplirCase = async (k, fichier) => {
+      const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-cases .pc-case:nth-child(' + k + ') .pc-case-choisir')]);
+      await fc.setFiles(fichier);
+      await p.waitForFunction((k) => { const c = document.querySelector('.pc-cases .pc-case:nth-child(' + k + ')'); return c && c.classList.contains('pc-case--pleine'); }, k, { timeout: 15000 }).catch(() => {});
+    };
+    const pleines = () => p.locator('.pc-cases .pc-case--pleine').count();
+    const noms = await p.locator('.pc-cases .pc-case-nom').allTextContents();
+    ok(noms.length === 5 && /(Visage|Face)/.test(noms[0]) && /(Au choix|Your choice)/.test(noms[4]) && await p.locator('.pc-cases .pc-case img[src*="exemple-"]').count() === 5,
+      n + 'concours : 5 cases avec une photo d’exemple et leur nom (visage… au choix)');
+    await remplirCase(1, chemin.join(MEDIAS, 'photo1.jpg')); await remplirCase(2, chemin.join(MEDIAS, 'photo2.jpg'));
+    ok(await pleines() === 2 && /2 photos sur 5|2 photos out of 5/.test(await p.textContent('.pc-cases-info')), n + 'deux cases remplies : « 2 photos sur 5 »');
+    await p.click('.pc-cases .pc-case:nth-child(2) .pc-case-retirer');
+    ok(await pleines() === 1 && await p.locator('.pc-cases .pc-case:nth-child(2) img[src*="exemple-pied"]').count() === 1, n + '✕ retire la photo : l’exemple revient dans la case');
+    await remplirCase(2, chemin.join(MEDIAS, 'photo2.jpg'));
+    ok(/3 minutes/.test(await p.textContent('.ct-etape[data-nom="photos"]')), n + 'vidéo : « 3 minutes » annoncé');
+    { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-case--video .pc-case-choisir')]); await fc.setFiles(chemin.join(MEDIAS, 'video.mp4')); }
     await p.waitForFunction(() => /✓/.test(document.getElementById('ct-video-info').textContent), null, { timeout: 30000 }).catch(() => {});
-    ok(await p.locator('#ct-photos-apercu img').count() === 2 && /✓/.test(await p.textContent('#ct-video-info')), n + '2 photos en aperçu, vidéo prête');
+    ok(await pleines() === 2 && /✓/.test(await p.textContent('#ct-video-info')) && await p.locator('.pc-case--video.pc-case--pleine').count() === 1, n + '2 photos, case vidéo remplie (vidéo prête)');
+    // (29/11/2026, décision de la propriétaire) concours de Miss : 5 photos et la vidéo obligatoires
+    ok(/5 photos/.test(await p.textContent('.ct-etape[data-nom="photos"] h3')), n + 'concours de Miss : l’écran demande « 5 photos et une vidéo »');
+    await p.click('#ct-suivant');
+    ok(await nomCourant() === 'photos' && /5 photos/.test(await p.textContent('#ct-msg')), n + 'concours de Miss avec 2 photos : refusé, il en faut 5');
+    for (const k of [3, 4, 5]) await remplirCase(k, chemin.join(MEDIAS, 'photo' + k % 5 + '.jpg'));
+    ok(await pleines() === 5, n + 'les 5 cases sont remplies');
     await noter();
     await p.click('#ct-suivant');
     await p.waitForTimeout(800);
@@ -304,11 +324,11 @@ async function navigateur() {
       if (!en) ok(/confirme vos créneaux|confirms your slots/.test(merci), n + 'merci : « elle vous confirme vos créneaux »');
       ok(l.formule === 'prive_salle' && l.nb_seances === 10 && l.decision === 'maintenant' && l.reference_wave === 'T_ESSAI1' && (parOrange ? l.moyen === 'orange_money' : !('moyen' in l)) && l.mineure === true && !('age' in l) && !('quartier' in l) && /^\+225/.test(l.parent_telephone || '') && l.objectif === 'miss' && l.niveau === 'un_peu',
         n + 'contenu : formule, 10 séances, ' + (parOrange ? 'Orange Money' : 'Wave') + ' maintenant (référence), mineure avec le téléphone du parent, objectif, niveau');
-      ok(Array.isArray(l.photos) && l.photos.length === 2 && l.video === 'https://drive.google.com/video-marche' && !('statut' in l) && !('montant' in l), n + 'liens Drive des 2 photos et de la vidéo ; ni statut ni montant envoyés (la base décide)');
+      ok(Array.isArray(l.photos) && l.photos.length === 5 && l.video === 'https://drive.google.com/video-marche' && !('statut' in l) && !('montant' in l), n + 'liens Drive des 5 photos et de la vidéo ; ni statut ni montant envoyés (la base décide)');
       ok(/Merci|Thank you/.test(merci) && journal.some((j) => j[0] === 'EMAIL'), n + 'message de remerciement, e-mail de notification à l’agence');
       ok(/bien arrivées|reached the agency/.test(merci) && await p.isVisible('#ct-jauge-video') && /✓/.test(await p.textContent('#ct-jauge-video')), n + 'confirmation : « photos et vidéo bien arrivées », jauges à 100 % visibles');
       const vertes = await p.locator('#ct-jauges-photos .jauge.terminee').count(), videoVerte = await p.locator('#ct-jauge-video.terminee').count();
-      ok(vertes === 2 && videoVerte === 1, n + 'une jauge par photo (2) et une pour la vidéo, toutes vertes une fois arrivées');
+      ok(vertes === 5 && videoVerte === 1, n + 'une jauge par photo (5) et une pour la vidéo, toutes vertes une fois arrivées');
     } else {
       ok(/WhatsApp/.test(merci) && (await p.getAttribute('#ct-merci a', 'href') || '').startsWith('https://wa.me/2250545656687?text='), n + 'SQL pas encore collé : bouton pour envoyer l’inscription sur WhatsApp');
     }

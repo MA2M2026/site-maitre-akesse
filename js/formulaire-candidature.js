@@ -134,6 +134,8 @@ function majParcours() {
     champ.required = !debutant;
     if (debutant) champ.value = '';
   });
+  // (pages des rubriques : les cases photos nomment déjà chaque photo, js/cases-photos.js ; rien à réécrire ici)
+  if (window.CasesCandidature) return;
   document.getElementById('ca-photos-label').textContent = debutant
     ? T('Photos (3 minimum : un portrait, une photo en pied, une autre au choix) *', 'Photos (3 minimum: a portrait, a full-body photo, another of your choice) *')
     : T('Photos (4 minimum : portrait, plein pied, sans maquillage, autre...) *', 'Photos (4 minimum: portrait, full body, no makeup, other...) *');
@@ -535,6 +537,8 @@ async function envoyerMedias(etat) {
     await EnvoiFiable.oublier('candidature');
     void EnvoiFiable.prevenir(T('Candidature envoyée ✓', 'Application sent ✓'), T('Merci ! Votre candidature est bien arrivée chez Maître Akesse Model Management.', 'Thank you! Your application has reached Maître Akesse Model Management.'), etat.page);
   }
+  // (29/11/2026) pages des rubriques : « Félicitations ! » avec des paillettes (js/candidature-etapes.js)
+  document.dispatchEvent(new CustomEvent('ma2m:candidature-envoyee', { detail: { complet, soucis: soucis.length } }));
   return complet;
 }
 
@@ -574,6 +578,7 @@ async function soumettreCandidature() {
   }
 
   await photosEnPreparation;  // (photos encore en préparation : on attend, quelques secondes)
+  if (window.CasesCandidature) await window.CasesCandidature.attendre();  // (cases photos des rubriques : js/cases-photos.js)
   const fichiersPhotos = photosSelectionnees;
   const minPhotos = photosMin();
   if (fichiersPhotos.length < minPhotos) {
@@ -666,6 +671,9 @@ void (async () => {
   if (!etat || !etat.candidature) return;
   const msg = document.getElementById('ca-msg'), btn = document.getElementById('btn-envoyer');
   const prenom = String(etat.candidature.full_name || '').trim().split(/\s+/)[0];
+  // (pages des rubriques, js/rubriques.js : on montre l'écran du formulaire, pas la couverture)
+  const ecran = msg.closest('.pc-ecran');
+  if (ecran && ecran.hidden && window.Rubriques) window.Rubriques.montrerId(ecran.id);
   btn.disabled = true;
   afficherMsg(msg, T(`La candidature de ${prenom} n’avait pas fini de s’envoyer : nous terminons l’envoi de ses photos et de sa vidéo…`, `${prenom}'s application had not finished sending: we are finishing sending the photos and video…`), 'ok');
   // (téléphone partagé, ou envoi déjà fait autrement) : « Annuler cet envoi »
