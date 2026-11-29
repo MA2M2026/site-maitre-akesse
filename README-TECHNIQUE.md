@@ -279,6 +279,9 @@ Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence
   existants en écrans nommés (`projet`, `experience`, `vous`, `profil`, `parent`, `mesures`, `medias`, `resume` ;
   `window.CandidatureEtapes.nom()`), un écran sauté quand il ne concerne pas la personne. L'envoi ne change pas
   (`js/formulaire-candidature.js`) ; il annonce sa fin par l'événement `ma2m:candidature-envoyee`.
+- **Tablette et ordinateur** (≥ 768 px) : fiche et formulaire en plein écran (largeur `--pc-largeur`, textes et cartes
+  agrandis ; ≥ 1100 px : blocs de la fiche côte à côte, grandes cartes sur deux colonnes). Fond des écrans : la photo de
+  la couverture de la page, floutée (9 px) ; photos à fond clair assombries d'abord (`--pc-fond-lumiere`), sinon rose.
 - **Félicitations** : `Rubriques.feliciter(boite)` : rond, titre, pluie de paillettes (blanc, or, rouge mat).
 - Retour du téléphone : écran précédent ; une adresse directe (`#inscription`, `#candidature`, `#porte-equipe`) ouvre
   le bon écran. L'ancien système des « pages en écrans » (`js/pages-ecrans.js`) et le diaporama (`js/diaporama-luxe.js`)
