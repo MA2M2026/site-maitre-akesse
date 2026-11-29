@@ -108,7 +108,8 @@
 .pc-fiche .pc-bloc { padding: 13px 16px; }
 
 /* un élément caché par le formulaire reste caché, même quand ce style lui donne une mise en page */
-.pc .u-hidden { display: none !important; }
+/* (sauf un bloc que le formulaire rouvre lui-même avec style.display, ex. la civilité : js/formulaire-candidature.js) */
+.pc .u-hidden:not([style*="display"]) { display: none !important; }
 
 /* (29/11/2026, propriétaire) la photo remplit TOUJOURS tout l'écran, quitte à ne montrer que le visage ; en largeur
    (tablette couchée, ordinateur), on remonte la photo pour que la tête passe devant « MA2M » */
@@ -260,3 +261,6 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 /* la barre de progression tout en haut, comme les cours de talons ; messages d'erreur sans fond rose */
 .pc .pc-form.ia-formulaire, .pc .pc-form.lx-formulaire { padding-top: 0; margin-top: 0; }
 .pc--sans-cadre .pc-form .form-msg.err, .pc--sans-cadre .pc-form .form-msg.ok { background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.6); color: #fff; }
+/* (bandeau des cookies affiché : --pc-bandeau, js/rubriques.js) les boutons du bas restent visibles et touchables */
+.pc-couv .pc-bas { bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--pc-bandeau, 0px)); }
+.pc-fiche .pc-pied, .pc-form .ct-boutons { bottom: var(--pc-bandeau, 0px); }

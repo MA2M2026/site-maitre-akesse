@@ -20,6 +20,7 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
         : { ok: true, liens: (c.photos || []).map((x, i) => 'https://drive.google.com/photo-' + i), dossier: 'd1' };
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rep) });
     });
+    if (process.env.DEBUG_BRAVO) await p.addInitScript(() => document.addEventListener('ma2m:candidature-envoyee', (e) => { window.__ev = e.detail; }));
     await p.goto('http://127.0.0.1:' + PORT + '/' + page); await p.waitForTimeout(1500);
     if (await p.isVisible('#bandeau-cookies [data-cookies="oui"]')) await p.click('#bandeau-cookies [data-cookies="oui"]');
     // couverture « MA2M », puis la fiche (documentation à télécharger), puis le formulaire
@@ -124,7 +125,8 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
     await p.waitForTimeout(12000);
     // une jauge par photo (4) et une pour la vidéo, toutes vertes à l'arrivée (10/11/2026)
     const jaugesVertes = await p.locator('#ca-jauges-photos .jauge.terminee').count(), videoVerte = await p.locator('#ca-jauge-video.terminee').count();
-    const bravo = /(Félicitations|Congratulations)/.test(await p.textContent('.ct-merci h2').catch(() => '')) && await p.locator('.pc-paillettes i').count() > 100 && await p.isHidden('#form-casting');
+    if (process.env.DEBUG_BRAVO) console.log('BRAVO', await p.evaluate(() => JSON.stringify(window.__ev) + ' merci:' + !!document.querySelector('.ct-merci') + ' rub:' + !!window.Rubriques + ' msg:' + document.getElementById('ca-msg').textContent.slice(0, 80)));
+    const bravo = /(Félicitations|Congratulations)/.test(await p.textContent('.ct-merci h2').catch(() => '')) && await p.locator('.ct-merci.pc-bravo .pc-rond').count() === 1 && await p.locator('.ct-merci a.pc-continuer').count() === 1 && await p.isHidden('#form-casting');  // (les paillettes, elles, s'arrêtent après 7 s : essayées par test-rubriques.js)
     const aideVideo = await p.textContent('.ca-video-aide');
     const inserts = journal.filter(j => j[0] === 'POST' && j[1] === 'casting_applications').map(j => JSON.parse(j[3]));
     const c = inserts[0] || {};
@@ -138,7 +140,7 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
     console.log('Erreurs :', errs);
     console.log('Jauges vertes : photos', jaugesVertes, '/', nbCases, ', vidéo', videoVerte, '| « 3 minutes maximum » annoncé :', /3 minutes/.test(aideVideo));
     // Échec bloquant (relecture du 11/10/2026) : la candidature doit être enregistrée avec le bon parcours.
-    if (!bravo) { console.log('❌ ÉCHEC « Félicitations ! » après l’envoi sur', page); process.exitCode = 1; } else console.log('✓ ' + page + ' : « Félicitations ! » avec des paillettes après l’envoi');
+    if (!bravo) { console.log('❌ ÉCHEC « Félicitations ! » après l’envoi sur', page); process.exitCode = 1; } else console.log('✓ ' + page + ' : « Félicitations ! » et « Retour à l’accueil » après l’envoi');
     if (jaugesVertes !== nbCases || videoVerte !== 1 || !/3 minutes/.test(aideVideo)) { console.log('❌ ÉCHEC jauges ou durée sur', page); process.exitCode = 1; }
     if (!inserts.length || 'situation_scolaire' in c || 'niveau_etudes' in c || 'quartier' in c || 'date_naissance' in c || c.weight_kg !== null || c.mineur !== true) { console.log('❌ ÉCHEC données envoyées sur', page, JSON.stringify(c).slice(0, 300)); process.exitCode = 1; }
     else console.log('✓ ' + page + ' : candidature envoyée avec « mineur », sans date de naissance, quartier, scolarité, niveau d’études ni poids');

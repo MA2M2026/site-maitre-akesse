@@ -164,7 +164,7 @@
    lieu des 4 ronds (js/cours-talons.js) */
 .ct-compteur { margin: 0 0 0.9rem; text-align: center; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #fff; opacity: 0.85; }
 
-/* En page en écrans (js/pages-ecrans.js) : le formulaire resserré pour que chaque écran tienne sur un téléphone.
+/* (ancienne page en écrans, retirée le 29/11/2026) : le formulaire resserré pour que chaque écran tienne sur un téléphone.
    Zones à toucher gardées à 40-44 px au moins, listes en 16 px (sinon l'iPhone zoome au toucher). */
 body.ecrans-actif .ct-compteur { margin-bottom: 0.5rem; }
 body.ecrans-actif .ct-inscription .lx-titre-section { font-size: 1.7rem; margin-bottom: 0.3rem; }

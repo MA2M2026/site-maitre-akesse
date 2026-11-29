@@ -1,6 +1,5 @@
 // Refonte Agence + MA2M Academy (25/11/2026, textes validés par la propriétaire), comme une visiteuse, téléphone et
-// ordinateur, FR et EN : la page MA2M Academy (programmes, recyclage, frais, Atelier) ; son bouton « Postuler » amène
-// au formulaire d'« Intégrer l'agence » réglé sur MA2M Academy ; les pages de l'agence n'affichent aucun montant ;
+// ordinateur, FR et EN : la page MA2M Academy (couverture, fiche et sa documentation PDF, formulaire, 29/11/2026) ; les pages de l'agence n'affichent aucun montant ;
 // dans l'Administration, la porte choisie change le texte {candidature} et l'en-tête des messages (rien n'est envoyé).
 const { chromium } = require('playwright'); const { spawn } = require('child_process'); const { brancher } = require('./faux-serveur');
 const chemin = require('path');
@@ -23,14 +22,13 @@ const PORT = String(9960 + Math.floor(Math.random() * 30));
     const { p, errs } = await ouvrir(page, ecran);
     const texte = await p.evaluate(() => document.querySelector('main').textContent);
     ok(/MA2M Academy/.test(texte) && (en ? /18 months/.test(texte) && /9 months/.test(texte) : /18 mois/.test(texte) && /9 mois/.test(texte)), n + 'formation initiale de 18 mois et recyclage de 9 mois présentés');
-    ok(await p.locator('main .lx-prog-mois').count() === 27 && await p.locator('#recyclage .lx-prog-mois').count() === 9, n + 'programme : 2 niveaux de 9 mois, recyclage de 9 mois');
-    // (25/11/2026, décision de la propriétaire) aucun montant sur le site : seulement ce que comprennent l'inscription et la formation
-    const inclus = texte;  // (l'écran est coupé en deux : la 2e moitié n'est plus dans #tarifs)
-    ok(!/FCFA|\d\s?000/.test(texte) && (en ? /training outfits/.test(inclus) && /every Sunday, from 3 pm to 6 pm/.test(inclus) && /report every quarter/.test(inclus) && !/entrance assessment/i.test(inclus)
-      : /tenues de formation/.test(inclus) && /chaque dimanche, de 15 h à 18 h/.test(inclus) && /bulletin chaque trimestre/.test(inclus) && !/évaluation d.entrée/i.test(inclus)), n + 'aucun montant : ce que comprennent l’inscription et la formation');
-    ok(en ? /remain your personal asset\. Joining the agency is free/.test(inclus) : /restent votre acquis personnel\. L'entrée à l'agence est gratuite/.test(inclus), n + 'rappel : acquis personnel, entrée à l’agence gratuite');
-    ok(await p.locator('a[href="cours-talons.html"]').count() >= 1, n + 'lien vers l’Atelier Talons & Élégance');
-    ok(await p.locator('#form-casting').count() === 1 && await p.locator('.video-pleine video').count() >= 1, n + 'la vidéo et le formulaire de candidature sont sur la page');
+    // (29/11/2026, parcours des rubriques) le détail (programme, ce que comprend la formation, Atelier Talons, questions)
+    // est dans la documentation PDF de la fiche ; la page : couverture, fiche, formulaire ; aucun bouton vers une autre rubrique
+    ok(/MA2M-Academy-Documentation\.pdf$/.test(await p.getAttribute('#fiche .pc-doc', 'href')), n + 'fiche : la documentation PDF complète à télécharger');
+    // (25/11/2026, décision de la propriétaire) aucun montant sur le site : la fiche d'inscription est remise après la candidature
+    ok(!/FCFA|\d\s?000/.test(texte) && (en ? /registration sheet, with the fees, is given to you after your application/.test(texte) : /fiche d’inscription, avec les tarifs, vous est remise après votre candidature/.test(texte)), n + 'aucun montant : les tarifs viennent après la candidature');
+    ok(!(await p.locator('main a[href$="cours-talons.html"], main a[href$="integrer-agence.html"], main a[href$="representation.html"]').count()), n + 'aucun bouton vers une autre rubrique');
+    ok(await p.locator('#form-casting').count() === 1 && await p.locator('#couverture .pc-lettres').count() === 1, n + 'couverture « MA2M » et formulaire de candidature sur la page');
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1, n + 'aucun débordement horizontal');
     ok(!errs.length, n + 'aucune erreur ' + errs.join(' | '));
     await p.context().close();

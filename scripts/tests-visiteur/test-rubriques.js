@@ -59,6 +59,44 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
       n + '« Félicitations ! », pluie de paillettes, « Retour à l’accueil »');
     await p.context().close();
   }
+  // (29/11/2026, « applique à tout ») MA2M Academy, Agence de représentation, Postuler à un casting, Intégrer l'agence :
+  // même parcours (couverture « MA2M » sans voile, fiche + documentation PDF, formulaire plein écran)
+  for (const [page, ecran] of [['academie.html', { width: 390, height: 844 }], ['representation.html', { width: 390, height: 844 }], ['candidature.html', { width: 390, height: 844 }], ['integrer-agence.html', { width: 390, height: 844 }],
+    ['en/academie.html', { width: 1366, height: 900 }], ['en/representation.html', { width: 1366, height: 900 }], ['en/candidature.html', { width: 1366, height: 900 }], ['en/integrer-agence.html', { width: 1366, height: 900 }], ['academie.html', { width: 820, height: 1180 }]]) {
+    const n = page + ' ' + ecran.width + 'px : ', nom = page.replace(/^en\//, '').replace('.html', '');
+    const photo = { academie: 'academie', representation: 'representation', candidature: 'casting', 'integrer-agence': 'integrer' }[nom];
+    const ctx = await b.newContext({ viewport: ecran }); const p = await ctx.newPage(); const errs = [], absents = [];
+    p.on('pageerror', (e) => errs.push(e.message));
+    p.on('response', (r) => { if (/\/assets\//.test(r.url()) && r.status() >= 400) absents.push(r.url()); });
+    await p.addInitScript(() => { try { sessionStorage.setItem('ma2m_entree_vue', '1'); } catch (e) { /* */ } });   // (bandeau des cookies affiché : 1re visite)
+    await brancher(p, { tables: { casting_projets: [{ nom: 'Défilé X', actif: true }] }, rpc: { casting_ouvert: true } }, []);
+    await p.goto('http://127.0.0.1:' + PORT + '/' + page); await p.waitForTimeout(1500);
+    const couv = await p.evaluate(() => { const c = document.getElementById('couverture'), r = c.getBoundingClientRect(), bt = c.querySelector('[data-pc-continuer]').getBoundingClientRect();
+      return { bas: Math.round(r.bottom), ecran: innerHeight, photo: getComputedStyle(c.querySelector('.pc-calque')).backgroundImage, detoure: getComputedStyle(c.querySelector('.pc-detoure')).backgroundImage,
+        voile: !!c.querySelector('.pc-voile'), touchable: c.querySelector('[data-pc-continuer]').contains(document.elementFromPoint(bt.left + bt.width / 2, bt.top + bt.height / 2)) }; });
+    ok(new RegExp(photo + '-photo\\.webp').test(couv.photo) && new RegExp(photo + '-detoure\\.webp').test(couv.detoure) && !couv.voile && Math.abs(couv.bas - couv.ecran) <= 2,
+      n + 'couverture plein écran : sa photo, la mannequin détourée devant « MA2M », sans voile');
+    ok(couv.touchable, n + 'bandeau des cookies affiché : « Continuer » reste touchable');
+    if (await p.isVisible('#bandeau-cookies [data-cookies="non"]')) await p.click('#bandeau-cookies [data-cookies="non"]');
+    await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    const doc = await p.getAttribute('#fiche .pc-doc', 'href');
+    const pdf = await p.evaluate((u) => fetch(u, { method: 'HEAD' }).then((r) => r.status), doc);
+    ok(await p.isVisible('#fiche') && /\.pdf$/.test(doc) && pdf === 200, n + 'fiche : la documentation PDF existe (' + doc + ')');
+    if (nom === 'integrer-agence') {
+      ok(await p.locator('#fiche a.pc-choix').count() === 2, n + 'fiche : les deux chemins en grandes cartes');
+    } else {
+      await p.click('#fiche [data-pc-continuer]'); await p.waitForTimeout(500);
+      const f = await p.evaluate(() => { const barre = document.querySelector('.pc-progres').getBoundingClientRect(), bt = document.querySelector('.lx-etape:not([hidden]) .lx-suivant').getBoundingClientRect();
+        return { barre: Math.round(barre.top), bas: Math.round(innerHeight - bt.bottom), entete: Math.round(document.querySelector('.site-header-v2').getBoundingClientRect().bottom) }; });
+      ok(await p.isVisible('#form-casting') && f.barre - f.entete < 50 && f.bas >= 0 && f.bas < 40, n + 'formulaire : la barre tout en haut, « Continuer » fixé en bas (' + JSON.stringify(f) + ')');
+      await p.goBack(); await p.waitForTimeout(500);
+      ok(await p.isVisible('#fiche') && await p.isHidden('#form-casting'), n + 'le bouton Retour du téléphone revient à la fiche');
+      await p.goto('http://127.0.0.1:' + PORT + '/' + page + '#candidature'); await p.waitForTimeout(1200);
+      ok(await p.isVisible('#form-casting') && await p.isHidden('#couverture'), n + 'lien direct #candidature : le formulaire s’ouvre tout de suite');
+    }
+    ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1 && !errs.length && !absents.length, n + 'aucun débordement, aucune erreur, aucune image absente ' + errs.concat(absents).join(' | '));
+    await ctx.close();
+  }
   await b.close();
   console.log(ko ? '❌ ' + ko + ' échec(s)' : '✅ Parcours des rubriques : tout passe');
   process.exit(ko ? 1 : 0);

@@ -146,6 +146,9 @@
   function valide(i) {
     const f = etapes[i - 1], nom = f.dataset.nom;
     if ((nom === 'casting' || (nom === 'debut' && projet)) && !$('ca-projet').value) return erreur(i, T('Choisissez un casting (ou « Mon casting n’est pas dans la liste »).', 'Choose a casting (or “My casting is not in the list”).'));
+    // (écrans à grandes cartes : la liste est cachée derrière les cartes, on vérifie donc le choix ici)
+    if (nom === 'projet' && !val('ca-porte')) return erreur(i, T('Choisissez votre projet : touchez une carte.', 'Choose your plan: tap a card.'), f.querySelector('.pc-choix'));
+    if (nom === 'experience' && !val('ca-experience')) return erreur(i, T('Dites-nous si vous débutez ou si vous avez déjà une expérience : touchez une carte.', 'Tell us whether you are a beginner or already have experience: tap a card.'), f.querySelector('.pc-choix'));
     // (d'abord ce qui compte le plus : les photos et la vidéo)
     if (nom === 'medias') {
       const n = typeof photosSelectionnees !== 'undefined' ? photosSelectionnees.length : 0, min = typeof photosMin === 'function' ? photosMin() : 4;

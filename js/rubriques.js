@@ -32,8 +32,17 @@
     if (e && !ecrans[cible].hidden) return;   // (déjà affiché : on ne remonte pas en haut)
     montrer(cible, false);
   }
+  // bandeau des cookies affiché (1re visite) : les boutons du bas (« Continuer ») remontent au-dessus de lui
+  function mesurerBandeau() {
+    const b = document.getElementById('bandeau-cookies');
+    const vu = b && !b.hidden && getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().height > 0;
+    document.documentElement.style.setProperty('--pc-bandeau', vu ? Math.max(0, Math.round(innerHeight - b.getBoundingClientRect().top)) + 'px' : '0px');
+    if (b && !b.dataset.pcSuivi && typeof MutationObserver === 'function') { b.dataset.pcSuivi = '1'; new MutationObserver(mesurerBandeau).observe(b, { attributes: true }); }
+  }
   if (ecrans.length) {
-    mesurerEntete();
+    mesurerEntete(); mesurerBandeau();
+    if (typeof MutationObserver === 'function') new MutationObserver(mesurerBandeau).observe(document.body, { childList: true });
+    window.addEventListener('resize', mesurerBandeau);
     window.addEventListener('resize', mesurerEntete);
     main.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pc-continuer]');
