@@ -241,12 +241,12 @@ async function navigateur() {
     };
     const pleines = () => p.locator('.pc-cases .pc-case--pleine').count();
     const noms = await p.locator('.pc-cases .pc-case-nom').allTextContents();
-    ok(noms.length === 5 && /(Visage|Face)/.test(noms[0]) && /(Au choix|Your choice)/.test(noms[4]) && await p.locator('.pc-cases .pc-case img[src*="exemple-"]').count() === 5,
-      n + 'concours : 5 cases avec une photo d’exemple et leur nom (visage… au choix)');
+    ok(noms.length === 5 && /(Visage|Face)/.test(noms[0]) && /(Au choix|Your choice)/.test(noms[4]) && await p.locator('.pc-cases .pc-case img').count() === 0 && await p.locator('.pc-cases .pc-case-signe').allTextContents().then((t) => t.every((x) => x === '+')),
+      n + 'concours : 5 cases vides avec « + » et leur nom (visage… au choix), sans photo d’exemple');
     await remplirCase(1, chemin.join(MEDIAS, 'photo1.jpg')); await remplirCase(2, chemin.join(MEDIAS, 'photo2.jpg'));
     ok(await pleines() === 2 && /2 photos sur 5|2 photos out of 5/.test(await p.textContent('.pc-cases-info')), n + 'deux cases remplies : « 2 photos sur 5 »');
     await p.click('.pc-cases .pc-case:nth-child(2) .pc-case-retirer');
-    ok(await pleines() === 1 && await p.locator('.pc-cases .pc-case:nth-child(2) img[src*="exemple-pied"]').count() === 1, n + '✕ retire la photo : l’exemple revient dans la case');
+    ok(await pleines() === 1 && await p.locator('.pc-cases .pc-case:nth-child(2) img').count() === 0 && await p.textContent('.pc-cases .pc-case:nth-child(2) .pc-case-signe') === '+', n + '✕ retire la photo : la case redevient vide, avec « + »');
     await remplirCase(2, chemin.join(MEDIAS, 'photo2.jpg'));
     ok(/3 minutes/.test(await p.textContent('.ct-etape[data-nom="photos"]')), n + 'vidéo : « 3 minutes » annoncé');
     { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-case--video .pc-case-choisir')]); await fc.setFiles(chemin.join(MEDIAS, 'video.mp4')); }

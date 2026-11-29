@@ -271,9 +271,9 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 .pc-couv .pc-bas { bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--pc-bandeau, 0px)); }
 .pc-fiche .pc-pied, .pc-form .ct-boutons { bottom: var(--pc-bandeau, 0px); }
 
-/* (29/11/2026, propriétaire : « sur tablette et ordinateur, en plein écran, comme sur les téléphones ») la fiche et le
-   formulaire ne restent plus dans une colonne de téléphone au milieu : ils s'élargissent et tout grandit */
-@media (min-width: 768px) {
+/* (29/11/2026, propriétaire : « sur tablette et ordinateur, en plein écran, comme sur les téléphones ») ordinateur :
+   la fiche et le formulaire ne restent plus dans une colonne de téléphone au milieu : ils s'élargissent et tout grandit */
+@media (min-width: 1100px) {
   .pc { --pc-largeur: min(92vw, 1040px); }
   .pc-fiche .pc-dedans, .pc .pc-form .container, .pc .pc-form .ca-1 { max-width: var(--pc-largeur); padding-left: 40px; padding-right: 40px; }
   .pc-couv .pc-bas { max-width: var(--pc-largeur); }
@@ -323,3 +323,51 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 /* (photos à fond clair : assombries d'abord, sinon le voile rouge mat donnerait du rose) */
 .pc--integrer { --pc-fond-lumiere: 0.42; }
 .pc--representation { --pc-fond-lumiere: 0.7; }
+
+/* (29/11/2026, propriétaire : « sur tablette, ça paraît trop petit ; toute la largeur, une bonne immersion ») tablette :
+   l'écran du téléphone agrandi à toute la largeur (même mise en page, tout en plus grand) */
+@media (min-width: 600px) and (max-width: 1099px) {
+  .pc { --pc-zoom: 1.45; }
+  .pc-fiche .pc-dedans, .pc .pc-form .container, .pc .pc-form .ca-1, .pc-couv .pc-bas { max-width: none; zoom: var(--pc-zoom); }
+  .pc-fiche .pc-dedans, .pc .pc-form .container, .pc .pc-form .ca-1 { padding-left: 24px; padding-right: 24px; }
+  .pc-couv .pc-bas { left: 16px; right: 16px; }
+  .pc-fiche .pc-pied, .pc-form .ct-boutons { zoom: var(--pc-zoom); padding-left: 24px; padding-right: 24px; }
+  .pc-cases { max-width: none; }
+}
+@media (min-width: 840px) and (max-width: 1099px) { .pc { --pc-zoom: 1.7; } }
+
+/* (29/11/2026, propriétaire : « l'écran doit être fixe ») pages des rubriques : ni bas de page, ni bouton
+   « Appli MA2M » par-dessus « Continuer » ; la page ne défile plus, chaque écran occupe exactement l'écran (s'il est
+   plus long sur un petit téléphone, il défile en lui-même, sans faire bouger la page) */
+body:has(main.pc) .site-footer, body:has(main.pc) .bandeau-integrer, body:has(main.pc) .ma2m-installer { display: none !important; }
+html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.pc > .pc-ecran { height: calc(100svh - var(--pc-entete, 72px)); min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pc .pc-form .container, .pc .pc-form .ca-1 { min-height: 0; }
+.pc-case-vide { display: block; width: 100%; aspect-ratio: 3 / 4; }
+/* téléphone : la fiche tient dans l'écran (écran fixe) */
+@media (max-width: 599px) {
+  .pc-fiche .pc-dedans { gap: 8px; padding-top: 14px; padding-bottom: 88px; }
+  .pc-fiche h2 { font-size: clamp(26px, 7.6vw, 32px); }
+  .pc-fiche .pc-chapo { font-size: 13px; margin-bottom: 2px; line-height: 1.4; }
+  .pc-fiche .pc-bloc { padding: 9px 14px; }
+  .pc-fiche .pc-bloc small { font-size: 9.5px; }
+  .pc-fiche .pc-bloc h3 { font-size: 21px; margin: 1px 0 2px; }
+  .pc-fiche .pc-bloc p { font-size: 12px; line-height: 1.38; }
+  .pc-fiche .pc-bloc .pc-prix { font-size: 17px; margin-top: 4px; }
+  .pc-fiche .pc-doc { padding: 9px 12px; }
+  .pc .pc-choix, .pc-form .ct-choix { min-height: 84px; }
+}
+@media (max-width: 599px) and (max-height: 760px) {
+  .pc-fiche .pc-bloc p { font-size: 11.5px; }
+  .pc-fiche .pc-bloc h3 { font-size: 19px; }
+}
+/* (les sections du site ont une grande marge en haut et en bas : pas dans les écrans des rubriques, qui sont fixes) */
+.pc > .pc-fiche, .pc > .pc-form { padding-top: 0; padding-bottom: 0; }
+.pc .pc-form .container { margin-bottom: 0; padding-bottom: 92px; }
+@media (max-width: 599px) and (max-height: 760px) {
+  .pc-form .ct-choix, .pc .pc-choix { min-height: 72px; margin-bottom: 8px; }
+  .pc-form .ct-choix > img, .pc-form .ct-parcours-choix > img { width: 78px; }
+  .pc-form .ct-etape-titre { margin: 10px 0 8px; }
+  .pc-form .ct-etape-titre h3 { font-size: 27px; }
+  .pc-form .ct-choix em { font-size: 11.5px; }
+}

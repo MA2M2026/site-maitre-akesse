@@ -16,7 +16,7 @@
   function montrer(i, ajouterHistorique) {
     if (!ecrans[i]) return;
     ecrans.forEach((s, k) => { s.hidden = k !== i; });
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); ecrans[i].scrollTop = 0;   // (l'écran défile en lui-même : css/rubriques.css)
     const id = ecrans[i].id;
     if (ajouterHistorique) history.pushState({ pc: i }, '', i ? '#' + id : location.pathname + location.search);
     // (le titre VISIBLE de l'écran : dans le formulaire, celui de l'étape en cours)

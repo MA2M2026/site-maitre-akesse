@@ -125,7 +125,7 @@
       compte.textContent = rang + '/' + liste.length;
       retourHaut.classList.toggle('u-hidden', rang === 1);
       if (defiler !== false) {
-        window.scrollTo(0, 0);
+        window.scrollTo(0, 0); const ec = form.closest('.pc-ecran'); if (ec) ec.scrollTop = 0;
         const h = tous()[n - 1].querySelector('.lx-etape-titre h3'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
       }
     } else {

@@ -33,8 +33,9 @@ export const PAGES = {
   'agenda.html': '/agenda', 'en/agenda.html': '/en/agenda',
   'partenaires.html': '/partenaires', 'en/partenaires.html': '/en/partenaires',
   'services.html': '/services', 'en/services.html': '/en/services', 'contact.html': '/contact', 'en/contact.html': '/en/contact',
-  'candidature.html': '/candidature', 'en/candidature.html': '/en/candidature', 'integrer-agence.html': '/integrer-agence', 'en/integrer-agence.html': '/en/integrer-agence',
-  'academie.html': '/academie', 'en/academie.html': '/en/academie', 'representation.html': '/representation', 'en/representation.html': '/en/representation',
+  // (29/11/2026) Casting, Intégrer l'agence, MA2M Academy et Représentation retirés : pages des rubriques (couverture
+  // « MA2M » en écrans, css/rubriques.css) chargées normalement, comme les cours de talons ; les styles du haut calculés
+  // pour l'ancienne page faisaient apparaître le texte brut une fraction de seconde (« temps mort », propriétaire)
   'selection.html': '/selection', 'en/selection.html': '/en/selection',
   'mentions-legales.html': '/mentions-legales', 'en/mentions-legales.html': '/en/mentions-legales',
   'politique-confidentialite.html': '/politique-confidentialite', 'en/politique-confidentialite.html': '/en/politique-confidentialite'
