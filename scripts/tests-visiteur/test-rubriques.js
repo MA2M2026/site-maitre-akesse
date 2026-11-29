@@ -13,9 +13,12 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
   for (const [page, ecran] of [['cours-talons.html', { width: 390, height: 844 }], ['en/cours-talons.html', { width: 1366, height: 900 }]]) {
     const en = page.startsWith('en/'), n = page + ' ' + ecran.width + 'px : ';
     const p = await (await b.newContext({ viewport: ecran })).newPage(); const errs = [];
+    const journal = [], drive = [];
     p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript(() => { try { localStorage.setItem('ma2m_cookies', 'non'); sessionStorage.setItem('ma2m_entree_vue', '1'); } catch (e) { /* */ } });
-    await brancher(p, { tables: {}, rpc: { moyens_paiement_publics: [{ code: 'wave', nom: 'Wave' }], cours_talons_creneaux_libres: [] } }, []);
+    await brancher(p, { tables: {}, rpc: { moyens_paiement_publics: [{ code: 'wave', nom: 'Wave' }], cours_talons_creneaux_libres: [] } }, journal);
+    await p.route(/script\.google\.com/, (route) => { const c = JSON.parse(route.request().postData() || '{}'); drive.push(c.action || 'photos');
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, liens: (c.photos || []).map((x, i) => 'https://drive.google.com/photo-' + i), dossier: 'd1' }) }); });
     await p.goto('http://127.0.0.1:' + PORT + '/' + page); await p.waitForTimeout(1500);
     const couv = await p.evaluate(() => { const c = document.getElementById('couverture'), r = c.getBoundingClientRect(), l = c.querySelector('.pc-lettres').getBoundingClientRect();
       return { haut: Math.round(r.bottom), ecran: innerHeight, photo: getComputedStyle(c.querySelector('.pc-calque')).backgroundImage, detoure: getComputedStyle(c.querySelector('.pc-detoure')).backgroundImage,
@@ -42,9 +45,15 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     await suiv();
     ok(await nom() === 'paiement', n + 'élégance : 1 photo sans vidéo suffit');
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1 && !errs.length, n + 'aucun débordement, aucune erreur ' + errs.join(' | '));
-    // « Félicitations ! » avec des paillettes (Rubriques.feliciter, appelé à la fin d'un envoi réussi)
-    await p.evaluate(() => { const m = document.getElementById('ct-merci'); m.classList.remove('u-hidden'); window.Rubriques.feliciter(m, '', '/'); });
-    await p.waitForTimeout(300);
+    // envoi complet sans vidéo (base et Drive simulés) : « Félicitations ! » avec des paillettes, barre et retour cachés
+    await p.click('label.ct-choix:has(input[value="plus_tard"])'); await suiv();
+    await p.check('#ct-consentement'); await p.click('#ct-envoyer');
+    await p.waitForSelector('#ct-merci h2', { timeout: 30000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    const ligne = JSON.parse((journal.find((j) => j[0] === 'POST' && j[1] === 'cours_talons') || [])[3] || '{}');
+    if (process.env.DEBUG_RUB) console.log(JSON.stringify({ p: ligne.photos, v: ligne.video, o: ligne.objectif }), drive);
+    ok(ligne.objectif === 'elegance' && Array.isArray(ligne.photos) && ligne.photos.length === 1 && !ligne.video && !drive.some((x) => /video/.test(x)), n + 'envoi : 1 photo, aucune vidéo envoyée');
+    ok(await p.isHidden('.pc-progres') && await p.isHidden('#ct-retour') && await p.isVisible('#ct-merci'), n + 'après l’envoi : plus de barre ni de flèche de retour');
     ok(/(Félicitations|Congratulations)/.test(await p.textContent('#ct-merci h2')) && await p.locator('.pc-paillettes i').count() > 100 && await p.locator('#ct-merci a.pc-continuer').count() === 1,
       n + '« Félicitations ! », pluie de paillettes, « Retour à l’accueil »');
     await p.context().close();

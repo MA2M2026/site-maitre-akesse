@@ -471,7 +471,7 @@
       l.niveau ? `Niveau : ${l.niveau}` : '', l.adresse ? `Lieu : ${l.adresse}` : '', l.disponibilites ? `Disponibilités : ${l.disponibilites}` : '',
       l.parent_nom ? `⚠️ Mineure. Parent : ${l.parent_nom} · ${l.parent_telephone}` : '',
       `Paiement : ${l.decision === 'maintenant' ? 'payé maintenant par ' + (MP ? MP.nom(l.moyen || 'wave') : 'Wave') + (l.reference_wave ? ' (réf. ' + l.reference_wave + ')' : '') : 'plus tard'}`,
-      l.photos.length ? 'Photos : ' + l.photos.join(' ') : 'Photos : non reçues', 'Vidéo : ' + (l.video || 'non reçue')].filter(Boolean).join('\n');
+      l.photos.length ? 'Photos : ' + l.photos.join(' ') : 'Photos : non reçues', 'Vidéo : ' + (l.video || (['miss', 'beaute'].includes(l.objectif) ? 'non reçue' : 'non demandée'))].filter(Boolean).join('\n');
   }
 
   async function terminerInscription(etat, reprise) {
@@ -557,7 +557,8 @@
       p2.textContent = T('Vos photos ou votre vidéo n’ont pas pu partir (connexion instable ?) : envoyez-les sur WhatsApp au +225 05 45 65 66 87 avec votre nom.', 'Your photos or video could not be sent (unstable connection?): please send them on WhatsApp to +225 05 45 65 66 87 with your name.');
       merci.appendChild(p2);
     }
-    form.querySelectorAll('.ct-etape, .ct-boutons, .pc-progres').forEach((el) => el.classList.add('u-hidden'));
+    form.querySelectorAll('.ct-etape, .ct-boutons').forEach((el) => el.classList.add('u-hidden'));
+    document.querySelectorAll('.pc-progres').forEach((el) => el.classList.add('u-hidden'));
     if (window.Rubriques && !error) window.Rubriques.feliciter(merci, '', document.documentElement.lang === 'en' ? '/en/' : '/');
     else if (typeof merci.scrollIntoView === 'function') merci.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
@@ -577,6 +578,7 @@
       envoiEnCours = true; $('ct-envoi-jauges').classList.remove('u-hidden');
       afficherMsg(msg, T('Préparation de votre vidéo…', 'Preparing your video…'), 'ok');
       if (videoEnPreparation) await videoEnPreparation;
+      if (!video && $('ct-video').files && $('ct-video').files.length) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Votre vidéo n’a pas pu être préparée : retirez-la ou choisissez-en une autre (3 minutes au plus).', 'Your video could not be prepared: remove it or choose another one (3 minutes at most).'), $('ct-video')); return; }
       await photosEnPreparation;
       if (videoRequise() && !video) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       const etat = { ligne: Object.assign({ id: idInscription }, ligneInscription([], null)), montant: fcfa(montant()), photos, video, d: dejaEnvoye, page: location.pathname };
@@ -596,6 +598,10 @@
     const etat = await EnvoiFiable.lire('cours-talons');
     if (!etat || !etat.ligne) return;
     const btn = $('ct-envoyer'); btn.disabled = true;
+    const ecranForm = document.getElementById('inscription');
+    // (js/rubriques.js peut ne pas être encore chargé : il lira alors MA2M_ECRAN_DEPART en démarrant)
+    window.MA2M_ECRAN_DEPART = 'inscription';
+    if (ecranForm && ecranForm.hidden && window.Rubriques) window.Rubriques.montrerId('inscription');
     montrer(numeroDe('envoi'), false);   // (dernière étape : « Envoyer » désactivé, jauges, pas de « Suivant »)
     afficherMsg(msg, T('Votre inscription n’avait pas fini de s’envoyer : nous terminons l’envoi…', 'Your sign-up had not finished sending: we are finishing it…'), 'ok');
     if (typeof msg.scrollIntoView === 'function') msg.scrollIntoView({ block: 'center' });

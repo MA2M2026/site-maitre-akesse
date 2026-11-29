@@ -19,13 +19,18 @@
     window.scrollTo(0, 0);
     const id = ecrans[i].id;
     if (ajouterHistorique) history.pushState({ pc: i }, '', i ? '#' + id : location.pathname + location.search);
-    const titre = ecrans[i].querySelector('h1, h2, h3');
+    // (le titre VISIBLE de l'écran : dans le formulaire, celui de l'étape en cours)
+    const titre = [...ecrans[i].querySelectorAll('h1, h2, h3')].find((h) => h.offsetParent !== null);
     if (titre && i) { titre.setAttribute('tabindex', '-1'); titre.focus({ preventScroll: true }); }
   }
-  function depuisAdresse() {
+  function depuisAdresse(e) {
+    // (une fenêtre fermée par le bouton Retour, js/verrou-defilement.js : l'écran ne change pas)
+    if (e && e.state && e.state.ma2mFenetre) return;
     const h = decodeURIComponent((location.hash || '').slice(1));
     const i = h ? ecrans.findIndex((s) => s.id === h || s.querySelector('#' + CSS.escape(h))) : 0;
-    montrer(i > 0 ? i : 0, false);
+    const cible = i > 0 ? i : 0;
+    if (e && !ecrans[cible].hidden) return;   // (déjà affiché : on ne remonte pas en haut)
+    montrer(cible, false);
   }
   if (ecrans.length) {
     mesurerEntete();
@@ -38,7 +43,9 @@
       montrer(ici + 1, true);
     });
     window.addEventListener('popstate', depuisAdresse);
-    try { depuisAdresse(); } catch (err) { montrer(0, false); }
+    // (une page peut demander un écran de départ, ex. la reprise d'un envoi coupé : js/cours-talons.js)
+    const depart = window.MA2M_ECRAN_DEPART ? ecrans.findIndex((s) => s.id === window.MA2M_ECRAN_DEPART) : -1;
+    try { if (depart > 0) montrer(depart, false); else depuisAdresse(null); } catch (err) { montrer(0, false); }
   }
 
   // ---------- félicitations : rond, titre en dégradé or, pluie de paillettes (or, blanc nacré, rouge mat)
@@ -75,5 +82,5 @@
     pleuvoir();
     if (typeof boite.scrollIntoView === 'function') boite.scrollIntoView({ block: 'start' });
   }
-  window.Rubriques = { montrer: (i) => montrer(i, true), feliciter, pleuvoir };
+  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(ecrans.findIndex((s) => s.id === id), false), feliciter, pleuvoir };
 })();

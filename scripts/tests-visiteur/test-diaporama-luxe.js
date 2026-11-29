@@ -15,7 +15,7 @@ const vue = (p, zone) => p.evaluate((z) => { const i = [...document.querySelecto
   srv = spawn('python3', ['-m', 'http.server', PORT], { cwd: path.resolve(__dirname, '../..'), stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 900));
   const b = await chromium.launch();
   for (const [appareil, opts] of [['téléphone', devices['iPhone 13']], ['ordinateur', { viewport: { width: 1440, height: 900 } }]]) {
-    for (const page of ['integrer-agence.html', 'en/integrer-agence.html', 'cours-talons.html', 'en/cours-talons.html']) {
+    for (const page of ['integrer-agence.html', 'en/integrer-agence.html'])  /* (29/11/2026) Cours de talons : nouvelle couverture, test-rubriques.js */ {
       const ctx = await b.newContext(opts); const p = await ctx.newPage(); const errs = [], absentes = [];
       p.on('pageerror', (e) => errs.push(e.message));
       p.on('response', (r) => { if (/\.jpg/.test(r.url()) && r.status() >= 400) absentes.push(r.url()); });

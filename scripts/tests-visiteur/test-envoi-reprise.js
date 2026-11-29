@@ -71,6 +71,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
   ok(drive.includes('video_debut') && !drive.includes('photos'), 'cours de talons, reprise : la vidéo repart, les photos ne sont pas renvoyées (' + drive.join(', ') + ')');
   ok(inscrits.length === 1 && /photo-1/.test(inscrits[0][3]) && /drive\.google\.com\/video/.test(inscrits[0][3]) && /Merci/.test(t.merci) && t.garde === null,
     'cours de talons, reprise : inscription enregistrée une fois (photos + vidéo), « Merci », oubliée du téléphone');
+  ok(await p.isVisible('#ct-merci'), 'cours de talons, reprise : l’écran du formulaire est montré (message de fin visible, pas caché derrière la couverture)');
   ok(!errs.length, 'aucune erreur de page ' + errs.join(' | '));
   await b.close();
   console.log(ko ? '\n❌ ' + ko + ' échec(s)' : '\n✅ Reprise d’un envoi coupé : tout passe');
