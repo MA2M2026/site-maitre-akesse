@@ -297,7 +297,7 @@ table.tarifs { width: 100%; border-collapse: collapse; margin-top: 4mm; }
 .p-atelier .contenu { right: 94mm; top: 26mm; }
 
 /* ===== couverture « MA2M » des documentations (29/11/2026, propriétaire : la même que la couverture des rubriques du
-   site, css/rubriques.css) : photo pleine page, « MA2M » en Montserrat 800 derrière la tête de la mannequin détourée,
+   site, css/rubriques.css) : photo pleine page, « MA2M » en Montserrat 800 qui passe derrière la tête de la mannequin (photo entière, masque invisible),
    en bas seulement le nom de l'Académie et le titre, même police. Photo naturelle, sans voile (propriétaire, 29/11/2026) ; le tout
    est aplati en une seule image par faire-pdf.js (aucune transparence dans le PDF, jamais de rose sur téléphone). */
 @font-face { font-family: 'Montserrat'; font-weight: 800; src: url('../../assets/polices/montserrat-latin-800-normal.woff2'); }
@@ -305,8 +305,11 @@ table.tarifs { width: 100%; border-collapse: collapse; margin-top: 4mm; }
 .couv-ma2m { background: var(--rouge); color: #fff; }
 .couv-ma2m .photo { inset: 0; }
 .couv-ma2m .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--cadrage, 56% 0); }
-.couv-ma2m .lettres { position: absolute; z-index: 2; left: 0; right: 0; top: var(--lettres-haut, 7%); margin: 0; text-align: center; font: 800 172pt/0.9 'Montserrat', sans-serif; letter-spacing: -0.035em; color: var(--lettres-couleur, #fff); }
-.couv-ma2m .photo img.detoure { z-index: 3; }
+.couv-ma2m .lettres { position: absolute; z-index: 2; inset: 0; margin: 0; padding-top: calc(297mm * var(--lettres-k, 0.12)); text-align: center; font: 800 172pt/0.9 'Montserrat', sans-serif; letter-spacing: -0.035em; color: #fff;
+  /* (29/11/2026, même couverture que le site, css/rubriques.css) photo entière, « MA2M » blanc DERRIÈRE la mannequin :
+     masque invisible <rubrique>-masque.webp, à la même place que la photo */
+  -webkit-mask-image: var(--masque, none); mask-image: var(--masque, none); -webkit-mask-size: cover; mask-size: cover;
+  -webkit-mask-position: var(--cadrage, 56% 0); mask-position: var(--cadrage, 56% 0); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .couv-ma2m .bas { position: absolute; z-index: 5; left: 16mm; right: 16mm; bottom: 20mm; }
 .couv-ma2m h1 { margin: 0; font: 800 30pt/1.05 'Montserrat', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; text-shadow: 0 1mm 5mm rgba(0,0,0,0.75), 0 0.3mm 1mm rgba(0,0,0,0.6); }
 .couv-ma2m h1 small { display: block; font: 700 9pt 'Montserrat', sans-serif; letter-spacing: 0.36em; opacity: 0.88; margin-bottom: 4mm; }

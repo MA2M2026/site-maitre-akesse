@@ -16,11 +16,11 @@ def qr(lien, chemin):
     q.make_image(image_factory=PilImage, fill_color='#7C2128', back_color='white').save(chemin)
 
 def page_couv(d):
-    return f'''<section class="page couv-ma2m" style="--lettres-couleur: #7C2128; --lettres-haut: 13%; --cadrage: 50% 0">
+    k = {'representation': '0.20', 'casting': '0.18', 'integrer': '0.27'}[d['photo']]
+    return f'''<section class="page couv-ma2m" style="--lettres-k: {k}; --cadrage: 50% 0; --masque: url(../../assets/parcours/{d['photo']}-masque.webp)">
   <div class="photo">
     <img src="../../assets/parcours/{d['photo']}-photo.webp" alt="">
     <p class="lettres" aria-hidden="true">MA2M</p>
-    <img class="detoure" src="../../assets/parcours/{d['photo']}-detoure.webp" alt="">
   </div>
   <div class="bas"><h1><small>Maître Akesse Model Management</small>{d['titre']}</h1></div>
 </section>'''

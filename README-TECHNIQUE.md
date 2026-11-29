@@ -259,12 +259,14 @@ décisions : document « Audit — Restructuration MA2M » (Claude Docs) ; texte
 Décisions de la propriétaire (maquette des cours de talons validée, puis « applique à tout ») : **Cours de talons, MA2M
 Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence** (FR/EN) sont des suites d'écrans dans
 `<main class="pc pc--<rubrique> pc--sans-cadre">` (`css/rubriques.css`, `js/rubriques.js`, essai `test-rubriques.js`) :
-- **Couverture** : photo d'une mannequin ADULTE du Book en plein écran, **sans aucun voile** (ni rouge ni rose),
-  « MA2M » en Montserrat 800 que **la tête de la mannequin traverse** (photo détourée devant les lettres :
-  `assets/parcours/<rubrique>-photo.webp` + `-detoure.webp`). Le fond du studio est prolongé au-dessus de la tête pour
-  la descendre dans les lettres (`scratchpad` : `rehausser.py`, tête à 22 % de la hauteur) ; lettres en rouge mat sur
-  les fonds clairs (`--pc-lettres-couleur`), hauteur `--pc-lettres-haut`. Seulement le nom du département et le titre
-  en bas. Photos déclarées en CSS (`.pc--talons`, `.pc--academie`…) : la sécurité du site interdit les styles dans la page.
+- **Couverture** (modèle validé par la propriétaire le 29/11/2026) : une photo ENTIÈRE d'une mannequin adulte, en
+  plein écran, **jamais détourée ni retouchée, sans aucun voile** ; « MA2M » en Montserrat 800, **en blanc**, passe
+  DERRIÈRE la tête de la mannequin grâce à un masque invisible (`assets/parcours/<rubrique>-masque.webp` : opaque
+  partout, transparent sur la mannequin ; calculé avec GrabCut, OpenCV, script `masque-lettres.py` du scratchpad, puis
+  vérifié à l'œil). Photos : talons (robe rose), Academy (plumes de paon, `alicia-5`), Représentation (blazer,
+  `galerie-tailleur`), Casting (à genoux sur fond noir, `mina-cv`), Intégrer l'agence (tenue blanche, `galerie-blanc`).
+  Hauteur des lettres : `--pc-lettres-k` (part de la hauteur de l'écran), `--pc-lettres-k-large` sur ordinateur.
+  Seulement le nom du département et le titre en bas.
 - **Fiche** : l'essentiel (prix seulement pour les talons ; l'Académie n'affiche aucun montant) + « Télécharger la
   documentation » (PDF complet, `assets/documents/MA2M-*-Documentation.pdf`, voir « Documents PDF »). Intégrer
   l'agence : la fiche est le choix entre les deux chemins (grandes cartes vers l'Académie et la Représentation).
@@ -290,8 +292,9 @@ Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence
 `node outils/documents-ma2m/faire-pdf.js <doc.html> <sortie.pdf> [aperçus]`. Ce script **aplatit** les photos à calques
 (couverture « MA2M », photos voilées) en une seule image : certains lecteurs de PDF de téléphone affichaient les
 transparences en rose. Documentations : talons et Académie (écrites à la main, `outils/documentation-*/`), Représentation,
-Casting et Intégrer l'agence (fabriquées par `outils/documents-ma2m/documentations-rubriques.py`). Couverture = même
-photo que la page du site.
+Casting et Intégrer l'agence (fabriquées par `outils/documents-ma2m/documentations-rubriques.py`). Couverture = même photo
+et même masque que la page du site (`faire-pdf.js` sert les documents par un petit serveur local : le navigateur
+refuse les masques venus d'un fichier local).
 
 ## 🔗 Liens envoyés par WhatsApp : phrase rassurante (24/11/2026, demande de la propriétaire)
 WhatsApp affiche « Ouvrir le lien ? » quand un lien vient d'un numéro absent des contacts de la personne (on ne peut pas

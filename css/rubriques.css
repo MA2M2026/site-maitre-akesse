@@ -8,8 +8,14 @@
 /* ---------- couverture ---------- */
 .pc-couv { position: relative; overflow: hidden; background: var(--pc-rouge); color: #fff; height: calc(100svh - var(--pc-entete, 72px)); min-height: 560px; }
 .pc-couv .pc-calque { position: absolute; inset: 0; background-image: var(--pc-photo); background-size: cover; background-position: var(--pc-cadrage, 56% 0); }
-.pc-couv .pc-detoure { background-image: var(--pc-detoure); z-index: 3; }
-.pc-couv .pc-lettres { position: absolute; z-index: 2; left: 0; right: 0; top: var(--pc-lettres-haut, 9%); text-align: center; font: 800 clamp(92px, 29vw, 190px)/0.9 'Montserrat', sans-serif; letter-spacing: -0.035em; color: var(--pc-lettres-couleur, #fff); margin: 0; }
+/* (29/11/2026, propriétaire : « ne détoure pas les images » ; le texte doit être INCRUSTÉ, la tête de la mannequin
+   DEVANT les lettres, sans tête collée par-dessus) la photo reste entière et intacte ; « MA2M », en blanc, passe DERRIÈRE
+   la mannequin grâce à un masque invisible (<rubrique>-masque.webp : opaque partout, transparent sur la mannequin,
+   calculé par GrabCut). La boîte des lettres couvre toute la couverture : le masque y est exactement à la place de la
+   photo ; --pc-lettres-k : hauteur des lettres (part de la hauteur de l'écran). */
+.pc-couv .pc-lettres { position: absolute; z-index: 2; inset: 0; margin: 0; padding-top: calc(max(560px, 100svh - var(--pc-entete, 72px)) * var(--pc-lettres-k, 0.09)); text-align: center; font: 800 clamp(92px, 29vw, 190px)/0.9 'Montserrat', sans-serif; letter-spacing: -0.035em; color: #fff;
+  -webkit-mask-image: var(--pc-masque, none); mask-image: var(--pc-masque, none); -webkit-mask-size: cover; mask-size: cover;
+  -webkit-mask-position: var(--pc-cadrage, 56% 0); mask-position: var(--pc-cadrage, 56% 0); -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 /* (29/11/2026, propriétaire : « enlève le voile rouge ») la photo reste naturelle ; le titre du bas se lit grâce à une ombre */
 .pc-couv .pc-rubrique { text-shadow: 0 2px 14px rgba(0,0,0,0.75), 0 1px 3px rgba(0,0,0,0.6); }
 .pc-couv .pc-bas { position: absolute; z-index: 5; left: 22px; right: 22px; bottom: max(22px, env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto; }
@@ -97,7 +103,7 @@
 .pc-form .ct-choix input:checked + span em { color: var(--encre-douce); }
 
 /* photos de chaque couverture (pas de style écrit dans la page : la sécurité du site l'interdit) */
-.pc--talons { --pc-photo: url('/assets/parcours/talons-photo.webp'); --pc-detoure: url('/assets/parcours/talons-detoure.webp'); --pc-cadrage: 56% 0; }
+.pc--talons { --pc-photo: url('/assets/parcours/talons-photo.webp'); --pc-masque: url('/assets/parcours/talons-masque.webp'); --pc-cadrage: 56% 0; --pc-lettres-k: 0.13; }
 .pc-form .ct-pastille span { background: #fff; border: 1.5px solid var(--lignes); color: var(--encre); box-shadow: none; }
 .pc-form .ct-pastille:hover span { background: #fff; border-color: var(--rouge-mat); }
 .pc-form .ct-pastille input:checked + span, .pc-form .ct-pastille:hover input:checked + span { background: var(--rouge-mat); border-color: var(--rouge-mat); color: #fff; }
@@ -113,7 +119,7 @@
 
 /* (29/11/2026, propriétaire) la photo remplit TOUJOURS tout l'écran, quitte à ne montrer que le visage ; en largeur
    (tablette couchée, ordinateur), on remonte la photo pour que la tête passe devant « MA2M » */
-@media (min-aspect-ratio: 3/4) { .pc-couv .pc-calque { background-position: 50% var(--pc-cadrage-large, 13%); } }
+@media (min-aspect-ratio: 3/4) { .pc-couv .pc-calque { background-position: 50% var(--pc-cadrage-large, 13%); } .pc-couv .pc-lettres { -webkit-mask-position: 50% var(--pc-cadrage-large, 13%); mask-position: 50% var(--pc-cadrage-large, 13%); padding-top: calc(max(560px, 100svh - var(--pc-entete, 72px)) * var(--pc-lettres-k-large, var(--pc-lettres-k, 0.09))); } }
 
 /* (29/11/2026, propriétaire) « Continuer » toujours fixé en bas de l'écran, sur toute la largeur */
 .pc-fiche .pc-pied, .pc-form .ct-boutons { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; margin: 0;
@@ -224,11 +230,11 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 .pc-case-aide { font-size: 12px; opacity: 0.82; }
 
 /* ---------- les autres rubriques (29/11/2026, « applique à tout ») : photo de couverture de chaque page (sans voile),
-   lettres « MA2M » en rouge mat sur les photos à fond clair ; formulaire de candidature (js/candidature-etapes.js) */
-.pc--academie { --pc-photo: url('/assets/parcours/academie-photo.webp'); --pc-detoure: url('/assets/parcours/academie-detoure.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 22%; --pc-lettres-haut: 15%; --pc-lettres-couleur: #7C2128; }
-.pc--representation { --pc-photo: url('/assets/parcours/representation-photo.webp'); --pc-detoure: url('/assets/parcours/representation-detoure.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 22%; --pc-lettres-haut: 15%; --pc-lettres-couleur: #7C2128; }
-.pc--casting { --pc-photo: url('/assets/parcours/casting-photo.webp'); --pc-detoure: url('/assets/parcours/casting-detoure.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 22%; --pc-lettres-haut: 15%; --pc-lettres-couleur: #7C2128; }
-.pc--integrer { --pc-photo: url('/assets/parcours/integrer-photo.webp'); --pc-detoure: url('/assets/parcours/integrer-detoure.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 22%; --pc-lettres-haut: 15%; --pc-lettres-couleur: #7C2128; }
+   lettres « MA2M » taillées dans la photo (teintées de rouge mat sur les photos claires) ; formulaire de candidature (js/candidature-etapes.js) */
+.pc--academie { --pc-photo: url('/assets/parcours/academie-photo.webp'); --pc-masque: url('/assets/parcours/academie-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 12%; --pc-lettres-k: 0.22; }
+.pc--representation { --pc-photo: url('/assets/parcours/representation-photo.webp'); --pc-masque: url('/assets/parcours/representation-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 20%; --pc-lettres-k: 0.20; }
+.pc--casting { --pc-photo: url('/assets/parcours/casting-photo.webp'); --pc-masque: url('/assets/parcours/casting-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 20%; --pc-lettres-k: 0.18; }
+.pc--integrer { --pc-photo: url('/assets/parcours/integrer-photo.webp'); --pc-masque: url('/assets/parcours/integrer-masque.webp'); --pc-cadrage: 50% 0; --pc-cadrage-large: 20%; --pc-lettres-k: 0.27; --pc-lettres-k-large: 0.20; }
 /* les cartes avec photo (votre projet, votre niveau, les deux chemins d'Intégrer l'agence) : même dessin que les talons */
 .pc .pc-choix { width: 100%; text-align: left; font: inherit; cursor: pointer; padding: 0; text-decoration: none; }
 .pc--sans-cadre .pc-choix { background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.35); border-radius: 16px; color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; gap: 14px; min-height: 96px; overflow: hidden; margin: 0 0 12px; }

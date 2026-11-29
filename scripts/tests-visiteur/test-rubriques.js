@@ -21,10 +21,12 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, liens: (c.photos || []).map((x, i) => 'https://drive.google.com/photo-' + i), dossier: 'd1' }) }); });
     await p.goto('http://127.0.0.1:' + PORT + '/' + page); await p.waitForTimeout(1500);
     const couv = await p.evaluate(() => { const c = document.getElementById('couverture'), r = c.getBoundingClientRect(), l = c.querySelector('.pc-lettres').getBoundingClientRect();
-      return { haut: Math.round(r.bottom), ecran: innerHeight, photo: getComputedStyle(c.querySelector('.pc-calque')).backgroundImage, detoure: getComputedStyle(c.querySelector('.pc-detoure')).backgroundImage,
-        lettresDansEcran: l.left >= -1 && l.right <= innerWidth + 1, dessus: +getComputedStyle(c.querySelector('.pc-detoure')).zIndex > +getComputedStyle(c.querySelector('.pc-lettres')).zIndex }; });
-    ok(/talons-photo\.webp/.test(couv.photo) && /talons-detoure\.webp/.test(couv.detoure) && couv.dessus && couv.lettresDansEcran && Math.abs(couv.haut - couv.ecran) <= 2,
-      n + 'couverture plein écran : photo, mannequin détourée DEVANT « MA2M », lettres entières');
+      const lt = getComputedStyle(c.querySelector('.pc-lettres'));
+      return { haut: Math.round(r.bottom), ecran: innerHeight, photo: getComputedStyle(c.querySelector('.pc-calque')).backgroundImage, masque: lt.webkitMaskImage || lt.maskImage, blanc: lt.color === 'rgb(255, 255, 255)',
+        lettresDansEcran: l.left >= -1 && l.right <= innerWidth + 1, decoupe: !!c.querySelector('.pc-detoure') }; });
+    // (29/11/2026, modèle validé) photo entière, jamais détourée ; « MA2M » blanc passe DERRIÈRE la mannequin (masque)
+    ok(/talons-photo\.webp/.test(couv.photo) && /talons-masque\.webp/.test(couv.masque) && couv.blanc && !couv.decoupe && couv.lettresDansEcran && Math.abs(couv.haut - couv.ecran) <= 2,
+      n + 'couverture plein écran : photo entière, « MA2M » blanc derrière la mannequin, lettres entières');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
     const largeur = await p.evaluate(() => { const a = document.querySelector('#fiche .pc-continuer').getBoundingClientRect(), d = document.querySelector('#fiche .pc-dedans').getBoundingClientRect(); return a.width >= d.width - 50; });
     ok(await p.isVisible('#fiche') && largeur, n + 'fiche : « Continuer » sur toute la largeur');
@@ -83,10 +85,11 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     await brancher(p, { tables: { casting_projets: [{ nom: 'Défilé X', actif: true }] }, rpc: { casting_ouvert: true } }, []);
     await p.goto('http://127.0.0.1:' + PORT + '/' + page); await p.waitForTimeout(1500);
     const couv = await p.evaluate(() => { const c = document.getElementById('couverture'), r = c.getBoundingClientRect(), bt = c.querySelector('[data-pc-continuer]').getBoundingClientRect();
-      return { bas: Math.round(r.bottom), ecran: innerHeight, photo: getComputedStyle(c.querySelector('.pc-calque')).backgroundImage, detoure: getComputedStyle(c.querySelector('.pc-detoure')).backgroundImage,
+      const lt = getComputedStyle(c.querySelector('.pc-lettres'));
+      return { bas: Math.round(r.bottom), ecran: innerHeight, photo: getComputedStyle(c.querySelector('.pc-calque')).backgroundImage, masque: lt.webkitMaskImage || lt.maskImage, blanc: lt.color === 'rgb(255, 255, 255)', decoupe: !!c.querySelector('.pc-detoure'),
         voile: !!c.querySelector('.pc-voile'), touchable: c.querySelector('[data-pc-continuer]').contains(document.elementFromPoint(bt.left + bt.width / 2, bt.top + bt.height / 2)) }; });
-    ok(new RegExp(photo + '-photo\\.webp').test(couv.photo) && new RegExp(photo + '-detoure\\.webp').test(couv.detoure) && !couv.voile && Math.abs(couv.bas - couv.ecran) <= 2,
-      n + 'couverture plein écran : sa photo, la mannequin détourée devant « MA2M », sans voile');
+    ok(new RegExp(photo + '-photo\\.webp').test(couv.photo) && new RegExp(photo + '-masque\\.webp').test(couv.masque) && couv.blanc && !couv.decoupe && !couv.voile && Math.abs(couv.bas - couv.ecran) <= 2,
+      n + 'couverture plein écran : sa photo entière, « MA2M » blanc derrière la mannequin, sans voile');
     ok(couv.touchable, n + 'bandeau des cookies affiché : « Continuer » reste touchable');
     if (await p.isVisible('#bandeau-cookies [data-cookies="non"]')) await p.click('#bandeau-cookies [data-cookies="non"]');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
