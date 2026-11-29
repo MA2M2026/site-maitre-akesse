@@ -28,7 +28,8 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     ok(/talons-photo\.webp/.test(couv.photo) && /talons-masque\.webp/.test(couv.masque) && couv.blanc && !couv.decoupe && couv.lettresDansEcran && Math.abs(couv.haut - couv.ecran) <= 2,
       n + 'couverture plein écran : photo entière, « MA2M » blanc derrière la mannequin, lettres entières');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
-    const largeur = await p.evaluate(() => { const a = document.querySelector('#fiche .pc-continuer').getBoundingClientRect(), d = document.querySelector('#fiche .pc-dedans').getBoundingClientRect(); return a.width >= d.width - 50; });
+    const largeur = await p.evaluate(() => { const a = document.querySelector('#fiche .pc-continuer').getBoundingClientRect(), dd = document.querySelector('#fiche .pc-dedans'), c = getComputedStyle(dd);
+      return a.width >= dd.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 10; });   // (la largeur du texte de la fiche)
     ok(await p.isVisible('#fiche') && largeur, n + 'fiche : « Continuer » sur toute la largeur');
     await p.click('#fiche [data-pc-continuer]'); await p.waitForTimeout(400);
     ok(/^1\/\d+$/.test(await p.textContent('#pc-compte')) && await p.locator('label.ct-choix img').count() >= 3, n + 'formulaire : barre « 1/… », grandes cartes avec photo');
@@ -95,6 +96,10 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
     const doc = await p.getAttribute('#fiche .pc-doc', 'href');
     const pdf = await p.evaluate((u) => fetch(u, { method: 'HEAD' }).then((r) => r.status), doc);
+    if (ecran.width >= 768) {   // (29/11/2026, propriétaire) tablette et ordinateur : la fiche occupe l'écran, pas une colonne de téléphone
+      const part = await p.evaluate(() => document.querySelector('#fiche .pc-dedans').getBoundingClientRect().width / innerWidth);
+      ok(part >= 0.7, n + 'fiche en plein écran (' + Math.round(part * 100) + ' % de la largeur)');
+    }
     ok(await p.isVisible('#fiche') && /\.pdf$/.test(doc) && pdf === 200, n + 'fiche : la documentation PDF existe (' + doc + ')');
     if (nom === 'integrer-agence') {
       ok(await p.locator('#fiche a.pc-choix').count() === 2, n + 'fiche : les deux chemins en grandes cartes');

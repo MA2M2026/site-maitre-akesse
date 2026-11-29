@@ -270,3 +270,56 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 /* (bandeau des cookies affiché : --pc-bandeau, js/rubriques.js) les boutons du bas restent visibles et touchables */
 .pc-couv .pc-bas { bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--pc-bandeau, 0px)); }
 .pc-fiche .pc-pied, .pc-form .ct-boutons { bottom: var(--pc-bandeau, 0px); }
+
+/* (29/11/2026, propriétaire : « sur tablette et ordinateur, en plein écran, comme sur les téléphones ») la fiche et le
+   formulaire ne restent plus dans une colonne de téléphone au milieu : ils s'élargissent et tout grandit */
+@media (min-width: 768px) {
+  .pc { --pc-largeur: min(92vw, 1040px); }
+  .pc-fiche .pc-dedans, .pc .pc-form .container, .pc .pc-form .ca-1 { max-width: var(--pc-largeur); padding-left: 40px; padding-right: 40px; }
+  .pc-couv .pc-bas { max-width: var(--pc-largeur); }
+  .pc-fiche .pc-pied, .pc-form .ct-boutons { padding-left: max(40px, calc((100% - var(--pc-largeur)) / 2 + 40px)); padding-right: max(40px, calc((100% - var(--pc-largeur)) / 2 + 40px)); }
+  .pc .pc-continuer, .pc-form .lx-suivant, .pc-form #btn-envoyer, .pc-form #ct-suivant:not(.u-hidden), .pc-form #ct-envoyer:not(.u-hidden) { min-height: 66px; font-size: 18px; }
+  .pc-couv .pc-rubrique { font-size: clamp(40px, 5vw, 60px); }
+  .pc-couv .pc-rubrique small { font-size: 14px; }
+  /* la fiche */
+  .pc-fiche .pc-dedans { gap: 16px; justify-content: center; }
+  .pc-fiche h2 { font-size: clamp(46px, 5.6vw, 68px); }
+  .pc-fiche .pc-chapo { font-size: 18px; }
+  .pc-fiche .pc-bloc { padding: 22px 26px; }
+  .pc-fiche .pc-bloc small { font-size: 12.5px; }
+  .pc-fiche .pc-bloc h3 { font-size: 34px; }
+  .pc-fiche .pc-bloc p { font-size: 16px; }
+  .pc-fiche .pc-bloc .pc-prix { font-size: 26px; }
+  .pc-fiche .pc-doc { padding: 18px 22px; font-size: 17px; }
+  /* le formulaire */
+  .pc-form .ct-etape-titre h3 { font-size: clamp(42px, 4.8vw, 58px); }
+  .pc-form label, .pc-form .ct-label, .pc-form .ct-aide, .pc-form .ca-7, .pc-form p { font-size: 17px; }
+  .pc-form input[type="text"], .pc-form input[type="tel"], .pc-form input[type="date"], .pc-form input[type="email"], .pc-form select, .pc-form textarea { min-height: 60px; font-size: 18px; }
+  .pc-form .ct-choix, .pc-form .ct-parcours-choix, .pc-form .ct-facon, .pc .pc-choix { min-height: 140px; }
+  .pc-form .ct-choix > img, .pc-form .ct-parcours-choix > img, .pc--sans-cadre .pc-choix > img { width: 150px; }
+  .pc-form .ct-choix strong, .pc-form .ct-parcours-choix strong, .pc-form .ct-facon strong, .pc--sans-cadre .pc-choix strong { font-size: 21px; }
+  .pc-form .ct-choix em, .pc-form .ct-parcours-choix em, .pc-form .ct-facon em, .pc--sans-cadre .pc-choix em { font-size: 15.5px; }
+  .pc-form .ct-choix b { font-size: 18px; }
+  .pc-form .ct-niveaux .ct-pastille span { min-height: 76px; font-size: 16px; }
+  .pc-cases { gap: 16px; max-width: 720px; }
+  .pc-cases[data-nombre="1"] { grid-template-columns: minmax(0, 260px); max-width: none; }
+  .pc-case-nom { font-size: 15px; }
+  .pc-case--video .pc-case-choisir { min-height: 160px; }
+  .pc-case--video .pc-case-nom { font-size: 18px; }
+  .pc-progres .pc-compte { font-size: 15px; }
+  .pc-progres .pc-barre { height: 7px; }
+}
+/* ordinateur : les blocs de la fiche côte à côte, les grandes cartes du formulaire sur deux colonnes */
+@media (min-width: 1100px) {
+  .pc-fiche .pc-dedans { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-content: center; }
+  .pc-fiche .pc-dedans > h2, .pc-fiche .pc-dedans > .pc-chapo, .pc-fiche .pc-dedans > .pc-doc, .pc-fiche .pc-dedans > .pc-pied { grid-column: 1 / -1; }
+  .pc-fiche .pc-dedans > .pc-doc { justify-self: start; min-width: 420px; }
+  .pc-form .pc-cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .pc-form .pc-cartes .pc-choix { margin: 0; }
+}
+/* (29/11/2026, propriétaire : « l'image de chacun pour chacun ») derrière la fiche et le formulaire, la mannequin de la
+   couverture de la page, moins floutée pour qu'on la reconnaisse (les textes restent lisibles) */
+.pc-fiche::before, .pc-form::before { filter: blur(9px) brightness(var(--pc-fond-lumiere, 1)); }
+/* (photos à fond clair : assombries d'abord, sinon le voile rouge mat donnerait du rose) */
+.pc--integrer { --pc-fond-lumiere: 0.42; }
+.pc--representation { --pc-fond-lumiere: 0.7; }
