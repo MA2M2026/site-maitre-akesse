@@ -1,0 +1,79 @@
+// Parcours des rubriques (29/11/2026, maquette validée par la propriétaire) : la page est une suite d'écrans
+// (section.pc-ecran dans <main class="pc">) : la couverture, la fiche, puis le formulaire. « Continuer »
+// ([data-pc-continuer]) montre l'écran suivant ; le bouton Retour du téléphone revient à l'écran d'avant (adresse #fiche,
+// #inscription…). Une adresse directe (#inscription) ouvre le bon écran. Partagé par les rubriques ; css/rubriques.css.
+// Rubriques.feliciter(boite, texte, lienAccueil) : l'écran « Félicitations ! » avec une pluie de paillettes.
+(function () {
+  'use strict';
+  const main = document.querySelector('main.pc');
+  const T = (fr, en) => (document.documentElement.lang === 'en' ? en : fr);
+  const ecrans = main ? Array.from(main.querySelectorAll(':scope > .pc-ecran')) : [];
+  // hauteur de l'en-tête du site : la couverture et les écrans prennent exactement le reste de l'écran
+  function mesurerEntete() {
+    const e = document.querySelector('.site-header-v2');
+    if (main && e) main.style.setProperty('--pc-entete', Math.round(e.getBoundingClientRect().height) + 'px');
+  }
+  function montrer(i, ajouterHistorique) {
+    if (!ecrans[i]) return;
+    ecrans.forEach((s, k) => { s.hidden = k !== i; });
+    window.scrollTo(0, 0);
+    const id = ecrans[i].id;
+    if (ajouterHistorique) history.pushState({ pc: i }, '', i ? '#' + id : location.pathname + location.search);
+    const titre = ecrans[i].querySelector('h1, h2, h3');
+    if (titre && i) { titre.setAttribute('tabindex', '-1'); titre.focus({ preventScroll: true }); }
+  }
+  function depuisAdresse() {
+    const h = decodeURIComponent((location.hash || '').slice(1));
+    const i = h ? ecrans.findIndex((s) => s.id === h || s.querySelector('#' + CSS.escape(h))) : 0;
+    montrer(i > 0 ? i : 0, false);
+  }
+  if (ecrans.length) {
+    mesurerEntete();
+    window.addEventListener('resize', mesurerEntete);
+    main.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pc-continuer]');
+      if (!b) return;
+      e.preventDefault();
+      const ici = ecrans.findIndex((s) => !s.hidden);
+      montrer(ici + 1, true);
+    });
+    window.addEventListener('popstate', depuisAdresse);
+    try { depuisAdresse(); } catch (err) { montrer(0, false); }
+  }
+
+  // ---------- félicitations : rond, titre en dégradé or, pluie de paillettes (or, blanc nacré, rouge mat)
+  const COULEURS = ['#D4AF37', '#E8C766', '#B8892B', '#F3E3A6', '#FFFFFF', '#7C2128', '#C9A227'];
+  function pleuvoir() {
+    if (document.querySelector('.pc-paillettes')) return;
+    const pluie = document.createElement('div');
+    pluie.className = 'pc-paillettes'; pluie.setAttribute('aria-hidden', 'true');
+    for (let k = 0; k < 160; k++) {
+      const i = document.createElement('i'), t = Math.random(), c = COULEURS[Math.floor(Math.random() * COULEURS.length)];
+      if (t < 0.45) { const w = 8 + Math.random() * 8; i.className = 'c'; i.style.width = w + 'px'; i.style.height = (w * 0.45) + 'px'; i.style.background = c; }
+      else if (t < 0.8) { const r = 4 + Math.random() * 6; i.className = 'p'; i.style.width = r + 'px'; i.style.height = r + 'px'; i.style.background = c; i.style.boxShadow = '0 0 6px ' + c; }
+      else { i.textContent = '✦'; i.style.fontSize = (14 + Math.random() * 18) + 'px'; i.style.color = c === '#7C2128' ? '#D4AF37' : c; i.style.textShadow = '0 0 8px rgba(212,175,55,0.8)'; }
+      i.style.left = (Math.random() * 100) + '%';
+      i.style.setProperty('--y', (Math.random() * 100) + '%');
+      i.style.setProperty('--d', (2.4 + Math.random() * 2.6) + 's');
+      i.style.setProperty('--r', (Math.random() * 1.4) + 's');
+      i.style.setProperty('--x', ((Math.random() - 0.5) * 160) + 'px');
+      i.style.setProperty('--t', (Math.random() * 900 - 450) + 'deg');
+      pluie.appendChild(i);
+    }
+    document.body.appendChild(pluie);
+    setTimeout(() => pluie.remove(), 7000);
+  }
+  function feliciter(boite, texte, lienAccueil) {
+    if (!boite) return;
+    boite.classList.add('pc-bravo');
+    const rond = document.createElement('div'); rond.className = 'pc-rond'; rond.setAttribute('aria-hidden', 'true'); rond.textContent = '✓';
+    const h = document.createElement('h2'); h.textContent = T('Félicitations !', 'Congratulations!');
+    boite.prepend(rond, h);
+    if (texte) { const p = document.createElement('p'); p.textContent = texte; h.after(p); }
+    const a = document.createElement('a'); a.className = 'pc-continuer'; a.href = lienAccueil || '/'; a.textContent = T('Retour à l’accueil', 'Back to the home page');
+    boite.appendChild(a);
+    pleuvoir();
+    if (typeof boite.scrollIntoView === 'function') boite.scrollIntoView({ block: 'start' });
+  }
+  window.Rubriques = { montrer: (i) => montrer(i, true), feliciter, pleuvoir };
+})();

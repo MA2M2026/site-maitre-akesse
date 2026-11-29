@@ -10,9 +10,9 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
 const PORT = String(9700 + Math.floor(Math.random() * 60));
 const PAGES = [['academie.html', 390, 844], ['academie.html', 1366, 768], ['en/academie.html', 390, 844], ['en/academie.html', 1366, 768],
   // (22/11/2026, « continue pour tout ») Postuler à un casting et Cours de talons, mêmes écrans
-  ['candidature.html', 390, 844], ['en/candidature.html', 1366, 768], ['cours-talons.html', 390, 844], ['en/cours-talons.html', 390, 844], ['cours-talons.html', 1366, 768],
+  ['candidature.html', 390, 844], ['en/candidature.html', 1366, 768],
   // (23/11/2026, retour de la propriétaire) tablette debout : chaque écran remplit la tablette
-  ['academie.html', 820, 1180], ['cours-talons.html', 820, 1180]];
+  ['academie.html', 820, 1180],];
 // écran du formulaire de chaque page (lien direct partagé, ce qui doit être visible au dernier écran)
 const innerHeightDe = (h) => h;
 const FORMULAIRE = { academie: ['#candidature', '#form-casting'], candidature: ['#candidature', '#candidature'], 'cours-talons': ['#inscription', '#form-talons'] };

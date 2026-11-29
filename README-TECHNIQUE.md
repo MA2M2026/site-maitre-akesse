@@ -255,6 +255,29 @@ décisions : document « Audit — Restructuration MA2M » (Claude Docs) ; texte
   encore modifiables depuis l'Administration (à ajouter dans `PAGES` de `scripts/textes-pages.py`, `PAGES_TEXTES` de
   `middleware.js` et `js/admin/site-textes.js` si la propriétaire le demande).
 
+## 🎬 Parcours des rubriques : couverture, fiche, formulaire comme une application (29/11/2026, maquette validée)
+Décisions de la propriétaire : chaque rubrique (Cours de talons d'abord ; puis MA2M Academy, Agence de représentation,
+Casting) devient une suite d'écrans dans `<main class="pc pc--<rubrique> pc--sans-cadre">` (`css/rubriques.css`,
+`js/rubriques.js`, essai `test-rubriques.js`) :
+- **Couverture** : photo d'une mannequin ADULTE du Book en plein écran (toujours, quitte à ne montrer que le visage),
+  « MA2M » en Montserrat 800 DERRIÈRE la mannequin détourée (`assets/parcours/<rubrique>-photo.webp` +
+  `-detoure.webp`, détourage par la couleur du fond), voile rouge mat en « multiplier » (jamais de rose), titre de la
+  rubrique en bas, « Continuer ». Les photos sont déclarées en CSS (`.pc--talons`) : la sécurité du site interdit les
+  styles écrits dans la page.
+- **Fiche** : l'essentiel (formules et prix) + « Télécharger la documentation » (PDF complet, charte commune
+  `outils/documents-ma2m/`, ex. `assets/documents/MA2M-Atelier-Talons-Documentation.pdf`). Le reste de l'ancienne page
+  (programme, questions fréquentes, vidéo, avertissements, liens vers d'autres rubriques) est dans la documentation.
+- **Formulaire** : une question par écran, barre « 1/… » (`#pc-barre`, `#pc-compte`), grandes cartes avec photo,
+  écritures blanches directement sur la même photo floutée (fond de la fiche et du formulaire), cases à remplir
+  blanches. **« Continuer » toujours fixé en bas, rouge mat à écriture blanche.** Aucun bouton vers une autre rubrique.
+- **Félicitations** : `Rubriques.feliciter(boite)` : rond, titre en dégradé, pluie de paillettes (or, blanc, rouge mat).
+- Retour du téléphone : écran précédent (`#fiche`, `#inscription`) ; une adresse directe ouvre le bon écran.
+- **Cours de talons** : la page repart de la version d'avant le passage de Codex (27-28/11, ignoré à la demande de la
+  propriétaire). Le programme reste dans la page, caché (`#programme hidden`) : le formulaire y lit les thèmes.
+  Photos : concours de Miss ou de beauté → 5 photos et la vidéo obligatoires ; sinon 1 photo, vidéo facultative
+  (`photosMin`, `videoRequise`, `js/cours-talons.js`). Les pages Académie, Représentation et Intégrer l'agence sont
+  aussi revenues à la version d'avant Codex, en attendant leur propre parcours.
+
 ## 🔗 Liens envoyés par WhatsApp : phrase rassurante (24/11/2026, demande de la propriétaire)
 WhatsApp affiche « Ouvrir le lien ? » quand un lien vient d'un numéro absent des contacts de la personne (on ne peut pas
 l'empêcher). `texteLienRassurant(texte)` (`js/app.js`, phrase `PHRASE_LIEN_SUR`) ajoute, juste après la ligne du premier
