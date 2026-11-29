@@ -233,22 +233,31 @@ async function navigateur() {
     // étape 3 : photos et vidéo
     await p.click('#ct-suivant');
     ok(/photo/i.test(await p.textContent('#ct-msg')), n + 'étape 3 : sans photos, un message les demande');
-    await p.setInputFiles('#ct-photos', [1, 2, 3, 4, 0, 1].map((i) => chemin.join(MEDIAS, 'photo' + i + '.jpg')));
-    // (12/11/2026) les photos sont lues et allégées dès le choix : on attend la fin de la préparation
-    await p.waitForFunction(() => !/Préparation|Preparing/.test(document.getElementById('ct-photos-info').textContent) && document.querySelectorAll('#ct-photos-apercu img').length, null, { timeout: 15000 }).catch(() => {});
-    ok(await p.locator('#ct-photos-apercu img').count() === 5 && /sur 5|out of 5/.test(await p.textContent('#ct-photos-info')), n + '6 photos choisies : 5 gardées au maximum');
-    for (const k of [5, 4, 3]) await p.click('#ct-photos-apercu figure:nth-child(' + k + ') button');
-    ok(/3 minutes/.test(await p.textContent('.ct-etape[data-nom="photos"]')), n + 'vidéo : « 3 minutes maximum » annoncé');
-    await p.setInputFiles('#ct-video', chemin.join(MEDIAS, 'video.mp4'));
+    // (29/11/2026, maquette validée) une case par photo demandée : on touche la case, on choisit SA photo (js/cases-photos.js)
+    const remplirCase = async (k, fichier) => {
+      const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-cases .pc-case:nth-child(' + k + ') .pc-case-choisir')]);
+      await fc.setFiles(fichier);
+      await p.waitForFunction((k) => { const c = document.querySelector('.pc-cases .pc-case:nth-child(' + k + ')'); return c && c.classList.contains('pc-case--pleine'); }, k, { timeout: 15000 }).catch(() => {});
+    };
+    const pleines = () => p.locator('.pc-cases .pc-case--pleine').count();
+    const noms = await p.locator('.pc-cases .pc-case-nom').allTextContents();
+    ok(noms.length === 5 && /(Visage|Face)/.test(noms[0]) && /(Au choix|Your choice)/.test(noms[4]) && await p.locator('.pc-cases .pc-case img[src*="exemple-"]').count() === 5,
+      n + 'concours : 5 cases avec une photo d’exemple et leur nom (visage… au choix)');
+    await remplirCase(1, chemin.join(MEDIAS, 'photo1.jpg')); await remplirCase(2, chemin.join(MEDIAS, 'photo2.jpg'));
+    ok(await pleines() === 2 && /2 photos sur 5|2 photos out of 5/.test(await p.textContent('.pc-cases-info')), n + 'deux cases remplies : « 2 photos sur 5 »');
+    await p.click('.pc-cases .pc-case:nth-child(2) .pc-case-retirer');
+    ok(await pleines() === 1 && await p.locator('.pc-cases .pc-case:nth-child(2) img[src*="exemple-pied"]').count() === 1, n + '✕ retire la photo : l’exemple revient dans la case');
+    await remplirCase(2, chemin.join(MEDIAS, 'photo2.jpg'));
+    ok(/3 minutes/.test(await p.textContent('.ct-etape[data-nom="photos"]')), n + 'vidéo : « 3 minutes » annoncé');
+    { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-case--video .pc-case-choisir')]); await fc.setFiles(chemin.join(MEDIAS, 'video.mp4')); }
     await p.waitForFunction(() => /✓/.test(document.getElementById('ct-video-info').textContent), null, { timeout: 30000 }).catch(() => {});
-    ok(await p.locator('#ct-photos-apercu img').count() === 2 && /✓/.test(await p.textContent('#ct-video-info')), n + '2 photos en aperçu, vidéo prête');
+    ok(await pleines() === 2 && /✓/.test(await p.textContent('#ct-video-info')) && await p.locator('.pc-case--video.pc-case--pleine').count() === 1, n + '2 photos, case vidéo remplie (vidéo prête)');
     // (29/11/2026, décision de la propriétaire) concours de Miss : 5 photos et la vidéo obligatoires
     ok(/5 photos/.test(await p.textContent('.ct-etape[data-nom="photos"] h3')), n + 'concours de Miss : l’écran demande « 5 photos et une vidéo »');
     await p.click('#ct-suivant');
     ok(await nomCourant() === 'photos' && /5 photos/.test(await p.textContent('#ct-msg')), n + 'concours de Miss avec 2 photos : refusé, il en faut 5');
-    await p.setInputFiles('#ct-photos', [2, 3, 4].map((i) => chemin.join(MEDIAS, 'photo' + i + '.jpg')));
-    await p.waitForFunction(() => document.querySelectorAll('#ct-photos-apercu img').length === 5, null, { timeout: 15000 }).catch(() => {});
-    ok(await p.locator('#ct-photos-apercu img').count() === 5, n + '5 photos en aperçu');
+    for (const k of [3, 4, 5]) await remplirCase(k, chemin.join(MEDIAS, 'photo' + k % 5 + '.jpg'));
+    ok(await pleines() === 5, n + 'les 5 cases sont remplies');
     await noter();
     await p.click('#ct-suivant');
     await p.waitForTimeout(800);

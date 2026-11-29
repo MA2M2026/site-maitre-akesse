@@ -40,6 +40,7 @@
   let etape = 1;
   let ecransPrets = false;   // (les écrans du formulaire sont prêts : voir ETAPES plus bas)
   let photos = [];
+  let casesPhotos = null, caseVideo = null;   // cases photos et vidéo (js/cases-photos.js), créées plus bas
   let video = null, videoEnPreparation = null, numeroVideo = 0;
   // nouvel essai après une coupure : même identifiant (la base ne double pas l'inscription) et photos / vidéo déjà
   // envoyées vers Drive gardées (oubliées dès qu'on change les photos ou la vidéo)
@@ -208,12 +209,13 @@
     const ecran = form.querySelector('.ct-etape[data-nom="photos"]'); if (!ecran) return;
     const titre = ecran.querySelector('.ct-etape-titre h3'), lPhotos = form.querySelector('label[for="ct-photos"]'), lVideo = form.querySelector('label[for="ct-video"]');
     if (titre) titre.textContent = concours() ? T('5 photos et une vidéo de votre marche', '5 photos and a video of your walk') : T('Une photo de vous', 'A photo of you');
-    if (lPhotos) lPhotos.textContent = concours() ? T('Vos 5 photos *', 'Your 5 photos *') : T('1 photo en pied, de la tête aux pieds (jusqu’à 5) *', '1 full-length photo, head to toe (up to 5) *');
+    if (lPhotos) lPhotos.textContent = concours() ? T('Vos 5 photos *', 'Your 5 photos *') : T('Votre photo en pied, de la tête aux pieds *', 'Your full-length photo, head to toe *');
     if (lVideo) lVideo.textContent = concours() ? T('Vidéo de votre marche (3 minutes maximum) *', 'Video of your walk (3 minutes maximum) *') : T('Vidéo de votre marche (facultative, 3 minutes maximum)', 'Video of your walk (optional, 3 minutes maximum)');
     const aide = ecran.querySelector('.ct-aide');
     if (aide) aide.textContent = concours() ? T('Elles servent à évaluer votre niveau pour préparer votre concours : visage, en pied, profil, de dos, et une photo de votre choix ; la vidéo : marchez face à la caméra, en talons.', 'They help us assess your level to prepare your competition: face, full length, profile, from behind and one photo of your choice; the video: walk towards the camera, in heels.')
       : T('Une photo en pied suffit : elle aide la formatrice à voir votre silhouette et votre posture avant le premier cours.', 'One full-length photo is enough: it helps the trainer see your figure and posture before the first class.');
-    if (photos.length) rafraichirPhotos();
+    if (casesPhotos) casesPhotos.definirCases(casesDemandees());
+    if (caseVideo) caseVideo.maj();
   }
   $('ct-majorite').addEventListener('change', () => $('ct-bloc-parent').classList.toggle('u-hidden', !mineure()));
   form.querySelectorAll('input[name="decision"]').forEach((r) => r.addEventListener('change', () => $('ct-bloc-wave').classList.toggle('u-hidden', decision() !== 'maintenant')));
@@ -299,9 +301,9 @@
     }
     if (nom === 'paiement' && !decision()) return erreur(T('Choisissez : payer maintenant ou plus tard.', 'Please choose: pay now or later.'));
     if (nom === 'photos') {
-      if (nbPhotosEnPreparation) return erreur(T('Vos photos sont en cours de préparation : un instant, puis appuyez à nouveau.', 'Your photos are being prepared: wait a moment, then tap again.'), $('ct-photos'));
-      if (photos.length < photosMin()) return erreur(concours() ? T('Ajoutez vos 5 photos.', 'Please add your 5 photos.') : T('Ajoutez au moins 1 photo.', 'Please add at least 1 photo.'), $('ct-photos'));
-      if (videoRequise() && !video && !videoEnPreparation) return erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video'));
+      if (casesPhotos.enPreparation()) return erreur(T('Vos photos sont en cours de préparation : un instant, puis appuyez à nouveau.', 'Your photos are being prepared: wait a moment, then tap again.'), casesPhotos.premiereVide());
+      if (photos.length < photosMin()) return erreur(concours() ? T('Ajoutez vos 5 photos : touchez chaque case.', 'Please add your 5 photos: tap each box.') : T('Ajoutez votre photo en pied : touchez la case.', 'Please add your full-length photo: tap the box.'), casesPhotos.premiereVide());
+      if (videoRequise() && !video && !videoEnPreparation) return erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), document.querySelector('.pc-case--video .pc-case-choisir') || $('ct-video'));
     }
     return true;
   }
@@ -311,38 +313,26 @@
   });
   $('ct-retour').addEventListener('click', () => { const avant = utiles().filter((k) => k < etape).pop(); montrer(avant || 1); });
 
-  // ---------- photos (2 à 5)
-  function rafraichirPhotos() {
-    const boite = $('ct-photos-apercu');
-    boite.querySelectorAll('img').forEach((im) => URL.revokeObjectURL(im.src));
-    boite.innerHTML = '';
-    photos.forEach((f, i) => {
-      const fig = document.createElement('figure');
-      const img = document.createElement('img'); img.src = URL.createObjectURL(f); img.alt = 'Photo ' + (i + 1);
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = '✕'; b.setAttribute('aria-label', T('Retirer la photo ', 'Remove photo ') + (i + 1));
-      b.addEventListener('click', () => { photos.splice(i, 1); mediasChanges(); rafraichirPhotos(); });
-      fig.append(img, b); boite.appendChild(fig);
-    });
-    const info = $('ct-photos-info');
-    info.className = 'ct-info' + (photos.length && photos.length < photosMin() ? ' err' : '');
-    info.textContent = photos.length ? T(`${photos.length} photo${photos.length > 1 ? 's' : ''} sur ${PHOTOS_MAX}.`, `${photos.length} photo${photos.length > 1 ? 's' : ''} out of ${PHOTOS_MAX}.`) : '';
+  // ---------- photos : une case par photo demandée (29/11/2026, maquette validée par la propriétaire ; js/cases-photos.js)
+  // concours de Miss ou de beauté : 5 photos (visage, en pied, profil, de dos, au choix) ; sinon une seule, en pied
+  const EXEMPLES = '/assets/parcours/exemple-';
+  function casesDemandees() {
+    const pied = { titre: T('En pied', 'Full length'), exemple: EXEMPLES + 'pied.webp' };
+    return concours() ? [
+      { titre: T('Visage', 'Face'), exemple: EXEMPLES + 'visage.webp' }, pied,
+      { titre: T('Profil', 'Profile'), exemple: EXEMPLES + 'profil.webp' },
+      { titre: T('De dos', 'From behind'), exemple: EXEMPLES + 'dos.webp' },
+      { titre: T('Au choix', 'Your choice'), exemple: EXEMPLES + 'choix.webp' },
+    ] : [pied];
   }
-  // (12/11/2026) chaque photo est lue et allégée DÈS QU'ELLE EST CHOISIE (preparerPhotosEnvoi, js/app.js)
-  let photosEnPreparation = Promise.resolve(), nbPhotosEnPreparation = 0;
-  $('ct-photos').addEventListener('change', (e) => {
-    // (16/11/2026) les fichiers qui ne sont pas des photos sont écartés ET signalés par preparerPhotosEnvoi (js/app.js)
-    const nouvelles = Array.from(e.target.files || []);
-    e.target.value = '';
-    $('ct-photos-info').textContent = T('Préparation des photos…', 'Preparing the photos…');
-    nbPhotosEnPreparation++;
-    const travail = photosEnPreparation.then(() => preparerPhotosEnvoi(nouvelles)).then(({ pretes, illisibles, pasPhotos }) => {
-      nbPhotosEnPreparation--;
-      photos = photos.concat(pretes).slice(0, PHOTOS_MAX);
-      mediasChanges();
-      rafraichirPhotos();
-      if (illisibles.length || pasPhotos.length) { const info = $('ct-photos-info'); info.className = 'ct-info err'; info.textContent += ' ' + textePhotosIllisibles(illisibles, pasPhotos); }
-    });
-    photosEnPreparation = travail.catch(() => { nbPhotosEnPreparation = Math.max(0, nbPhotosEnPreparation - 1); });
+  casesPhotos = window.CasesPhotos.monter($('ct-photos'), {
+    cases: casesDemandees(), cacher: [$('ct-photos-apercu'), $('ct-photos-info')],
+    quandChange: (liste) => { photos = liste.slice(0, PHOTOS_MAX); mediasChanges(); },
+  });
+  caseVideo = window.CasesPhotos.monterVideo($('ct-video'), {
+    etat: $('ct-video-info'),
+    titre: () => (videoRequise() ? T('Votre vidéo de marche', 'Your walking video') : T('Votre vidéo de marche (facultative)', 'Your walking video (optional)')),
+    aide: T('Marchez face à la caméra, en talons · 3 minutes au plus', 'Walk towards the camera, in heels · 3 minutes at most'),
   });
 
   // ---------- vidéo (3 minutes au plus, allégée sur l'appareil si elle est lourde)
@@ -579,7 +569,7 @@
       afficherMsg(msg, T('Préparation de votre vidéo…', 'Preparing your video…'), 'ok');
       if (videoEnPreparation) await videoEnPreparation;
       if (!video && $('ct-video').files && $('ct-video').files.length) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Votre vidéo n’a pas pu être préparée : retirez-la ou choisissez-en une autre (3 minutes au plus).', 'Your video could not be prepared: remove it or choose another one (3 minutes at most).'), $('ct-video')); return; }
-      await photosEnPreparation;
+      await casesPhotos.attendre();
       if (videoRequise() && !video) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       const etat = { ligne: Object.assign({ id: idInscription }, ligneInscription([], null)), montant: fcfa(montant()), photos, video, d: dejaEnvoye, page: location.pathname };
       await EnvoiFiable.garder('cours-talons', etat);

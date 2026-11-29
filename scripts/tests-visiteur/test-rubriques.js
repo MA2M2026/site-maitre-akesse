@@ -39,9 +39,10 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     await p.selectOption('#ct-objectif', 'elegance'); await suiv();
     ok(await nom() === 'photos' && /(Une photo de vous|A photo of you)/.test(await p.textContent('.ct-etape[data-nom="photos"] h3')) && /(facultative|optional)/.test(await p.textContent('label[for="ct-video"]')), n + 'élégance : « Une photo de vous », vidéo facultative');
     await suiv();
-    ok(await nom() === 'photos' && /(au moins 1 photo|at least 1 photo)/.test(await p.textContent('#ct-msg')), n + 'sans photo : refusé');
-    await p.setInputFiles('#ct-photos', [chemin.join(MEDIAS, 'photo0.jpg')]);
-    await p.waitForFunction(() => document.querySelectorAll('#ct-photos-apercu img').length === 1, null, { timeout: 15000 }).catch(() => {});
+    ok(await nom() === 'photos' && /(photo en pied|full-length photo)/.test(await p.textContent('#ct-msg')), n + 'sans photo : refusé');
+    ok(await p.locator('.pc-cases .pc-case').count() === 1 && /(En pied|Full length)/.test(await p.textContent('.pc-cases .pc-case-nom')), n + 'élégance : une seule case « En pied », avec sa photo d’exemple');
+    { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-cases .pc-case-choisir')]); await fc.setFiles(chemin.join(MEDIAS, 'photo0.jpg')); }
+    await p.waitForFunction(() => document.querySelectorAll('.pc-cases .pc-case--pleine').length === 1, null, { timeout: 15000 }).catch(() => {});
     await suiv();
     ok(await nom() === 'paiement', n + 'élégance : 1 photo sans vidéo suffit');
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 1 && !errs.length, n + 'aucun débordement, aucune erreur ' + errs.join(' | '));
