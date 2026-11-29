@@ -35,7 +35,12 @@ p { font-size: 9.5pt; line-height: 1.65; }
 .couv .photo { inset: 0; }
 /* (29/11/2026, propriétaire) voile du rouge mat du site (#7C2128), jamais rose : posé en « multiplier », il fonce
    la photo vers le rouge mat au lieu de la blanchir en rose ; plein en bas, sous le titre */
-.couv::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(124,33,40,0.55) 0%, rgba(124,33,40,0) 22%, rgba(124,33,40,0) 42%, rgba(124,33,40,0.9) 62%, #7C2128 74%); }
+/* (29/11/2026, propriétaire : « le voile rose ne doit plus exister », modèle validé de la page des talons) : sur un fond
+   de photo clair, le rouge posé en haut et au milieu donnait un rose-mauve. Comme sur le site : la photo est d'abord
+   foncée au noir charbon, et le rouge mat n'arrive qu'en bas, sous le titre. */
+.couv .photo::after { content: ""; position: absolute; inset: 0; background: #2B2B2B; mix-blend-mode: multiply; opacity: 0.7; }
+.p-contact .photo::after { content: ""; position: absolute; inset: 0; background: #2B2B2B; mix-blend-mode: multiply; opacity: 0.4; }
+.couv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(43,43,43,0.5) 0%, rgba(43,43,43,0) 16%, rgba(124,33,40,0) 50%, rgba(124,33,40,0.8) 68%, #7C2128 80%); }
 .couv .bas { z-index: 3; }
 .couv .haut { position: absolute; z-index: 2; left: 16mm; right: 16mm; top: 13mm; display: flex; justify-content: space-between; align-items: flex-start; color: #fff; }
 .couv .haut span { font: 600 6.5pt 'Montserrat'; letter-spacing: 0.32em; text-transform: uppercase; text-align: right; line-height: 1.8; }
@@ -229,6 +234,7 @@ table.tarifs { width: 100%; border-collapse: collapse; margin-top: 4mm; }
 
 /* contact (rouge) */
 .p-contact .photo { inset: 0; }
+/* (le voile du contact fonce la photo vers le rouge mat, « multiplier » : il ne l'éclaircit jamais, donc jamais de rose) */
 .p-contact::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply; background: linear-gradient(180deg, rgba(124,33,40,0.85) 0%, #7C2128 55%, #7C2128 100%); }
 
 .p-contact .contenu { z-index: 2; color: #fff; }
@@ -242,3 +248,63 @@ table.tarifs { width: 100%; border-collapse: collapse; margin-top: 4mm; }
 .qrs img { width: 30mm; height: 30mm; background: #fff; padding: 1.5mm; }
 .qrs span { font: 600 7pt 'Montserrat'; letter-spacing: 0.25em; text-transform: uppercase; line-height: 1.8; }
 .bouton { display: inline-block; margin-top: 14mm; background: #fff; color: var(--rouge); border-radius: 999px; padding: 4.5mm 11mm; font: 700 9pt 'Montserrat'; letter-spacing: 0.08em; }
+
+
+/* ===== documentations des rubriques (formules, mois, questions, précisions) ===== */
+.formules { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 9mm; }
+.formule { border: 1px solid var(--filet); padding: 7mm 7mm 6mm; display: flex; flex-direction: column; }
+.formule.fort { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+.formule small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.formule.fort small { color: rgba(255,255,255,0.85); }
+.formule h3 { font: 500 24pt/1.05 'Cormorant Garamond'; margin: 2.5mm 0 1.5mm; }
+.formule .quand { font-size: 8.4pt; color: var(--gris); }
+.formule.fort .quand { color: rgba(255,255,255,0.9); }
+.formule .prix { margin-top: 6mm; padding-top: 4mm; border-top: 1px solid var(--filet); }
+.formule.fort .prix { border-color: rgba(255,255,255,0.35); }
+.formule .prix b { font: 500 30pt/1 'Cormorant Garamond'; color: var(--rouge); }
+.formule.fort .prix b { color: #fff; }
+.formule .prix b small { font: 700 9pt 'Montserrat'; letter-spacing: 0.06em; color: inherit; margin-left: 1.5mm; }
+.formule .prix b.petit { font-size: 22pt; white-space: nowrap; }
+.formule .prix span { display: block; margin-top: 1.5mm; font-size: 8pt; color: var(--doux); }
+.formule.fort .prix span { color: rgba(255,255,255,0.88); }
+.formule ul { margin-top: 5mm; }
+.formule li { list-style: none; font-size: 8.4pt; line-height: 1.5; padding: 1.2mm 0 1.2mm 4.5mm; position: relative; }
+.formule li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.formule.fort li::before { color: #fff; }
+.mois { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 7mm; margin-top: 8mm; }
+.mois > div { border-top: 2px solid var(--rouge); padding-top: 3.5mm; }
+.mois small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.mois h3 { font: 500 19pt/1.1 'Cormorant Garamond'; margin: 1.5mm 0 2.5mm; }
+.mois li { list-style: none; font-size: 8.6pt; line-height: 1.5; padding: 1mm 0 1mm 4.5mm; position: relative; color: var(--texte); }
+.mois li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.mois .img { height: 46mm; overflow: hidden; margin-bottom: 3.5mm; }
+.mois .img img { object-position: 50% 20%; }
+.faq { margin-top: 8mm; }
+.faq div { padding: 3.6mm 0; border-top: 1px solid var(--filet); }
+.faq div:last-child { border-bottom: 1px solid var(--filet); }
+.faq h3 { font: 500 14pt/1.2 'Cormorant Garamond'; color: var(--rouge); margin-bottom: 1mm; }
+.faq p { font-size: 8.6pt; color: var(--gris); line-height: 1.55; }
+.precision { margin-top: 7mm; background: #fff; border: 1px solid var(--rouge); border-left-width: 3px; padding: 5mm 7mm; }
+.precision b { font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.precision p { margin-top: 1.5mm; font: italic 400 13pt/1.4 'Cormorant Garamond'; color: var(--texte); }
+.qualites { display: flex; flex-wrap: wrap; gap: 3mm; margin-top: 7mm; }
+.qualites span { border: 1px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 2.2mm 5mm; font: 600 7.5pt 'Montserrat'; letter-spacing: 0.12em; text-transform: uppercase; }
+.gains .photo.basse { height: 56mm; }
+.p-atelier .photo { right: 0; top: 0; bottom: 0; width: 78mm; }
+.p-atelier .contenu { right: 94mm; top: 26mm; }
+
+/* ===== couverture « MA2M » des documentations (29/11/2026, propriétaire : la même que la couverture des rubriques du
+   site, css/rubriques.css) : photo pleine page, « MA2M » en Montserrat 800 derrière la tête de la mannequin détourée,
+   en bas seulement le nom de l'Académie et le titre, même police. Photo assombrie (filtre) et rouge mat en bas ; le tout
+   est aplati en une seule image par faire-pdf.js (aucune transparence dans le PDF, jamais de rose sur téléphone). */
+@font-face { font-family: 'Montserrat'; font-weight: 800; src: url('../../assets/polices/montserrat-latin-800-normal.woff2'); }
+@font-face { font-family: 'Montserrat'; font-weight: 800; src: url('../../assets/polices/montserrat-latin-ext-800-normal.woff2'); unicode-range: U+0100-024F; }
+.couv-ma2m { background: var(--rouge); color: #fff; }
+.couv-ma2m .photo { inset: 0; }
+.couv-ma2m .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--cadrage, 56% 0); filter: brightness(0.62); }
+.couv-ma2m .lettres { position: absolute; z-index: 2; left: 0; right: 0; top: var(--lettres-haut, 7%); margin: 0; text-align: center; font: 800 172pt/0.9 'Montserrat', sans-serif; letter-spacing: -0.035em; color: #fff; }
+.couv-ma2m .photo img.detoure { z-index: 3; }
+.couv-ma2m .voile { position: absolute; inset: 0; z-index: 4; background: linear-gradient(180deg, rgba(43,43,43,0) 38%, rgba(43,43,43,0.85) 56%, rgba(124,33,40,0.95) 72%, #7C2128 82%); }
+.couv-ma2m .bas { position: absolute; z-index: 5; left: 16mm; right: 16mm; bottom: 20mm; }
+.couv-ma2m h1 { margin: 0; font: 800 30pt/1.05 'Montserrat', sans-serif; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; }
+.couv-ma2m h1 small { display: block; font: 700 9pt 'Montserrat', sans-serif; letter-spacing: 0.36em; opacity: 0.88; margin-bottom: 4mm; }

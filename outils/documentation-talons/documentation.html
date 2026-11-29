@@ -6,63 +6,18 @@
      (../documents-ma2m/charte-documents.css). Images : photos des mannequins ADULTES du Book (jamais de mineures, ni KAPO Ainhoa ni AKASSOU). PDF : node ../documents-ma2m/faire-pdf.js -->
 <title>Documentation Atelier Talons et Élégance</title>
 <link rel="stylesheet" href="../documents-ma2m/charte-documents.css">
-<style>
-/* propre à cette documentation */
-.formules { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 9mm; }
-.formule { border: 1px solid var(--filet); padding: 7mm 7mm 6mm; display: flex; flex-direction: column; }
-.formule.fort { background: var(--rouge); border-color: var(--rouge); color: #fff; }
-.formule small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
-.formule.fort small { color: rgba(255,255,255,0.85); }
-.formule h3 { font: 500 24pt/1.05 'Cormorant Garamond'; margin: 2.5mm 0 1.5mm; }
-.formule .quand { font-size: 8.4pt; color: var(--gris); }
-.formule.fort .quand { color: rgba(255,255,255,0.9); }
-.formule .prix { margin-top: 6mm; padding-top: 4mm; border-top: 1px solid var(--filet); }
-.formule.fort .prix { border-color: rgba(255,255,255,0.35); }
-.formule .prix b { font: 500 30pt/1 'Cormorant Garamond'; color: var(--rouge); }
-.formule.fort .prix b { color: #fff; }
-.formule .prix b small { font: 700 9pt 'Montserrat'; letter-spacing: 0.06em; color: inherit; margin-left: 1.5mm; }
-.formule .prix b.petit { font-size: 22pt; white-space: nowrap; }
-.formule .prix span { display: block; margin-top: 1.5mm; font-size: 8pt; color: var(--doux); }
-.formule.fort .prix span { color: rgba(255,255,255,0.88); }
-.formule ul { margin-top: 5mm; }
-.formule li { list-style: none; font-size: 8.4pt; line-height: 1.5; padding: 1.2mm 0 1.2mm 4.5mm; position: relative; }
-.formule li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
-.formule.fort li::before { color: #fff; }
-.mois { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 7mm; margin-top: 8mm; }
-.mois > div { border-top: 2px solid var(--rouge); padding-top: 3.5mm; }
-.mois small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
-.mois h3 { font: 500 19pt/1.1 'Cormorant Garamond'; margin: 1.5mm 0 2.5mm; }
-.mois li { list-style: none; font-size: 8.6pt; line-height: 1.5; padding: 1mm 0 1mm 4.5mm; position: relative; color: var(--texte); }
-.mois li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
-.mois .img { height: 46mm; overflow: hidden; margin-bottom: 3.5mm; }
-.mois .img img { object-position: 50% 20%; }
-.faq { margin-top: 8mm; }
-.faq div { padding: 3.6mm 0; border-top: 1px solid var(--filet); }
-.faq div:last-child { border-bottom: 1px solid var(--filet); }
-.faq h3 { font: 500 14pt/1.2 'Cormorant Garamond'; color: var(--rouge); margin-bottom: 1mm; }
-.faq p { font-size: 8.6pt; color: var(--gris); line-height: 1.55; }
-.precision { margin-top: 7mm; background: #fff; border: 1px solid var(--rouge); border-left-width: 3px; padding: 5mm 7mm; }
-.precision b { font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
-.precision p { margin-top: 1.5mm; font: italic 400 13pt/1.4 'Cormorant Garamond'; color: var(--texte); }
-.qualites { display: flex; flex-wrap: wrap; gap: 3mm; margin-top: 7mm; }
-.qualites span { border: 1px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 2.2mm 5mm; font: 600 7.5pt 'Montserrat'; letter-spacing: 0.12em; text-transform: uppercase; }
-.gains .photo.basse { height: 56mm; }
-.p-atelier .photo { right: 0; top: 0; bottom: 0; width: 78mm; }
-.p-atelier .contenu { right: 94mm; top: 26mm; }
-</style></head>
+</head>
 <body>
 
-<!-- 1. COUVERTURE -->
-<section class="page couv rouge">
-  <div class="photo"><img src="../documents-ma2m/photos-book/ndri-pp.jpg" alt=""></div>
-  <div class="cadre"></div>
-  <div class="haut"><img class="logo" src="../../assets/logo-header.png" alt="Maître Akesse Model Management"><span>MA2M Academy<br>Documentation</span></div>
-  <div class="bas">
-    <p class="eyebrow">Abidjan · Riviera Faya</p>
-    <h1>Atelier Talons<br><em>&amp; Élégance</em></h1>
-    <p class="accroche">Posture, port de tête, équilibre, démarche fluide : apprenez à marcher en talons avec assurance, quel que soit votre niveau.</p>
-    <p class="ligne">En groupe le dimanche · En privé à votre rythme</p>
+<!-- 1. COUVERTURE : la couverture « MA2M » des rubriques, la même que sur le site (charte-documents.css, .couv-ma2m) -->
+<section class="page couv-ma2m" style="--lettres-haut: 11.5%">
+  <div class="photo">
+    <img src="../../assets/parcours/talons-photo.webp" alt="">
+    <p class="lettres" aria-hidden="true">MA2M</p>
+    <img class="detoure" src="../../assets/parcours/talons-detoure.webp" alt="">
+    <div class="voile"></div>
   </div>
+  <div class="bas"><h1><small>MA2M Academy</small>Atelier Talons<br>&amp; Élégance</h1></div>
 </section>
 
 <!-- 2. L'ATELIER -->

@@ -170,3 +170,22 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 .pc .pc-continuer, .pc-couv .pc-continuer, .pc-fiche .pc-continuer, .pc .pc-form .ct-boutons #ct-suivant:not(.u-hidden), .pc .pc-form .ct-boutons #ct-envoyer:not(.u-hidden) {
   background: var(--rouge-mat); color: #fff; border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 12px 28px -14px rgba(0,0,0,0.7); }
 .pc-form .ct-boutons { --bouton-fond: var(--rouge-mat); --bouton-texte: #FFFFFF; --bouton-survol: var(--rouge-profond); }
+
+/* (29/11/2026, propriétaire) plus aucun fond blanc : les formules de la fiche, les cases à remplir, les listes, les
+   boutons des photos et les pastilles prennent le même style « verre » que les grandes cartes, écriture blanche */
+.pc--sans-cadre .pc-fiche .pc-bloc { background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff; }
+.pc--sans-cadre .pc-fiche .pc-bloc small, .pc--sans-cadre .pc-fiche .pc-bloc h3, .pc--sans-cadre .pc-fiche .pc-bloc .pc-prix { color: #fff; }
+.pc--sans-cadre .pc-fiche .pc-bloc p, .pc--sans-cadre .pc-fiche .pc-bloc .pc-prix span { color: rgba(255,255,255,0.82); }
+.pc--sans-cadre .pc-form input[type="text"], .pc--sans-cadre .pc-form input[type="tel"], .pc--sans-cadre .pc-form input[type="date"],
+.pc--sans-cadre .pc-form input[type="email"], .pc--sans-cadre .pc-form input[type="number"], .pc--sans-cadre .pc-form input[type="file"],
+.pc--sans-cadre .pc-form select, .pc--sans-cadre .pc-form textarea {
+  /* (css/charte-ma2m.css impose à toutes les cases fond, écriture et bord en !important : on change leurs couleurs ici) */
+  --surface: rgba(255,255,255,0.1); --encre: #FFFFFF; --lignes: rgba(255,255,255,0.45); background: rgba(255,255,255,0.1); border: 1.5px solid rgba(255,255,255,0.45); color: #fff; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pc--sans-cadre .pc-form input::placeholder, .pc--sans-cadre .pc-form textarea::placeholder { color: rgba(255,255,255,0.6); }
+.pc--sans-cadre .pc-form input:focus, .pc--sans-cadre .pc-form select:focus, .pc--sans-cadre .pc-form textarea:focus { border-color: #fff; outline: 2px solid rgba(255,255,255,0.5); outline-offset: 1px; }
+/* (la liste déroulante qui s'ouvre reste lisible : fond charbon) */
+.pc--sans-cadre .pc-form option { background: #2B2B2B; color: #fff; }
+.pc--sans-cadre .pc-form input[type="file"]::file-selector-button { background: var(--rouge-mat); color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; }
+.pc--sans-cadre .pc-form .ct-pastille input:checked + span, .pc--sans-cadre .pc-form .ct-pastille:hover input:checked + span { background: var(--rouge-mat); border-color: #fff; color: #fff; }
+/* (cartes sans photo, ex. le paiement : le texte ne colle plus au bord gauche) */
+.pc-form .ct-choix:not(:has(> img)) > span { padding-left: 16px; }
