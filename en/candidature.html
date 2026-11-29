@@ -50,8 +50,8 @@
   0%, 55% { left: -60%; }
   100% { left: 130%; }
 }</style>
-<link rel="stylesheet" href="../css/pages-ecrans.css?v=99ea25cd">
-<noscript id="css-complet"><link rel="stylesheet" href="../css/polices.css?v=f8b78de5"><link rel="stylesheet" href="../css/menu.css?v=ae3392a5"><link rel="stylesheet" href="../css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="../css/style.css?v=a429d16c"><link rel="stylesheet" href="../css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="../css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="../css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="../css/jetons.css?v=a7178e63"><link rel="stylesheet" href="../css/installation.css?v=f02732d5"><link rel="stylesheet" href="../css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="../css/bouton-ma2m.css?v=c65b8b41"></noscript>
+<noscript id="css-complet"><link rel="stylesheet" href="../css/polices.css?v=f8b78de5"><link rel="stylesheet" href="../css/menu.css?v=ae3392a5"><link rel="stylesheet" href="../css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="../css/style.css?v=a429d16c"><link rel="stylesheet" href="../css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="../css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="../css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="../css/jetons.css?v=a7178e63"><link rel="stylesheet" href="../css/installation.css?v=f02732d5"><link rel="stylesheet" href="../css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="../css/bouton-ma2m.css?v=c65b8b41">
+<link rel="stylesheet" href="../css/rubriques.css"></noscript>
 <script src="../js/css-differe.js?v=d938ae04" async></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#7C2128">
@@ -68,46 +68,31 @@
 
 <div class="menu-overlay" id="menuOverlay" data-gabarit="menu"></div>
 <script src="../js/gabarit.js?v=8523b0dd"></script>
-<main data-ecrans>
-
-<section class="u-pb-1 cand-haut lx-hero lx-hero--mur">
-  <div class="container">
-    <div class="eyebrow reveal">Apply for a casting</div>
-    <h1 class="reveal reveal-delay-1">Apply for a Casting<span class="oeil">.</span></h1>
-    <p class="reveal reveal-delay-2 u-maxw-60ch-texte u-mt-1-2 lx-chapeau">Has the agency launched a specific project/casting? Fill out this form with your information, your measurements, your photos and a short introduction video. Our team reviews every application.</p>
-  </div>
-  <div class="lx-hero-cadre" aria-hidden="true"></div>
-  <p class="lx-hero-lieu" aria-hidden="true">Abidjan · Côte d’Ivoire</p>
-</section>
-
-<section class="lx-promesse">
-  <div class="container">
-    <p class="lx-surtitre reveal">How to apply</p>
-    <h2 class="lx-grand-titre reveal">Three steps, <em>simply</em>.</h2>
-    <span class="lx-ornement" aria-hidden="true"></span>
-    <ul class="lx-piliers">
-      <li class="reveal"><span class="lx-chiffre">I</span><h3>Choose the casting</h3><p>Select the project or casting launched by the agency that interests you.</p></li>
-      <li class="reveal reveal-delay-1"><span class="lx-chiffre">II</span><h3>Your photos and video</h3><p>A few photos and an introduction video of 3 minutes at most, from your phone.</p></li>
-      <li class="reveal reveal-delay-2"><span class="lx-chiffre">III</span><h3>The agency contacts you</h3><p>Our team reviews every application and replies by WhatsApp or e-mail.</p></li>
-    </ul>
+<main class="pc pc--casting pc--sans-cadre">
+<!-- (29/11/2026, maquette des cours de talons validée par la propriétaire, « applique à tout ») couverture « MA2M » :
+     photo plein écran, sans voile, la mannequin détourée devant les lettres ; puis la fiche, puis le formulaire -->
+<section class="pc-ecran pc-couv" id="couverture" aria-label="Apply for a casting">
+  <div class="pc-calque" aria-hidden="true"></div>
+  <p class="pc-lettres" aria-hidden="true">MA2M</p>
+  <div class="pc-calque pc-detoure" aria-hidden="true"></div>
+  <div class="pc-bas">
+    <h1 class="pc-rubrique"><small>Maître Akesse Model Management</small>Apply for<br>a casting</h1>
+    <a class="pc-continuer" href="#fiche" data-pc-continuer>Continue →</a>
   </div>
 </section>
 
-<section class="lx-galerie">
-  <div class="container">
-    <p class="lx-surtitre reveal">The world of the agency</p>
-    <h2 class="lx-grand-titre reveal">Shoots, runway shows, castings: every project is a stage.</h2>
-    <div class="lx-galerie-grille" tabindex="0" role="region" aria-label="Photo gallery">
-      <figure class="lx-galerie-photo reveal"><img src="../assets/cours-talons/galerie-tailleur.jpg?v=1" alt="Agency model in a black suit" width="864" height="1080" loading="lazy"></figure>
-      <figure class="lx-galerie-photo reveal reveal-delay-1"><img src="../assets/cours-talons/mannequin-podium.jpg?v=2" alt="Agency model in a golden dress, on a podium" width="1080" height="1350" loading="lazy"></figure>
-      <figure class="lx-galerie-photo reveal reveal-delay-2"><img src="../assets/cours-talons/galerie-drapeau.jpg?v=1" alt="Agency model draped in the colours of Côte d’Ivoire" width="864" height="1080" loading="lazy"></figure>
-    </div>
+<section class="pc-ecran pc-fiche" id="fiche" hidden>
+  <div class="pc-dedans">
+    <h2>Fashion shows, shoots,<br>advertising</h2>
+    <p class="pc-chapo">The agency recruits for its clients. Applying is free.</p>
+    <div class="pc-bloc"><small>How it works</small><h3>A few minutes</h3><p>Choose the casting, then send your details, your photos and a short video.</p></div><div class="pc-bloc"><small>Next</small><h3>The agency replies</h3><p>If your profile is selected, we write to you on WhatsApp or by email with the date and dress code of the casting.</p></div><div class="pc-bloc"><small>Free</small><h3>No fees</h3><p>Applying for a casting costs nothing. Submitting your profile does not guarantee selection.</p></div>
+    <a class="pc-doc" href="/assets/documents/MA2M-Casting-Documentation.pdf" target="_blank" rel="noopener" download><i aria-hidden="true">⬇</i><span>Download the brochure<small>Castings, process, tips, FAQ (PDF, in French)</small></span></a>
+    <div class="pc-pied"><a class="pc-continuer" href="#candidature" data-pc-continuer>Continue →</a></div>
   </div>
 </section>
 
-<section class="u-pt-1 cand-formulaire lx-formulaire" id="candidature">
+<section class="pc-ecran pc-form ia-formulaire lx-formulaire" id="candidature" hidden>
   <div class="container ca-1 ca-1-haut">
-    <h2 class="lx-titre-section reveal">Your application</h2>
     <div id="ca-aucun-casting" class="ca-24 u-hidden" role="status">
       No casting is open at the moment. Come back soon, or <a href="integrer-agence.html">join the agency</a> if you would like to work with us long-term.
     </div>
@@ -148,8 +133,9 @@
 <script src="../js/confort.js?v=cad83e86"></script>
 <script src="../js/menu.js?v=8382bd5a"></script>
 <script src="../js/formulaire-candidature.js?v=4a2ab58f"></script>
+<script src="../js/cases-photos.js"></script>
 <script src="../js/candidature-etapes.js?v=b5b566a3"></script>
 <script src="../js/brouillon.js?v=8c0a08ff"></script>
-<script src="../js/pages-ecrans.js?v=6414142f"></script>
+<script src="../js/rubriques.js"></script>
 </body>
 </html>

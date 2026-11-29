@@ -535,6 +535,8 @@ async function envoyerMedias(etat) {
     await EnvoiFiable.oublier('candidature');
     void EnvoiFiable.prevenir(T('Candidature envoyée ✓', 'Application sent ✓'), T('Merci ! Votre candidature est bien arrivée chez Maître Akesse Model Management.', 'Thank you! Your application has reached Maître Akesse Model Management.'), etat.page);
   }
+  // (29/11/2026) pages des rubriques : « Félicitations ! » avec des paillettes (js/candidature-etapes.js)
+  document.dispatchEvent(new CustomEvent('ma2m:candidature-envoyee', { detail: { complet, soucis: soucis.length } }));
   return complet;
 }
 
@@ -574,6 +576,7 @@ async function soumettreCandidature() {
   }
 
   await photosEnPreparation;  // (photos encore en préparation : on attend, quelques secondes)
+  if (window.CasesCandidature) await window.CasesCandidature.attendre();  // (cases photos des rubriques : js/cases-photos.js)
   const fichiersPhotos = photosSelectionnees;
   const minPhotos = photosMin();
   if (fichiersPhotos.length < minPhotos) {

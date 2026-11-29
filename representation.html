@@ -47,8 +47,8 @@
   0% { transform: scale(1.12); }
   100% { transform: scale(1); }
 }</style>
-<link rel="stylesheet" href="css/pages-ecrans.css?v=99ea25cd">
-<noscript id="css-complet"><link rel="stylesheet" href="css/polices.css?v=f8b78de5"><link rel="stylesheet" href="css/menu.css?v=ae3392a5"><link rel="stylesheet" href="css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="css/style.css?v=a429d16c"><link rel="stylesheet" href="css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="css/integrer-agence.css?v=d08dbfe9"><link rel="stylesheet" href="css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="css/jetons.css?v=a7178e63"><link rel="stylesheet" href="css/installation.css?v=f02732d5"><link rel="stylesheet" href="css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="css/bouton-ma2m.css?v=c65b8b41"></noscript>
+<noscript id="css-complet"><link rel="stylesheet" href="css/polices.css?v=f8b78de5"><link rel="stylesheet" href="css/menu.css?v=ae3392a5"><link rel="stylesheet" href="css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="css/style.css?v=a429d16c"><link rel="stylesheet" href="css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="css/integrer-agence.css?v=d08dbfe9"><link rel="stylesheet" href="css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="css/jetons.css?v=a7178e63"><link rel="stylesheet" href="css/installation.css?v=f02732d5"><link rel="stylesheet" href="css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="css/bouton-ma2m.css?v=c65b8b41">
+<link rel="stylesheet" href="css/rubriques.css"></noscript>
 <script src="js/css-differe.js?v=d938ae04" async></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#7C2128">
@@ -65,63 +65,31 @@
 
 <div class="menu-overlay" id="menuOverlay" data-gabarit="menu"></div>
 <script src="js/gabarit.js?v=8523b0dd"></script>
-<main>
-
-<section class="ia-haut lx-hero">
-  <img class="lx-hero-photo" src="assets/cours-talons/galerie-blanc.jpg?v=1" alt="" width="864" height="1080" fetchpriority="high">
-  <div class="lx-hero-voile" aria-hidden="true"></div>
-  <div class="lx-hero-cadre" aria-hidden="true"></div>
-  <p class="lx-hero-lieu" aria-hidden="true">Abidjan · Côte d’Ivoire</p>
-  <div class="container ia-haut-grille">
-    <div class="lx-hero-texte">
-      <div class="eyebrow reveal">Intégrer l'agence</div>
-      <h1 class="reveal reveal-delay-1"><span>Agence de représentation</span><span class="oeil">.</span></h1>
-      <p class="reveal reveal-delay-2 u-maxw-60ch-texte u-mt-1-2 lx-chapeau">Vous êtes déjà mannequin ? Que vous soyez mannequin de l'agence ou de l'extérieur, Maître Akesse Model Management peut gérer votre carrière. Postuler est totalement gratuit.</p>
-    </div>
+<main class="pc pc--representation pc--sans-cadre">
+<!-- (29/11/2026, maquette des cours de talons validée par la propriétaire, « applique à tout ») couverture « MA2M » :
+     photo plein écran, sans voile, la mannequin détourée devant les lettres ; puis la fiche, puis le formulaire -->
+<section class="pc-ecran pc-couv" id="couverture" aria-label="Agence de représentation">
+  <div class="pc-calque" aria-hidden="true"></div>
+  <p class="pc-lettres" aria-hidden="true">MA2M</p>
+  <div class="pc-calque pc-detoure" aria-hidden="true"></div>
+  <div class="pc-bas">
+    <h1 class="pc-rubrique"><small>Maître Akesse Model Management</small>Agence de<br>représentation</h1>
+    <a class="pc-continuer" href="#fiche" data-pc-continuer>Continuer →</a>
   </div>
 </section>
 
-<section class="ia-section" id="choix">
-  <div class="container">
-    <h2 class="lx-titre-section reveal">Que souhaitez-vous ?</h2>
-    <div class="rp-choix reveal">
-      <button type="button" class="rp-bouton lx-verre" data-choix="simple" aria-controls="simple" aria-expanded="false"><b>Simple représentation</b><span>Vous restez indépendante : l'agence vous représente, sans formation ni appartenance à l'agence.</span></button>
-      <button type="button" class="rp-bouton lx-verre" data-choix="integrer" aria-controls="integrer" aria-expanded="false"><b>Intégrer l'agence et me faire représenter</b><span>Vous devenez mannequin de l'agence, avec un vrai suivi de carrière.</span></button>
-    </div>
+<section class="pc-ecran pc-fiche" id="fiche" hidden>
+  <div class="pc-dedans">
+    <h2>Confiez-nous<br>votre carrière</h2>
+    <p class="pc-chapo">Vous êtes déjà mannequin ? L’agence peut vous représenter. Postuler est gratuit.</p>
+    <div class="pc-bloc"><small>Talent Network</small><h3>Simple représentation</h3><p>L’agence présente votre profil à ses clients dans The Book et transmet les demandes. Contrat non exclusif de 2 ans, gratuit.</p></div><div class="pc-bloc"><small>Agency Roster</small><h3>Mannequin de l’agence</h3><p>Pour devenir mannequin de l’agence, en exclusivité, l’entrée passe par MA2M Academy : 9 mois de recyclage si vous êtes déjà mannequin.</p></div><div class="pc-bloc"><small>Nos critères</small><h3>2 ans d’expérience</h3><p>Femmes 1,75 m, hommes 1,85 m minimum. Le formulaire qui suit concerne la simple représentation.</p></div>
+    <a class="pc-doc" href="/assets/documents/MA2M-Representation-Documentation.pdf" target="_blank" rel="noopener" download><i aria-hidden="true">⬇</i><span>Télécharger la documentation<small>Représentation, contrat, critères, questions fréquentes (PDF)</small></span></a>
+    <div class="pc-pied"><a class="pc-continuer" href="#candidature" data-pc-continuer>Continuer →</a></div>
   </div>
 </section>
 
-<section class="ia-section rp-volet" id="simple" hidden>
-  <div class="container">
-    <p class="ia-etiquette rp-etiquette">Talent Network</p>
-    <h2 class="lx-titre-section">Simple représentation</h2>
-    <p class="ia-intro">Vous avez au moins deux ans d'expérience. L'agence présente votre profil à ses clients dans The Book, transmet les demandes et facilite la mise en relation. Vous n'appartenez pas à l'agence : c'est un simple contrat de représentation, non exclusif, de 2 ans.</p>
-    <ol class="ia-ligne rp-ligne"><li><b>Candidature en ligne</b><span>informations, mensurations, expérience, photos récentes, liens vers votre travail</span></li><li><b>Étude du dossier</b><span>par l'agence, à distance</span></li><li><b>Contrat de représentation</b><span>signé directement sur le site</span></li><li><b>Votre application</b><span>l'agence vous envoie le lien : vous publiez vos photos, votre fiche entre dans The Book, en Main Board</span></li></ol>
-    <ul class="ia-bon rp-bon"><li>Gratuit : aucun frais, aucune formation demandée.</li><li>Vous pouvez travailler avec d'autres agences.</li><li>Être dans The Book ne garantit pas un nombre de missions.</li></ul>
-  </div>
-</section>
-
-<section class="ia-section rp-volet" id="integrer" hidden>
-  <div class="container">
-    <p class="ia-etiquette rp-etiquette">Agency Roster</p>
-    <h2 class="lx-titre-section">Intégrer l'agence et me faire représenter</h2>
-    <p class="ia-intro">Devenir mannequin de l'agence, c'est confier votre carrière à la maison, en exclusivité : présentation aux clients et aux marques, castings, missions, coaching et suivi. L'entrée à l'agence est gratuite.</p>
-    <p class="ia-gratuit lx-verre">Pour intégrer l'agence, vous passez obligatoirement par MA2M Academy, afin d'être formée aux techniques du mannequinat et aux normes de la maison : 18 mois si vous débutez, 9 mois de recyclage si vous êtes déjà mannequin (l'agence vous représente dès la signature).</p>
-    <p class="ac-boutons"><a class="btn btn--principal" href="academie.html#porte-equipe">Rejoindre l'Académie</a></p>
-  </div>
-</section>
-
-<section class="ia-section ia-section--criteres">
-  <div class="container">
-    <h2 class="lx-titre-section reveal">Nos critères</h2>
-    <div class="ia-criteres"><div class="ia-critere lx-verre reveal reveal-delay-0"><span class="ia-grand">1,75 m</span><span>minimum pour les femmes</span></div><div class="ia-critere lx-verre reveal reveal-delay-1"><span class="ia-grand">1,85 m</span><span>minimum pour les hommes</span></div><div class="ia-critere lx-verre reveal reveal-delay-2"><span class="ia-grand">14+</span><span>ans minimum</span></div><div class="ia-critere lx-verre reveal reveal-delay-2"><span class="ia-grand">14 – 17</span><span>avec l'accord d'un parent ou d'un tuteur, qui confirme par un lien personnel</span></div></div>
-    <p class="ia-note reveal">Merci de ne postuler que si vous remplissez ces critères.</p>
-  </div>
-</section>
-
-<section class="u-pt-1 ia-formulaire lx-formulaire rp-volet" id="candidature" hidden>
+<section class="pc-ecran pc-form ia-formulaire lx-formulaire" id="candidature" hidden>
   <div class="container ca-1">
-    <h2 class="lx-titre-section reveal">Votre candidature</h2>
     <form id="form-casting" data-parcours="agence">
       <div id="ca-bloc-agence-info" class="ca-2">
         <p class="ca-3">📤 Votre candidature à la <strong>représentation</strong> est gratuite : remplissez simplement le formulaire ci-dessous.</p>
@@ -155,7 +123,6 @@
 
 <footer class="site-footer" data-gabarit="pied"></footer>
 <script src="js/gabarit.js?v=8523b0dd"></script>
-
 <script src="js/vendor/supabase-js-2.110.6.js?v=82632987"></script>
 <script src="js/supabase-config.js?v=9e1844d8"></script>
 <script src="js/vendor/emailjs-browser-3.12.1.min.js?v=3d7499d7"></script>
@@ -171,9 +138,10 @@
 <script src="js/diaporama-luxe.js?v=56c3c955"></script>
 <script src="js/integrer-agence.js?v=a872f7de"></script>
 <script src="js/formulaire-candidature.js?v=4a2ab58f"></script>
+<script src="js/cases-photos.js"></script>
 <script src="js/candidature-etapes.js?v=b5b566a3"></script>
 <script src="js/brouillon.js?v=8c0a08ff"></script>
-<script src="js/representation.js?v=14a2d1ce"></script>
-<script src="js/pages-ecrans.js?v=6414142f"></script>
+<script src="js/rubriques.js"></script>
+
 </body>
 </html>

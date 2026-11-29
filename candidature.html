@@ -50,8 +50,8 @@
   0%, 55% { left: -60%; }
   100% { left: 130%; }
 }</style>
-<link rel="stylesheet" href="css/pages-ecrans.css?v=99ea25cd">
-<noscript id="css-complet"><link rel="stylesheet" href="css/polices.css?v=f8b78de5"><link rel="stylesheet" href="css/menu.css?v=ae3392a5"><link rel="stylesheet" href="css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="css/style.css?v=a429d16c"><link rel="stylesheet" href="css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="css/jetons.css?v=a7178e63"><link rel="stylesheet" href="css/installation.css?v=f02732d5"><link rel="stylesheet" href="css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="css/bouton-ma2m.css?v=c65b8b41"></noscript>
+<noscript id="css-complet"><link rel="stylesheet" href="css/polices.css?v=f8b78de5"><link rel="stylesheet" href="css/menu.css?v=ae3392a5"><link rel="stylesheet" href="css/champs-telephone.css?v=11f5f49f"><link rel="stylesheet" href="css/style.css?v=a429d16c"><link rel="stylesheet" href="css/jauges-envoi.css?v=cd50e5b8"><link rel="stylesheet" href="css/luxe.css?v=aa3ae02d"><link rel="stylesheet" href="css/candidature.css?v=95bc3c5c"><link rel="stylesheet" href="css/jetons.css?v=a7178e63"><link rel="stylesheet" href="css/installation.css?v=f02732d5"><link rel="stylesheet" href="css/charte-ma2m.css?v=f4263a67"><link rel="stylesheet" href="css/bouton-ma2m.css?v=c65b8b41">
+<link rel="stylesheet" href="css/rubriques.css"></noscript>
 <script src="js/css-differe.js?v=d938ae04" async></script>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#7C2128">
@@ -68,46 +68,31 @@
 
 <div class="menu-overlay" id="menuOverlay" data-gabarit="menu"></div>
 <script src="js/gabarit.js?v=8523b0dd"></script>
-<main data-ecrans>
-
-<section class="u-pb-1 cand-haut lx-hero lx-hero--mur">
-  <div class="container">
-    <div class="eyebrow reveal">Postuler à un casting</div>
-    <h1 class="reveal reveal-delay-1">Postuler à un casting<span class="oeil">.</span></h1>
-    <p class="reveal reveal-delay-2 u-maxw-60ch-texte u-mt-1-2 lx-chapeau">Un projet/casting précis est lancé par l'agence ? Remplissez ce formulaire avec vos informations, vos mensurations, vos photos et une courte vidéo de présentation. Notre équipe étudie chaque candidature.</p>
-  </div>
-  <div class="lx-hero-cadre" aria-hidden="true"></div>
-  <p class="lx-hero-lieu" aria-hidden="true">Abidjan · Côte d’Ivoire</p>
-</section>
-
-<section class="lx-promesse">
-  <div class="container">
-    <p class="lx-surtitre reveal">Comment postuler</p>
-    <h2 class="lx-grand-titre reveal">Trois étapes, <em>en toute simplicité</em>.</h2>
-    <span class="lx-ornement" aria-hidden="true"></span>
-    <ul class="lx-piliers">
-      <li class="reveal"><span class="lx-chiffre">I</span><h3>Choisissez le casting</h3><p>Sélectionnez le projet ou le casting lancé par l’agence qui vous intéresse.</p></li>
-      <li class="reveal reveal-delay-1"><span class="lx-chiffre">II</span><h3>Vos photos et votre vidéo</h3><p>Quelques photos et une vidéo de présentation de 3 minutes au plus, depuis votre téléphone.</p></li>
-      <li class="reveal reveal-delay-2"><span class="lx-chiffre">III</span><h3>L’agence vous recontacte</h3><p>Notre équipe étudie chaque candidature et vous répond par WhatsApp ou par e-mail.</p></li>
-    </ul>
+<main class="pc pc--casting pc--sans-cadre">
+<!-- (29/11/2026, maquette des cours de talons validée par la propriétaire, « applique à tout ») couverture « MA2M » :
+     photo plein écran, sans voile, la mannequin détourée devant les lettres ; puis la fiche, puis le formulaire -->
+<section class="pc-ecran pc-couv" id="couverture" aria-label="Postuler à un casting">
+  <div class="pc-calque" aria-hidden="true"></div>
+  <p class="pc-lettres" aria-hidden="true">MA2M</p>
+  <div class="pc-calque pc-detoure" aria-hidden="true"></div>
+  <div class="pc-bas">
+    <h1 class="pc-rubrique"><small>Maître Akesse Model Management</small>Postuler<br>à un casting</h1>
+    <a class="pc-continuer" href="#fiche" data-pc-continuer>Continuer →</a>
   </div>
 </section>
 
-<section class="lx-galerie">
-  <div class="container">
-    <p class="lx-surtitre reveal">L’univers de l’agence</p>
-    <h2 class="lx-grand-titre reveal">Shootings, défilés, castings : chaque projet est une scène.</h2>
-    <div class="lx-galerie-grille" tabindex="0" role="region" aria-label="Galerie de photos">
-      <figure class="lx-galerie-photo reveal"><img src="assets/cours-talons/galerie-tailleur.jpg?v=1" alt="Mannequin de l’agence en tailleur noir" width="864" height="1080" loading="lazy"></figure>
-      <figure class="lx-galerie-photo reveal reveal-delay-1"><img src="assets/cours-talons/mannequin-podium.jpg?v=2" alt="Mannequin de l’agence en robe dorée, sur un podium" width="1080" height="1350" loading="lazy"></figure>
-      <figure class="lx-galerie-photo reveal reveal-delay-2"><img src="assets/cours-talons/galerie-drapeau.jpg?v=1" alt="Mannequin de l’agence drapée aux couleurs de la Côte d’Ivoire" width="864" height="1080" loading="lazy"></figure>
-    </div>
+<section class="pc-ecran pc-fiche" id="fiche" hidden>
+  <div class="pc-dedans">
+    <h2>Défilés, shootings,<br>publicités</h2>
+    <p class="pc-chapo">L’agence recrute pour ses clients. Postuler est gratuit.</p>
+    <div class="pc-bloc"><small>Comment ça marche</small><h3>Quelques minutes</h3><p>Choisissez le casting, puis envoyez vos informations, vos photos et une courte vidéo.</p></div><div class="pc-bloc"><small>Ensuite</small><h3>L’agence vous répond</h3><p>Si votre profil est retenu, nous vous écrivons sur WhatsApp ou par e-mail avec la date et le dress code du casting.</p></div><div class="pc-bloc"><small>Gratuit</small><h3>Aucun frais</h3><p>Postuler à un casting ne coûte rien. Proposer votre profil ne garantit pas une sélection.</p></div>
+    <a class="pc-doc" href="/assets/documents/MA2M-Casting-Documentation.pdf" target="_blank" rel="noopener" download><i aria-hidden="true">⬇</i><span>Télécharger la documentation<small>Castings, déroulement, conseils, questions fréquentes (PDF)</small></span></a>
+    <div class="pc-pied"><a class="pc-continuer" href="#candidature" data-pc-continuer>Continuer →</a></div>
   </div>
 </section>
 
-<section class="u-pt-1 cand-formulaire lx-formulaire" id="candidature">
+<section class="pc-ecran pc-form ia-formulaire lx-formulaire" id="candidature" hidden>
   <div class="container ca-1 ca-1-haut">
-    <h2 class="lx-titre-section reveal">Votre candidature</h2>
     <div id="ca-aucun-casting" class="ca-24 u-hidden" role="status">
       Aucun casting n'est ouvert pour le moment. Revenez bientôt, ou <a href="integrer-agence.html">intégrez l'agence</a> si vous souhaitez nous rejoindre durablement.
     </div>
@@ -148,8 +133,9 @@
 <script src="js/confort.js?v=cad83e86"></script>
 <script src="js/menu.js?v=8382bd5a"></script>
 <script src="js/formulaire-candidature.js?v=4a2ab58f"></script>
+<script src="js/cases-photos.js"></script>
 <script src="js/candidature-etapes.js?v=b5b566a3"></script>
 <script src="js/brouillon.js?v=8c0a08ff"></script>
-<script src="js/pages-ecrans.js?v=6414142f"></script>
+<script src="js/rubriques.js"></script>
 </body>
 </html>

@@ -38,7 +38,9 @@
   function allerAuFormulaire() {
     const cible = document.getElementById('form-casting');
     if (!cible) return;
-    // page « en écrans » (js/pages-ecrans.js) : on va à l'écran du formulaire ; sinon, on fait défiler
+    // page des rubriques (js/rubriques.js) ou page « en écrans » (js/pages-ecrans.js) : on va à l'écran du formulaire ;
+    // sinon, on fait défiler
+    if (window.Rubriques && cible.closest('.pc-ecran')) { window.Rubriques.montrerId(cible.closest('.pc-ecran').id); return; }
     if (window.PagesEcrans && window.PagesEcrans.montrer(cible)) return;
     if (typeof cible.scrollIntoView === 'function') cible.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
