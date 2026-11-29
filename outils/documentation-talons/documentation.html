@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8">
+<!-- Documentation « Atelier Talons & Élégance » (29/11/2026, demande de la propriétaire) : TOUTES les informations de la
+     rubrique Cours de talons, sorties du parcours du site (programme, formules et prix, déroulé, questions fréquentes).
+     Téléchargée depuis la fiche de la rubrique (bouton « Télécharger la documentation »). A4, 7 pages, charte commune
+     (../documents-ma2m/charte-documents.css). Images : photos des mannequins ADULTES du Book (jamais de mineures, ni KAPO Ainhoa ni AKASSOU). PDF : node ../documents-ma2m/faire-pdf.js -->
+<title>Documentation Atelier Talons et Élégance</title>
+<link rel="stylesheet" href="../documents-ma2m/charte-documents.css">
+<style>
+/* propre à cette documentation */
+.formules { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 9mm; }
+.formule { border: 1px solid var(--filet); padding: 7mm 7mm 6mm; display: flex; flex-direction: column; }
+.formule.fort { background: var(--rouge); border-color: var(--rouge); color: #fff; }
+.formule small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.formule.fort small { color: rgba(255,255,255,0.85); }
+.formule h3 { font: 500 24pt/1.05 'Cormorant Garamond'; margin: 2.5mm 0 1.5mm; }
+.formule .quand { font-size: 8.4pt; color: var(--gris); }
+.formule.fort .quand { color: rgba(255,255,255,0.9); }
+.formule .prix { margin-top: 6mm; padding-top: 4mm; border-top: 1px solid var(--filet); }
+.formule.fort .prix { border-color: rgba(255,255,255,0.35); }
+.formule .prix b { font: 500 30pt/1 'Cormorant Garamond'; color: var(--rouge); }
+.formule.fort .prix b { color: #fff; }
+.formule .prix b small { font: 700 9pt 'Montserrat'; letter-spacing: 0.06em; color: inherit; margin-left: 1.5mm; }
+.formule .prix b.petit { font-size: 22pt; white-space: nowrap; }
+.formule .prix span { display: block; margin-top: 1.5mm; font-size: 8pt; color: var(--doux); }
+.formule.fort .prix span { color: rgba(255,255,255,0.88); }
+.formule ul { margin-top: 5mm; }
+.formule li { list-style: none; font-size: 8.4pt; line-height: 1.5; padding: 1.2mm 0 1.2mm 4.5mm; position: relative; }
+.formule li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.formule.fort li::before { color: #fff; }
+.mois { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm 7mm; margin-top: 8mm; }
+.mois > div { border-top: 2px solid var(--rouge); padding-top: 3.5mm; }
+.mois small { font: 600 6.6pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.mois h3 { font: 500 19pt/1.1 'Cormorant Garamond'; margin: 1.5mm 0 2.5mm; }
+.mois li { list-style: none; font-size: 8.6pt; line-height: 1.5; padding: 1mm 0 1mm 4.5mm; position: relative; color: var(--texte); }
+.mois li::before { content: "–"; position: absolute; left: 0; color: var(--rouge); }
+.mois .img { height: 46mm; overflow: hidden; margin-bottom: 3.5mm; }
+.mois .img img { object-position: 50% 20%; }
+.faq { margin-top: 8mm; }
+.faq div { padding: 3.6mm 0; border-top: 1px solid var(--filet); }
+.faq div:last-child { border-bottom: 1px solid var(--filet); }
+.faq h3 { font: 500 14pt/1.2 'Cormorant Garamond'; color: var(--rouge); margin-bottom: 1mm; }
+.faq p { font-size: 8.6pt; color: var(--gris); line-height: 1.55; }
+.precision { margin-top: 7mm; background: #fff; border: 1px solid var(--rouge); border-left-width: 3px; padding: 5mm 7mm; }
+.precision b { font: 600 7pt 'Montserrat'; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rouge); }
+.precision p { margin-top: 1.5mm; font: italic 400 13pt/1.4 'Cormorant Garamond'; color: var(--texte); }
+.qualites { display: flex; flex-wrap: wrap; gap: 3mm; margin-top: 7mm; }
+.qualites span { border: 1px solid rgba(255,255,255,0.6); border-radius: 999px; padding: 2.2mm 5mm; font: 600 7.5pt 'Montserrat'; letter-spacing: 0.12em; text-transform: uppercase; }
+.gains .photo.basse { height: 56mm; }
+.p-atelier .photo { right: 0; top: 0; bottom: 0; width: 78mm; }
+.p-atelier .contenu { right: 94mm; top: 26mm; }
+</style></head>
+<body>
+
+<!-- 1. COUVERTURE -->
+<section class="page couv rouge">
+  <div class="photo"><img src="../documents-ma2m/photos-book/ndri-pp.jpg" alt=""></div>
+  <div class="cadre"></div>
+  <div class="haut"><img class="logo" src="../../assets/logo-header.png" alt="Maître Akesse Model Management"><span>MA2M Academy<br>Documentation</span></div>
+  <div class="bas">
+    <p class="eyebrow">Abidjan · Riviera Faya</p>
+    <h1>Atelier Talons<br><em>&amp; Élégance</em></h1>
+    <p class="accroche">Posture, port de tête, équilibre, démarche fluide : apprenez à marcher en talons avec assurance, quel que soit votre niveau.</p>
+    <p class="ligne">En groupe le dimanche · En privé à votre rythme</p>
+  </div>
+</section>
+
+<!-- 2. L'ATELIER -->
+<section class="page p-atelier">
+  <div class="photo"><img src="../documents-ma2m/photos-book/alicia-pp.jpg" alt=""></div>
+  <div class="contenu">
+    <p class="eyebrow">L’Atelier</p>
+    <h2>Une élégance <em>qui se travaille,</em> en confiance.</h2>
+    <p class="chapo">Vous préparez un concours de Miss ou de beauté, vous voulez gagner en élégance et en prestance, ou simplement apprendre enfin à marcher en talons avec assurance ? Nous vous apprenons tout, quel que soit votre niveau.</p>
+    <div class="raisons">
+      <div><b>I</b><div><h3>En petit groupe ou en privé</h3><p>Chaque dimanche en petit groupe, ou en cours privé au jour qui vous convient.</p></div></div>
+      <div><b>II</b><div><h3>À votre rythme</h3><p>Débutante ou déjà à l’aise : le travail s’adapte à votre niveau, grâce à la vidéo de votre marche.</p></div></div>
+      <div><b>III</b><div><h3>Dans notre salle ou chez vous</h3><p>À la Riviera Faya, ou chez vous et au lieu de votre choix pour les cours privés.</p></div></div>
+    </div>
+    <div class="precision">
+      <b>Ouvert à toutes</b>
+      <p>L’Atelier est fait pour apprendre à marcher en talons. Ce n’est ni un casting, ni une inscription comme mannequin de l’agence.</p>
+    </div>
+  </div>
+  <div class="pied"><span>Atelier Talons &amp; Élégance</span><span>2</span></div>
+</section>
+
+<!-- 3. LES FORMULES ET LES PRIX -->
+<section class="page">
+  <div class="contenu">
+    <p class="eyebrow">Deux formules</p>
+    <h2>Choisissez <em>votre façon</em> d’apprendre.</h2>
+    <div class="formules">
+      <div class="formule fort">
+        <small>Formule n° 1</small>
+        <h3>En groupe</h3>
+        <p class="quand">Chaque dimanche, de 15 h à 18 h, dans notre salle à la Riviera Faya, en petit groupe.</p>
+        <div class="prix"><b>30 000<small>FCFA</small></b><span>le mois : 4 dimanches et un thème</span></div>
+        <ul><li>De 1 à 12 mois, au choix.</li><li>Payés en une fois, ou mois par mois.</li><li>Un défilé à la fin de chaque mois.</li></ul>
+      </div>
+      <div class="formule">
+        <small>Formule n° 2</small>
+        <h3>En privé</h3>
+        <p class="quand">Séance de 2 heures, au jour et à l’heure qui vous conviennent.</p>
+        <div class="prix"><b>25 000<small>FCFA</small></b><span>la séance, dans notre salle à la Riviera Faya</span></div>
+        <div class="prix"><b class="petit">30 000 – 35 000<small>FCFA</small></b><span>la séance, chez vous ou au lieu de votre choix (selon le lieu)</span></div>
+        <ul><li>Autant de séances que vous le souhaitez.</li><li>Vous choisissez vos jours et vos heures à l’inscription.</li></ul>
+      </div>
+    </div>
+    <p class="soustitre">Le paiement</p>
+    <p style="margin-top:2mm">Par Wave, tout de suite à la fin de l’inscription en ligne, ou plus tard : l’agence vous recontacte sur WhatsApp. Un reçu vous est remis pour chaque paiement.</p>
+  </div>
+  <div class="gains"><div class="photo basse"><img style="object-position:50% 12%" src="../documents-ma2m/photos-book/rosemonde-pp.jpg" alt=""></div></div>
+  <div class="pied"><span>Formules et prix</span><span>3</span></div>
+</section>
+
+<!-- 4. PROGRAMME, MOIS 1 À 3 -->
+<section class="page">
+  <div class="contenu">
+    <p class="eyebrow">Le cours en groupe</p>
+    <h2>Le programme, <em>mois après mois.</em></h2>
+    <p class="chapo">Chaque mois, 4 dimanches et un thème. Vous progressez de mois en mois, sans jamais refaire le même : un mois pour découvrir, six mois pour tout maîtriser.</p>
+    <div class="mois">
+      <div><div class="img"><img src="../documents-ma2m/photos-book/sensuella-cv.jpg" alt=""></div><small>Mois 1</small><h3>Les bases</h3><ul><li>Posture et équilibre</li><li>Démarche et port de tête</li><li>Fluidité et tours</li><li>Premier défilé</li></ul></div>
+      <div><div class="img"><img src="../documents-ma2m/photos-book/mina-pp.jpg" alt=""></div><small>Mois 2</small><h3>L’assurance</h3><ul><li>Talons plus hauts</li><li>Marche lente et marche rapide</li><li>L’équilibre en mouvement</li><li>Défilé du mois</li></ul></div>
+      <div><div class="img"><img src="../documents-ma2m/photos-book/alicia-cv.jpg" alt=""></div><small>Mois 3</small><h3>La prestance</h3><ul><li>Regard et expression</li><li>Gestuelle des mains</li><li>Poses et arrêts</li><li>Défilé du mois</li></ul></div>
+      <div><div class="img"><img src="../documents-ma2m/photos-book/bolli-pp.jpg" alt=""></div><small>Mois 4</small><h3>Le podium</h3><ul><li>Marcher en rythme sur la musique</li><li>Demi-tours et tours complets</li><li>Défiler à plusieurs</li><li>Défilé du mois</li></ul></div>
+    </div>
+  </div>
+  <div class="pied"><span>Le programme</span><span>4</span></div>
+</section>
+
+<!-- 5. PROGRAMME, MOIS 5 À 7+ -->
+<section class="page">
+  <div class="contenu">
+    <p class="eyebrow">Le cours en groupe · suite</p>
+    <h2>Jusqu’au <em>podium.</em></h2>
+    <div class="mois">
+      <div><div class="img"><img src="../documents-ma2m/photos-book/sensuella-pp.jpg" alt=""></div><small>Mois 5</small><h3>Les tenues</h3><ul><li>Robe longue et traîne</li><li>Tailleur et tenue courte</li><li>Les accessoires : sac, veste, chapeau</li><li>Défilé du mois</li></ul></div>
+      <div><div class="img"><img src="../documents-ma2m/photos-book/tossou-cv.jpg" alt=""></div><small>Mois 6</small><h3>Miss et concours</h3><ul><li>Le passage devant le jury</li><li>Tenue de soirée et écharpe</li><li>Les poses de concours</li><li>Concours blanc</li></ul></div>
+    </div>
+    <div class="precision" style="margin-top:7mm">
+      <b>À partir du mois 7 · Perfectionnement</b>
+      <p>Des séances adaptées à votre niveau et à votre objectif. Le dernier dimanche de chaque mois reste un défilé.</p>
+    </div>
+    <div class="precision">
+      <b>Votre programme personnel</b>
+      <p>Il vous est envoyé sur WhatsApp dès votre inscription validée : vos dates, le lieu, et un bouton pour tout ajouter à votre calendrier.</p>
+    </div>
+  </div>
+  <div class="gains"><div class="photo basse" style="height:42mm"><img src="../documents-ma2m/photos-book/rosemonde-cv.jpg" alt=""></div></div>
+  <div class="pied"><span>Le programme</span><span>5</span></div>
+</section>
+
+<!-- 6. S'INSCRIRE + QUESTIONS FRÉQUENTES -->
+<section class="page">
+  <div class="contenu">
+    <p class="eyebrow">S’inscrire</p>
+    <h2>Simple, <em>en quelques minutes.</em></h2>
+    <div class="etapes">
+      <div><b>1</b><h3>Votre formule</h3><p>Sur le site, choisissez le groupe ou le privé, et vos jours.</p></div>
+      <div><b>2</b><h3>Votre marche</h3><p>Quelques photos et une courte vidéo de votre marche.</p></div>
+      <div><b>3</b><h3>Le paiement</h3><p>Par Wave, tout de suite ou plus tard.</p></div>
+      <div><b>4</b><h3>Votre programme</h3><p>Reçu sur WhatsApp, avec vos dates et le lieu.</p></div>
+    </div>
+    <p class="soustitre" style="margin-top:12mm">Questions fréquentes</p>
+    <div class="faq">
+      <div><h3>Faut-il déjà savoir marcher en talons ?</h3><p>Non. Les cours sont ouverts à toutes, des débutantes aux plus à l’aise : votre vidéo nous aide à adapter le travail à votre niveau.</p></div>
+      <div><h3>À partir de quel âge ?</h3><p>Il n’y a pas d’âge minimum strict. Pour une mineure, nous demandons le nom et le téléphone d’un parent ou d’un tuteur.</p></div>
+      <div><h3>Où ont lieu les cours ?</h3><p>Dans notre salle à la Riviera Faya (Abidjan). Les cours privés peuvent aussi avoir lieu chez vous ou à l’endroit de votre choix.</p></div>
+      <div><h3>Comment payer ?</h3><p>Par Wave, tout de suite à la fin de l’inscription ou plus tard : l’agence vous recontacte sur WhatsApp.</p></div>
+      <div><h3>Ces cours permettent-ils de devenir mannequin de l’agence ?</h3><p>Non. Pour devenir mannequin, il faut passer par MA2M Academy ou l’Agence de représentation, depuis la rubrique « Intégrer l’agence » du site.</p></div>
+    </div>
+  </div>
+  <div class="pied"><span>S’inscrire</span><span>6</span></div>
+</section>
+
+<!-- 7. CONTACT -->
+<section class="page p-contact rouge">
+  <div class="photo"><img src="../documents-ma2m/photos-book/roxaneo-pp.jpg" alt=""></div>
+  <div class="contenu">
+    <p class="eyebrow">Contact</p>
+    <h2>Chaque pas<br><em>est une signature.</em></h2>
+    <div class="qualites"><span>Posture</span><span>Port de tête</span><span>Équilibre</span><span>Démarche fluide</span><span>Confiance en soi</span></div>
+    <div class="coordonnees">
+      <div><b>Téléphone</b><span>+225 27 22 23 11 76</span></div>
+      <div><b>WhatsApp</b><span>+225 05 45 65 66 87</span></div>
+      <div><b>E-mail</b><span>infos.ma2m@gmail.com</span></div>
+      <div><b>Site</b><span>maitreakessemodelmanagement.com</span></div>
+    </div>
+    <div class="qrs">
+      <div><img src="qr-inscription.png" alt=""><span>S’inscrire<br>en ligne</span></div>
+      <div><img src="qr-whatsapp.png" alt=""><span>Écrire sur<br>WhatsApp</span></div>
+    </div>
+  </div>
+  <div class="pied"><span>Abidjan · Côte d’Ivoire</span><span>7</span></div>
+</section>
+</body></html>
