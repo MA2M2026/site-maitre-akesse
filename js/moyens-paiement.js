@@ -51,8 +51,11 @@
   const LOGOS = { wave: 'wave', orange_money: 'orange-money', mtn_money: 'mtn-momo', moov_money: 'moov-money', carte: 'visa' };
   const BANQUE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>';
-  const pastille = (code) => (LOGOS[code] ? '<i class="pp-logo" aria-hidden="true"><img src="/assets/paiement/' + LOGOS[code] + '.png" alt="" width="30" height="30" decoding="async"></i>'
-    : '<i aria-hidden="true">' + (code === 'virement' ? BANQUE : (ABR[code] || '•')) + '</i>');
+  function pastille(code) {
+    if (LOGOS[code]) return '<i class="pp-logo" aria-hidden="true"><img src="/assets/paiement/' + LOGOS[code] + '.png" alt="" width="30" height="30" decoding="async"></i>';
+    const dessin = code === 'virement' ? BANQUE : (ABR[code] || '•');
+    return '<i aria-hidden="true">' + dessin + '</i>';
+  }
   const tuile = (code, libelle, choisi, attrs, bientot) => '<button type="button" data-bouton-libre class="pp-moyen' + (choisi ? ' choisi' : '') + (bientot ? ' bientot' : '') + '" ' + attrs +
     ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '>' + pastille(code) + esc(libelle) + '</button>';
   // (30/11/2026, propriétaire : « juste les logos ») écrans de paiement des mannequins et des élèves : le logo seul, en grand,
@@ -60,12 +63,15 @@
   // moyen pas encore allumé : logo estompé + « Bientôt ». Les formulaires de l'agence (tuiles) gardent logo + nom.
   // (moyen pas encore allumé : un simple affichage, pas un bouton — la règle commune des boutons désactivés,
   // css/bouton-ma2m.css, estompait aussi le mot « Bientôt », vu sur le site en ligne le 30/11/2026)
-  const tuileLogo = (code, libelle, choisi, attrs, bientot) => (bientot ? '<div role="img"' : '<button type="button" data-bouton-libre') +
-    ' class="pp-moyen pp-moyen-logo' + (choisi ? ' choisi' : '') + (bientot ? ' bientot' : '') + '" ' + attrs +
-    ' aria-label="' + esc(libelle + (bientot ? T(' (bientôt)', ' (soon)') : '')) + '" title="' + esc(libelle) + '"' +
-    (bientot ? '' : ' aria-pressed="' + !!choisi + '"') + '>' + pastille(code) +
-    (LOGOS[code] ? '' : '<span class="pp-legende">' + esc(code === 'virement' ? T('Virement', 'Transfer') : libelle) + '</span>') +
-    (bientot ? '<span class="pp-bientot">' + T('Bientôt', 'Soon') + '</span></div>' : '</button>');
+  function tuileLogo(code, libelle, choisi, attrs, bientot) {
+    const classes = 'pp-moyen pp-moyen-logo' + (choisi ? ' choisi' : '') + (bientot ? ' bientot' : '');
+    const nomLu = libelle + (bientot ? T(' (bientôt)', ' (soon)') : '');
+    let legende = '';
+    if (!LOGOS[code]) legende = '<span class="pp-legende">' + esc(code === 'virement' ? T('Virement', 'Transfer') : libelle) + '</span>';
+    const contenu = pastille(code) + legende;
+    if (bientot) return '<div role="img" class="' + classes + '" ' + attrs + ' aria-label="' + esc(nomLu) + '" title="' + esc(libelle) + '">' + contenu + '<span class="pp-bientot">' + T('Bientôt', 'Soon') + '</span></div>';
+    return '<button type="button" data-bouton-libre class="' + classes + '" ' + attrs + ' aria-label="' + esc(nomLu) + '" title="' + esc(libelle) + '" aria-pressed="' + !!choisi + '">' + contenu + '</button>';
+  }
 
   // « Mes paiements » : les moyens allumés en tuiles, puis les autres « bientôt » (estompés) ; cle : le paiement concerné
   // (Wave n'est jamais annoncé « bientôt » : s'il est éteint, c'est un choix de l'agence)
