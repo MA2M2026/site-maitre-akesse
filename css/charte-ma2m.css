@@ -25,12 +25,23 @@
   --or: var(--rouge-ma2m);
   --glow-bordeaux: var(--bouton-ombre);
 }
+/* (30/11/2026, propriétaire : « garde la même taille de police qu'avant ») Montserrat est bien plus large que l'ancienne
+   police des titres : « Montserrat Titre » est la même police, réduite (size-adjust), pour que chaque titre garde la place
+   qu'il avait avant (mesuré page par page). Les rubriques (css/rubriques.css) gardent 'Montserrat' telle quelle. */
+@font-face { font-family: 'Montserrat Titre'; font-style: normal; font-display: swap; font-weight: 700; size-adjust: 75%;
+  src: url('../assets/polices/montserrat-latin-ext-700-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Montserrat Titre'; font-style: normal; font-display: swap; font-weight: 700; size-adjust: 75%;
+  src: url('../assets/polices/montserrat-latin-700-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Montserrat Titre'; font-style: normal; font-display: swap; font-weight: 800; size-adjust: 75%;
+  src: url('../assets/polices/montserrat-latin-ext-800-normal.woff2') format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Montserrat Titre'; font-style: normal; font-display: swap; font-weight: 800; size-adjust: 75%;
+  src: url('../assets/polices/montserrat-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 :root {
   --texte: var(--police);
   /* (30/11/2026, nouveau design de tout le site, plus bas) les titres dans la police des couvertures, et les photos de fond */
-  --display: 'Montserrat', system-ui, sans-serif;
-  --mag-titre: 'Montserrat', system-ui, sans-serif;
-  --police-titre: 'Montserrat', system-ui, sans-serif;
+  --display: 'Montserrat Titre', 'Montserrat', system-ui, sans-serif;
+  --mag-titre: 'Montserrat Titre', 'Montserrat', system-ui, sans-serif;
+  --police-titre: 'Montserrat Titre', 'Montserrat', system-ui, sans-serif;
   --site-fond: url("../assets/fonds/fond-talons.webp");
   --site-entete: url("../assets/fonds/entete-talons.webp");
 }
@@ -330,8 +341,8 @@ body:has(.site-header-v2):not(:has(main.pc))::before {
 
 
 /* accueil : « MA2M » comme sur les couvertures des rubriques (blanc, Montserrat 800) */
-.p-couv .mag-logo { color: #fff !important; font-family: 'Montserrat', sans-serif !important; letter-spacing: -0.035em; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.35); }
-.p-couv .lignes .une, .p-couv .lignes .ligne, .p-couv .modele strong { font-family: 'Montserrat', sans-serif; }
+.p-couv .mag-logo { color: #fff !important; font-family: var(--mag-titre) !important; letter-spacing: -0.035em; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.35); }
+.p-couv .lignes .une, .p-couv .modele strong { font-family: var(--mag-titre); }
 .p-couv .lignes .une { font-weight: 800; letter-spacing: 0.02em; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75), 0 1px 3px rgba(0, 0, 0, 0.6); }
 /* (l'ouverture de « Qui sommes-nous » se fond dans la photo du fond au lieu de finir en rouge plein) */
 .qsn-ouverture { background: transparent !important; }

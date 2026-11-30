@@ -309,7 +309,7 @@ Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence
 Tout est dans la fin de `css/charte-ma2m.css`. Cette feuille est aussi chargée par l'application des mannequins, le
 reçu, etc. : les règles du nouveau design visent donc seulement les pages qui ont l'en-tête du site
 (`body:has(.site-header-v2)`) ; essai : test-ecran-entree.js (fond photo sur Services, pas dans /app/).
-- **Titres** : `h1` et `h2` en Montserrat 800, en capitales (la police des couvertures) ; les variables
+- **Titres** : `h1` et `h2` en Montserrat 800, en capitales (la police des couvertures), à la MÊME TAILLE qu'avant (« Montserrat Titre » : la même police réduite à 75 % par `size-adjust`, car elle est bien plus large ; mesuré page par page, 30/11/2026) ; les variables
   `--display`, `--mag-titre`, `--police-titre` pointent sur Montserrat. Les textes restent en Work Sans.
 - **Fond photo** : `body::before` est un calque fixe avec une photo de mannequin déjà floutée et teintée de rouge mat
   (`assets/fonds/fond-*.webp`, ~5 Ko, faites depuis `assets/parcours/*-photo.webp` : Pillow, flou 7, voile rouge
