@@ -362,27 +362,13 @@ document.getElementById('ca-majorite').addEventListener('change', () => {
 // tuteur n'a pas été renseigné, et on reformule le texte comme une véritable
 // attestation nominative ("je soussigné(e) [nom du parent]...").
 function majConsentement() {
-  const label = document.getElementById('ca-consentement-label');
-  const checkbox = document.getElementById('ca-consentement');
-  const lienPolitique = '<a href="politique-confidentialite.html" target="_blank" class="ca-19">' + T('politique de confidentialité', 'privacy policy') + '</a>';
-  const mineur = estMineur();
-  if (!mineur) {
-    label.innerHTML = T(`J'ai pris connaissance de la ${lienPolitique}. *`, `I have read the ${lienPolitique}. *`);
-    checkbox.disabled = false;
-    return;
-  }
-  const parentNom = document.getElementById('ca-parent-nom').value.trim();
-  const nomCandidat = document.getElementById('ca-nom').value.trim();
-  if (!parentNom) {
-    label.innerHTML = T('Merci de renseigner ci-dessus le nom du parent ou tuteur légal pour activer ce consentement. *', 'Please enter the name of the parent or legal guardian above to enable this consent. *');
-    checkbox.checked = false;
-    checkbox.disabled = true;
-    return;
-  }
-  checkbox.disabled = false;
-  label.innerHTML = T(
-    `Je soussigné(e) <strong>${echapperHtml(parentNom)}</strong>, parent ou tuteur légal${nomCandidat ? ` de <strong>${echapperHtml(nomCandidat)}</strong>` : ''}, certifie autoriser cette candidature et avoir pris connaissance de la ${lienPolitique}. *`,
-    `I, the undersigned <strong>${echapperHtml(parentNom)}</strong>, parent or legal guardian${nomCandidat ? ` of <strong>${echapperHtml(nomCandidat)}</strong>` : ''}, certify that I authorise this application and have read the ${lienPolitique}. *`);
+  // (la case nominative du parent : fonction partagée avec les cours de talons, majAccordParent dans js/app.js)
+  majAccordParent({
+    label: document.getElementById('ca-consentement-label'), caseACocher: document.getElementById('ca-consentement'),
+    mineur: estMineur(), parentNom: document.getElementById('ca-parent-nom').value, nomEnfant: document.getElementById('ca-nom').value,
+    texteMajeur: T("J'ai pris connaissance de la {lien}. *", 'I have read the {lien}. *'),
+    objet: ['cette candidature', 'this application'], lienClasse: 'ca-19'
+  });
 }
 document.getElementById('ca-parent-nom').addEventListener('input', majConsentement);
 document.getElementById('ca-nom').addEventListener('input', majConsentement);

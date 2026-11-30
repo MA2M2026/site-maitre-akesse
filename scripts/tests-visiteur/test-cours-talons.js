@@ -281,10 +281,30 @@ async function navigateur() {
     const parOrange = page.startsWith('en/');
     if (parOrange) { await p.click('#ct-moyens [data-moyen="orange_money"]'); await p.waitForTimeout(200); ok(/Copy/.test(await p.textContent('#ct-consigne')), n + 'page anglaise : consigne en anglais (« Copy »)'); }
     await p.fill('#ct-ref-wave', 'T_ESSAI1');
+    // (30/11/2026, propriétaire) le récapitulatif avant « Envoyer » : tout ce qui a été choisi, les photos en grand,
+    // la vidéo qui se lit, « Modifier » ramène à la bonne étape puis on revient au récapitulatif
+    { const r = await p.evaluate(() => { const b = document.getElementById('ct-recap'); const v = b && b.querySelector('video.pc-recap-video');
+        return { vu: !!b && b.offsetParent !== null, texte: b ? b.innerText : '', vignettes: b ? b.querySelectorAll('.lx-vignettes i').length : 0, video: !!v && !!v.src && v.controls, parties: b ? b.querySelectorAll('.pc-recap-partie').length : 0 }; });
+      ok(r.vu && /Kouassi Marie/.test(r.texte) && /Mme Kouassi|Kouassi/.test(r.texte) && /FCFA/.test(r.texte) && r.vignettes === 5 && r.video && r.parties === 6 && /Je paie maintenant|I.ll pay now|pay now/i.test(r.texte),
+        n + 'récapitulatif avant « Envoyer » : formule, montant, moi, parent, objectif, paiement, les 5 photos en grand, vidéo lisible ' + JSON.stringify({ ...r, texte: r.texte.slice(0, 80) }));
+      if (process.env.CAPTURES_RECAP) for (const [k, sel] of [[1, '.ct-recap-titre'], [2, '#ct-recap .pc-recap-partie:nth-child(4)'], [3, '#ct-recap .pc-recap-video']]) { await p.$eval(sel, (e) => e.scrollIntoView({ block: 'start' })); await p.waitForTimeout(300); await p.screenshot({ path: process.env.CAPTURES_RECAP + '/recap-' + page.replace('/', '-') + '-' + ecran.width + '-' + k + '.png' }); }
+      await p.click('#ct-recap .pc-recap-partie:nth-child(2) .lx-changer'); await p.waitForTimeout(250);
+      ok(await nomCourant() === 'vous', n + 'récapitulatif : « Modifier » sur « Moi » ramène à l’étape « vous »');
+      await avancerA('envoi');
+      ok(await p.locator('#ct-recap .pc-recap-partie').count() === 6 && (await p.inputValue('#ct-ref-wave')) === 'T_ESSAI1', n + 'retour au récapitulatif, rien n’est perdu'); }
     await noter();
     if (ecran.width < 700) ok(!tropHauts.length, n + 'chaque écran du formulaire tient sur le téléphone ' + tropHauts.join(', '));
     await p.click('#ct-envoyer');
     ok(/case|tick/i.test(await p.textContent('#ct-msg')), n + 'sans la case de confidentialité : envoi refusé avec un message');
+    // (30/11/2026, décision de la propriétaire) élève mineure : la case est l'accord du parent, à son nom
+    { const lab = await p.textContent('label[for="ct-consentement"]');
+      ok(/(Je soussigné\(e\)|I, the undersigned) Mme Kouassi/.test(lab) && /Kouassi Marie/.test(lab), n + 'mineure : la case est l’accord nominatif du parent (« Je soussigné(e) Mme Kouassi… de Kouassi Marie »)'); }
+    // (relecture du 30/11/2026) l'accord du parent couvre aussi photos et vidéo ; le nom du parent change : la case se décoche
+    ok(/photos/.test(await p.textContent('label[for="ct-consentement"]')), n + 'mineure : l’accord du parent couvre aussi les photos et la vidéo');
+    await p.check('#ct-consentement');
+    await p.evaluate(() => { const c = document.getElementById('ct-parent-nom'); c.value = 'M. Yao'; c.dispatchEvent(new Event('input')); });
+    ok(!(await p.isChecked('#ct-consentement')) && /M\. Yao/.test(await p.textContent('label[for="ct-consentement"]')), n + 'nom du parent changé après la case cochée : la case se décoche');
+    await p.evaluate(() => { const c = document.getElementById('ct-parent-nom'); c.value = 'Mme Kouassi'; c.dispatchEvent(new Event('input')); });
     await p.check('#ct-consentement');
     await p.click('#ct-envoyer');
     if (ecran.width === 820 && !pasPret) {
@@ -306,12 +326,9 @@ async function navigateur() {
       ok(/WhatsApp/.test(await p.textContent('#ct-msg')) && await p.isEnabled('#ct-envoyer'), n + '1er envoi refusé : message d’erreur, lien WhatsApp, on peut réessayer');
       await p.click('#ct-envoyer');
     }
-    // (30/11/2026) tout est arrivé : bouton VERT « Terminer », puis l'écran de fin
-    await p.waitForSelector('.pc-vert', { timeout: 40000 }).catch(() => {});
-    const vert = await p.evaluate(() => { const b = document.querySelector('.pc-vert'); return !!b && getComputedStyle(b).backgroundColor === 'rgb(31, 138, 76)'; });
-    if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');
-    ok(!(await p.locator('.pc-vert').count()) || vert, n + 'fin de l’envoi : le bouton passe au vert');
-    await p.waitForSelector('#ct-merci:not(.u-hidden)', { timeout: 30000 }).catch(() => {});
+    // (30/11/2026, propriétaire) tout est arrivé : l'écran de fin s'ouvre tout seul, sans bouton vert à toucher
+    await p.waitForSelector('#ct-merci:not(.u-hidden)', { timeout: 40000 }).catch(() => {});
+    ok(await p.locator('.pc-vert').count() === 0 && await p.isVisible('#ct-merci'), n + 'fin de l’envoi : l’écran de fin s’ouvre tout seul, pas de bouton vert à toucher');
     if (pasPret === 'coupure') {
       const ids = journal.filter((j) => j[0] === 'ANTI-ROBOT').length;
       const l = JSON.parse((journal.find((j) => j[0] === 'POST' && j[1] === 'cours_talons') || [])[3] || '{}');

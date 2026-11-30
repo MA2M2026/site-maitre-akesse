@@ -186,7 +186,7 @@
     if (typeof boite.scrollIntoView === 'function') boite.scrollIntoView({ block: 'start' });
   }
   // ---------- l'envoi (30/11/2026, propriétaire) : pendant l'envoi, « Restez sur cet écran » et le bouton rouge reste
-  // inactif ; quand tout est arrivé (jauges vertes), un bouton VERT « Terminer ✓ » ; le toucher ouvre « Félicitations ! »
+  // inactif ; quand tout est arrivé (jauges vertes), « Félicitations ! » s'ouvre tout seul (voir envoiFini)
   // (msg : le message du formulaire ; dès qu'il affiche une erreur, l'avis disparaît : plus de confirmation à attendre)
   function envoiCommence(avant, msg) {
     let a = document.querySelector('.pc-reste');
@@ -202,18 +202,52 @@
     return a;
   }
   function envoiAnnule() { const r = document.querySelector('.pc-reste'); if (r) r.remove(); }
+  // (30/11/2026, propriétaire après son essai : « le bouton vert on n'a plus intérêt à appuyer… automatiquement ça bascule
+  // sur la dernière page ») : plus de bouton « Terminer ». Les jauges restent un court instant à 100 % (« C'est envoyé ✓ »),
+  // puis « Félicitations ! » s'ouvre tout seul.
   function envoiFini(nav, action) {
-    const r = document.querySelector('.pc-reste'); if (r) r.remove();
-    if (!nav) { action(); return; }
-    nav.hidden = false;
-    nav.querySelectorAll('button, a').forEach((b) => b.classList.add('u-hidden'));
-    const v = document.createElement('button'); v.type = 'button'; v.className = 'pc-continuer pc-vert'; v.dataset.boutonLibre = '';
-    v.textContent = T('C’est envoyé ✓ Terminer', 'All sent ✓ Finish');
-    v.addEventListener('click', () => { v.remove(); action(); }, { once: true });
-    nav.appendChild(v); v.focus({ preventScroll: true });
+    const r = document.querySelector('.pc-reste');
+    if (nav) nav.querySelectorAll('button, a').forEach((b) => b.classList.add('u-hidden'));
+    if (!r) { action(); return; }
+    // tout est arrivé : le brouillon est effacé TOUT DE SUITE (une page fermée pendant ce court instant ne doit pas
+    // rouvrir le formulaire déjà rempli et inviter à une seconde inscription)
+    document.dispatchEvent(new CustomEvent('ma2m:envoye'));
+    r.textContent = T('✓ C’est envoyé !', '✓ All sent!'); r.classList.add('pc-reste--fini');
+    setTimeout(() => { r.remove(); action(); }, 900);
+  }
+  // ---------- le récapitulatif avant l'envoi (30/11/2026, propriétaire : « comme son application dans la main » ; partagé
+  // par la candidature et les cours de talons) : des parties avec « Modifier », les photos en grand, la vidéo qui se lit
+  function el(balise, classe, texte) { const e = document.createElement(balise); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; }
+  function recapPartie(boite, titre, modifier, contenu) {
+    const d = el('section', 'lx-recap-ligne pc-recap-partie'), h = el('div', 'pc-recap-tete');
+    h.appendChild(el('h4', '', titre));
+    if (modifier) { const c = el('button', 'lx-changer', T('Modifier', 'Edit')); c.type = 'button'; c.dataset.boutonLibre = ''; c.addEventListener('click', modifier); h.appendChild(c); }
+    d.append(h, contenu); boite.appendChild(d);
+  }
+  function recapInfos(lignes) {
+    const dl = el('dl', 'pc-recap-infos');
+    lignes.filter((l) => l[1]).forEach(([t, v]) => { dl.appendChild(el('dt', '', t)); dl.appendChild(el('dd', '', v)); });
+    return dl;
+  }
+  // photos : adresses des images ; video : le fichier choisi (lisible tout de suite) ou null ; enPreparation : vrai si la
+  // vidéo est encore en cours d'allègement. Renvoie l'élément et l'adresse de la vidéo (à libérer au prochain dessin).
+  let adresseVideoRecap = null;
+  function recapMedias(photos, video, enPreparation) {
+    const medias = el('div', 'pc-recap-medias'), vign = el('span', 'lx-vignettes');
+    photos.forEach((src) => { const i = el('i'); i.style.backgroundImage = 'url("' + src + '")'; vign.appendChild(i); });
+    medias.appendChild(vign);
+    if (adresseVideoRecap) { URL.revokeObjectURL(adresseVideoRecap); adresseVideoRecap = null; }
+    if (video) {
+      adresseVideoRecap = URL.createObjectURL(video);
+      const vid = el('video', 'pc-recap-video'); vid.src = adresseVideoRecap; vid.controls = true; vid.playsInline = true; vid.preload = 'metadata'; vid.muted = true;
+      medias.appendChild(vid);
+    } else if (enPreparation) medias.appendChild(el('p', 'pc-recap-attente', T('Votre vidéo est en préparation…', 'Your video is being prepared…')));
+    const n = photos.length;
+    medias.appendChild(el('p', 'pc-recap-compte', n + ' photo' + (n > 1 ? 's' : '') + (video ? T(' · vidéo ajoutée', ' · video added') : enPreparation ? T(' · vidéo en préparation', ' · video being prepared') : '')));
+    return medias;
   }
   // montrerId : sans nouvelle entrée d'historique (reprise d'un envoi…) ; aller : avec (le Retour du téléphone revient)
   const indexDe = (id) => ecrans.findIndex((s) => s.id === id);
   window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir, envoiCommence, envoiFini, envoiAnnule,
-    etapes, etapeVue, etapePrecedente };
+    etapes, etapeVue, etapePrecedente, recapPartie, recapInfos, recapMedias };
 })();

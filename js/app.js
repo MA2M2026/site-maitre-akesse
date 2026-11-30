@@ -2883,6 +2883,30 @@ function nomPrisDansNomEnfant(parentNom, enfantNom) {
   const parent = motsDuNom(parentNom), enfant = motsDuNom(enfantNom);
   return parent.length > 0 && parent.every((m) => enfant.includes(m));
 }
+// Accord nominatif du parent d'une personne mineure (24/11/2026 pour la candidature ; 30/11/2026, décision de la
+// propriétaire : aussi pour les cours de talons). Une case cochée par l'enfant ne prouve rien : tant que le nom du parent
+// n'est pas écrit, la case est inactive ; ensuite, elle devient « Je soussigné(e) [parent], parent ou tuteur légal de
+// [enfant], certifie autoriser [objet]… ». o : { label, caseACocher, mineur, parentNom, nomEnfant, texteMajeur (HTML de la
+// case pour un majeur), objet: [fr, en], lienClasse }
+function majAccordParent(o) {
+  const lien = '<a href="politique-confidentialite.html" target="_blank" rel="noopener"' + (o.lienClasse ? ' class="' + o.lienClasse + '"' : '') + '>' + T('politique de confidentialité', 'privacy policy') + '</a>';
+  // (30/11/2026, relecture) l'accord est signé par UNE personne : si le nom du parent, de l'enfant ou la majorité change
+  // après la case cochée, la case se décoche (sinon « Je soussigné(e) M. Yao » paraîtrait coché par quelqu'un d'autre)
+  const signataire = o.mineur ? String(o.parentNom || '').trim() + '|' + String(o.nomEnfant || '').trim() : 'majeur';
+  if (o.caseACocher.dataset.signataire !== undefined && o.caseACocher.dataset.signataire !== signataire) o.caseACocher.checked = false;
+  o.caseACocher.dataset.signataire = signataire;
+  if (!o.mineur) { o.label.innerHTML = o.texteMajeur.replace('{lien}', lien); o.caseACocher.disabled = false; return; }
+  const parent = String(o.parentNom || '').trim(), enfant = String(o.nomEnfant || '').trim();
+  if (!parent) {
+    o.label.innerHTML = T('Merci de renseigner ci-dessus le nom du parent ou tuteur légal pour activer ce consentement. *', 'Please enter the name of the parent or legal guardian above to enable this consent. *');
+    o.caseACocher.checked = false; o.caseACocher.disabled = true;
+    return;
+  }
+  o.caseACocher.disabled = false;
+  o.label.innerHTML = T(
+    `Je soussigné(e) <strong>${echapperHtml(parent)}</strong>, parent ou tuteur légal${enfant ? ` de <strong>${echapperHtml(enfant)}</strong>` : ''}, certifie autoriser ${o.objet[0]} et avoir pris connaissance de la ${lien}. *`,
+    `I, the undersigned <strong>${echapperHtml(parent)}</strong>, parent or legal guardian${enfant ? ` of <strong>${echapperHtml(enfant)}</strong>` : ''}, certify that I authorise ${o.objet[1]} and have read the ${lien}. *`);
+}
 function coordonneesParentCopiees(c) {
   const chiffres = (x) => String(x || '').replace(/\D/g, '').slice(-8);
   const nom = (x) => motsDuNom(x).join(' ');
