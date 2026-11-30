@@ -5883,3 +5883,41 @@ champ d'un écran du milieu = « Suivant » (plus d'envoi ni de saut d'écran) ;
 le programme (`ecransPrets`) ; la légende pour les lecteurs d'écran reprend « Étape X sur Y » ; un message d'erreur disparaît
 dès qu'on corrige un choix ; les listes longues (thèmes, séances choisies) défilent dans leur cadre au lieu d'être coupées ;
 zones à toucher d'au moins 40 px et listes en 16 px (pas de zoom de l'iPhone).
+
+## MA2M Payment System : paiement en ligne par GeniusPay (30/11/2026, plan validé par la propriétaire)
+
+Plan, audit du prestataire et décisions : **`PLAN-PAIEMENTS-GENIUSPAY.md`**. Prestataire : GeniusPay (geniuspay.ci, GENIUS GROUPS
+SAS / GeniusPay, Inc. ; **geniuspay.me est une autre société**). Compte « Startup » approuvé le 30/11/2026 (dossier GP-2026-06173),
+mode test (« Sandbox ») ; contrat (CGU) pas encore signé : il ne sert qu'aux paiements réels.
+
+**Règle d'or : le navigateur ne valide jamais un paiement.** Le prix vient de la base ; seule la base (`pay_confirmer`) passe un
+paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de GeniusPay (GET /payments/{réf}) avec la clé secrète. Un avis
+(webhook) authentique ne fait que déclencher cette vérification : même un faux avis parfaitement imité ne valide rien.
+
+- **Base** : `supabase-paiements-en-ligne.sql` (à coller une fois). `moyens_paiement.en_ligne` (interrupteur par moyen : allumé
+  « en ligne » = GeniusPay, sans numéro ni lien de l'agence) ; `pay_transactions` (référence `MA2M-AAMM-XXXXXXXXXX`, référence
+  GeniusPay, montant, frais, net, statut, `a_verifier`) ; `pay_evenements` (journal de chaque création, avis, vérification ; un
+  avis authentique rejoué n'est traité qu'une fois). Fonctions `pay_*` réservées au serveur (service_role) : `pay_mensualite_preparer`
+  (contrôle commun `mensualite_controle`, aussi utilisé par `mensualite_declarer` ; une seule tentative ouverte par mois, reprise du
+  même lien, 10 tentatives/heure au plus), `pay_lien_enregistrer`, `pay_creation_echouee`, `pay_confirmer` (montant, devise XOF,
+  environnement test/réel et référence GeniusPay doivent correspondre ; jamais de retour en arrière ; payé deux fois → `a_verifier`
+  « à rembourser », mensualité comptée une fois), `pay_etat`, `pay_a_verifier`. Un paiement réussi suit le chemin habituel :
+  ligne `paiements_mannequins` déclarée puis validée → reçu numéroté, comptabilité et message de l'application par les déclencheurs
+  existants. RLS : lecture pour les rôles Paiements et Compta, aucune écriture hors des fonctions.
+- **Serveur** : `api/paiement.js` (12e et dernière fonction de l'offre gratuite Vercel) : `{action:'creer', mois, moyen}`,
+  `{action:'etat', reference}` (revérifie auprès de GeniusPay un paiement « en attente »), `?avis=geniuspay` (webhook : signature
+  HMAC-SHA256 de « horodatage.contenu », brut ou réécrit comme PHP json_encode, moins de 5 min). **`api/_geniuspay.js`** = le
+  SEUL fichier propre à GeniusPay (`creerPaiement`, `lirePaiement`, `avisAuthentique`) : changer de prestataire = un autre fichier
+  de même forme. `lireCorpsBrut` est désormais dans `api/_commun.js` (partagé avec `whatsapp-webhook.js`).
+- **Variables Vercel** (jamais dans le code) : `GENIUSPAY_API_KEY` (clé publique), `GENIUSPAY_API_SECRET` (clé secrète),
+  `GENIUSPAY_WEBHOOK_SECRET` (secret `whsec_…` donné à la création du webhook), `GENIUSPAY_ENV` (`sandbox` ou `live`). Clés de test
+  sur les aperçus (Preview), clés réelles seulement en Production après accord de la propriétaire. Sans clés : « pas encore ouvert ».
+- **Écran** : `js/mes-paiements.js` : moyen « en ligne » → tuile + un seul bouton « Payer 10 000 FCFA » → page GeniusPay ; retour
+  `…/app/mes-paiements.html?paiement=MA2M-…` → « Nous vérifions… » puis « Paiement reçu, reçu n° … » ou « n'a pas abouti ».
+  « Payer à l'avance » reste à la main (seuls les moyens non « en ligne » y sont proposés).
+- **Essais** : `scripts/essais-sql/lancer.sh` (le fichier SQL sur une vraie base PostgreSQL locale jetable, avec les vrais
+  garde-fous et reçus : 47 cas), `test-paiement-serveur.js` (36 cas, GeniusPay et base simulés), `test-paiement-en-ligne.js`
+  (parcours de la mannequin, téléphone et ordinateur). Retour en arrière : éteindre « en ligne » sur un moyen (Paramètres) suffit.
+- **À faire** : webhook à créer dans le tableau de bord GeniusPay (`https://mannequin.maitreakessemodelmanagement.com/api/paiement?avis=geniuspay`),
+  rubrique « Finances & Paiements », inscription et cours de talons, revérification quotidienne (`pay_a_verifier`), compte de
+  comptabilité « GeniusPay » (aujourd'hui la recette va sur le compte du moyen), réponse de GeniusPay sur les retraits sans RCCM.

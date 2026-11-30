@@ -181,8 +181,9 @@ function brancher(page, donnees, journal) {
       let rep = (donnees.api && donnees.api[u.pathname]) || repPortail || (u.pathname === '/api/connexion-protegee' ? { access_token: jeton, refresh_token: 'faux' } : { ok: true });
       // (une fonction qui ne répond rien laisse la réponse habituelle : connexion simulée du portail)
       if (typeof rep === 'function') rep = rep(JSON.parse(route.request().postData() || '{}')) || repPortail || (u.pathname === '/api/connexion-protegee' ? { access_token: jeton, refresh_token: 'faux' } : { ok: true });
-      // « statut » : imiter un refus du serveur (ex. 403 « confirmez votre code »)
-      const statut = (rep && rep.statut) || 200; if (rep && rep.statut) { rep = Object.assign({}, rep); delete rep.statut; }
+      // « statut » (nombre) : imiter un refus du serveur (ex. 403 « confirmez votre code ») ; un « statut » en lettres
+      // fait partie de la réponse (ex. « en_attente » d'un paiement en ligne, 30/11/2026)
+      const statut = (rep && typeof rep.statut === 'number') ? rep.statut : 200; if (rep && typeof rep.statut === 'number') { rep = Object.assign({}, rep); delete rep.statut; }
       route.fulfill({ status: statut, contentType: 'application/json', body: JSON.stringify(rep) });
     }),
     // Cloudflare Turnstile (anti-robots) simulé : contrôle invisible réussi, jeton « jeton-essai »

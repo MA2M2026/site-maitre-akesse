@@ -27,7 +27,10 @@
   // (12/11/2026) moyens de paiement allumés par l'agence (js/moyens-paiement.js) et moyen choisi pour chaque paiement
   const MP = window.MoyensPaiement;
   let moyens = [{ code: 'wave', nom: 'Wave' }], moyenChoisi = {};
-  const moyenDe = (cle) => moyens.find((m) => m.code === moyenChoisi[cle]) || moyens[0];
+  // (30/11/2026, GeniusPay) un moyen allumé « en ligne » se paie d'un seul bouton, vérifié tout seul (api/paiement.js) ;
+  // le paiement de plusieurs mois à l'avance reste comme avant : seuls les moyens payés à la main y sont proposés
+  const moyensPour = (cle) => (cle === 'avance' ? moyens.filter((m) => !m.en_ligne || m.code === 'wave').map((m) => (m.en_ligne ? Object.assign({}, m, { en_ligne: false }) : m)) : moyens);
+  const moyenDe = (cle) => moyensPour(cle).find((m) => m.code === moyenChoisi[cle]) || moyensPour(cle)[0];
 
   async function charger() {
     const { data: s } = await sb.auth.getSession();
@@ -61,13 +64,19 @@
   const peutDeclarer = (cle) => (!parLien(moyenDe(cle).code) || waveOuvert[cle]) && numeroValide(numeros[cle]);
   function blocPaiement(cle, montant) {
     const m = moyenDe(cle), code = m.code, mobile = code === 'wave' || (MP && MP.MOBILE.indexOf(code) >= 0);
+    if (m.en_ligne) {
+      return (MP ? MP.choix(moyensPour(cle), code, cle) : '') + '<div class="mp-pp-suite">' +
+        '<button class="btn btn--principal pp-gros mp-pp-payer" data-bouton-libre type="button" data-mp="enligne" data-mois="' + esc(cle) + '">Payer ' + fcfa(montant) + '</button>' +
+        '<p class="mp-petit">Paiement sécurisé par GeniusPay : vous confirmez ' + (code === 'carte' ? 'avec votre carte' : 'sur votre téléphone') +
+        ', sans rien taper ici. Votre reçu arrive tout seul.</p></div>';
+    }
     const ou = code === 'wave' ? '<a class="btn btn--principal pp-gros" data-bouton-libre data-mp="wave" data-mois="' + esc(cle) + '" href="' + esc(adresseWave(montant)) + '" target="_blank" rel="noopener">1 · Payer avec Wave</a>'
       : '';
     const phrase = MP ? MP.consigne(m, montant, cle) : '';
     const apres = code === 'wave' ? 'Après avoir payé dans Wave, revenez ici, indiquez le numéro qui a payé, puis appuyez sur « J’ai payé ». Pas de capture : l’agence vérifie dans Wave Business.'
       : 'Après avoir payé, revenez ici, indiquez ' + (mobile ? 'le numéro qui a payé' : 'votre numéro de téléphone') + ', puis appuyez sur « J’ai payé ». L’agence vérifie la réception avant de valider.';
     // (13/11/2026, maquette premium validée) tuiles du moyen, où payer, numéro du payeur, grand bouton « J'ai payé »
-    return (MP ? MP.choix(moyens, code, cle) : '') + '<div class="mp-pp-suite">' + ou + phrase +
+    return (MP ? MP.choix(moyensPour(cle), code, cle) : '') + '<div class="mp-pp-suite">' + ou + phrase +
       '<label class="mp-petit" for="mp-num-' + esc(cle) + '">' + (mobile ? 'Numéro mobile money qui a payé' : 'Votre numéro de téléphone') + '</label>' +
       '<input class="mp-num" id="mp-num-' + esc(cle) + '" data-num="' + esc(cle) + '" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+225 07 00 00 00 00" value="' + esc(numeros[cle] || '') + '">' +
       '<button class="btn btn--principal pp-gros mp-pp-payer" data-bouton-libre type="button" data-mp="paye" data-mois="' + esc(cle) + '"' + (peutDeclarer(cle) ? '' : ' disabled') + '>' + (parLien(code) ? '2 · ' : '') + 'J’ai payé</button>' +
@@ -162,6 +171,15 @@
     const el = ev.target.closest('[data-mp]');
     if (!el) return;
     const mois = el.getAttribute('data-mois');
+    if (el.getAttribute('data-mp') === 'enligne') {
+      el.disabled = true; el.textContent = 'Ouverture du paiement sécurisé…';
+      try {
+        const r = await appelPaiement({ action: 'creer', mois, moyen: moyenDe(mois).code });
+        if (!/^https:\/\//.test(String(r.lien || ''))) throw new Error('Lien de paiement introuvable. Réessayez.');
+        location.href = r.lien;
+      } catch (e) { afficher([String((e && e.message) || 'Connexion impossible. Réessayez.'), 'rouge']); }
+      return;
+    }
     if (el.getAttribute('data-mp') === 'wave' || el.getAttribute('data-mp') === 'lien') { waveOuvert[mois] = true; setTimeout(() => afficher(), 300); return; }
     el.disabled = true;
     const numero = String(numeros[mois] || '').trim();
@@ -185,11 +203,42 @@
       afficher([String((e && e.message) || e).replace(/^.*?ERROR:\s*/, '') || 'Connexion impossible. Réessayez.', 'rouge']);
     }
   });
+  // Paiement en ligne : demande au serveur de l'agence (jamais directement à GeniusPay : les clés restent sur le serveur)
+  async function appelPaiement(corps) {
+    const { data: s } = await sb.auth.getSession();
+    const rep = await fetch('/api/paiement', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ((s && s.session && s.session.access_token) || '') }, body: JSON.stringify(corps) });
+    const j = await rep.json().catch(() => ({}));
+    if (!rep.ok) throw new Error(j.error || 'Connexion impossible. Réessayez.');
+    return j;
+  }
+  // Retour de la page de paiement GeniusPay (…/mes-paiements.html?paiement=MA2M-…) : on demande au serveur, qui
+  // revérifie auprès de GeniusPay ; la page ne décide jamais seule qu'un paiement est fait
+  async function suivreRetour(reference) {
+    history.replaceState(null, '', location.pathname);
+    afficher(['Nous vérifions votre paiement…', 'bleu']);
+    for (let i = 0; i < 8; i++) {
+      const e = await appelPaiement({ action: 'etat', reference }).catch(() => null);
+      if (e && e.statut === 'reussi') {
+        donnees = await charger().catch(() => donnees);
+        if (surDeclare) surDeclare();
+        afficher(['Paiement reçu, merci ! ' + (e.recu ? 'Reçu n° ' + e.recu + '. ' : '') + 'Vous le retrouvez dans vos paiements validés.', 'vert']);
+        return;
+      }
+      if (e && ['echoue', 'annule', 'expire'].indexOf(e.statut) >= 0) { afficher(['Le paiement n’a pas abouti : aucun mois n’a été validé. Vous pouvez réessayer.', 'rouge']); return; }
+      if (e && e.statut === 'rembourse') { afficher(['Ce paiement a été remboursé. Écrivez à l’agence si besoin.', 'bleu']); return; }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    afficher(['Votre paiement est encore en cours de vérification. Vous pouvez fermer cette page : il sera validé tout seul dès que GeniusPay le confirme, sans rien payer deux fois.', 'bleu']);
+  }
   afficher();
   // (« Payer à l'avance » de l'application : /app/mes-paiements.html#avance, la carte est dessinée après le chargement)
   const versAvance = () => { const c = location.hash === '#avance' && document.getElementById('avance'); if (c) c.scrollIntoView({ block: 'start' }); };
   // (moyens allumés chargés en même temps que la page, une seule fois : jamais un nouvel affichage qui effacerait un message)
-  Promise.all([charger(), MP ? MP.charger(sb) : null]).then(([d, l]) => { if (l) moyens = l; donnees = d; afficher(); versAvance(); }, (e) => { donnees = { inscrit: false }; afficher([String((e && e.message) || 'Connexion impossible. Réessayez.'), 'rouge']); });
+  const retour = new URLSearchParams(location.search).get('paiement');
+  Promise.all([charger(), MP ? MP.charger(sb) : null]).then(([d, l]) => {
+    if (l) moyens = l; donnees = d; afficher(); versAvance();
+    if (mode === 'page' && /^MA2M-\d{4}-[0-9A-F]{10}$/.test(retour || '') && d && d.inscrit) suivreRetour(retour);
+  }, (e) => { donnees = { inscrit: false }; afficher([String((e && e.message) || 'Connexion impossible. Réessayez.'), 'rouge']); });
   }
   window.PaiementMa2m = { monter };
   const zonePage = document.getElementById('mp-zone');

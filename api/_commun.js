@@ -244,8 +244,23 @@ async function limiteDebit(res, acces, compte, maxParMinute) {
 // séparées par des points — SonarCloud S8786, 26/10/2026). Même règle que js/app.js.
 const EMAIL_VALIDE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
+// Corps BRUT de la requête (Buffer), pour vérifier la signature d'un avis (WhatsApp, GeniusPay) : la signature porte
+// sur les octets reçus, pas sur l'objet décodé. Vide si l'hébergeur l'a déjà lu. (30/11/2026 : partagé, était dans
+// whatsapp-webhook.js.)
+function lireCorpsBrut(req) {
+  return new Promise((resolve) => {
+    if (req.readableEnded) { resolve(Buffer.alloc(0)); return; }
+    const morceaux = [];
+    const fin = () => resolve(Buffer.concat(morceaux));
+    const minuteur = setTimeout(fin, 3000);
+    req.on('data', (m) => morceaux.push(Buffer.isBuffer(m) ? m : Buffer.from(m)));
+    req.on('end', () => { clearTimeout(minuteur); fin(); });
+    req.on('error', () => { clearTimeout(minuteur); fin(); });
+  });
+}
+
 module.exports = {
-  EMAIL_VALIDE, noterAuJournal, limiteDebit,
+  EMAIL_VALIDE, lireCorpsBrut, noterAuJournal, limiteDebit,
   SUPABASE_URL, cleService, enTetesService, jetonDe, corpsDe,
   verifierUtilisateur, lignesAdmin, estAdmin, adminVerifie, ficheStaff, creerClientR2, cheminSur, extraireIp, nettoyerAppareil,
   debutRequete, chargeJeton, dernierCode, compteurTentatives, cookieAccesTableau, cleAccesTableauValide, COOKIE_ACCES_TABLEAU_EFFACE

@@ -11,22 +11,11 @@
 //   SUPABASE_SERVICE_ROLE_KEY (déjà en place)
 
 const crypto = require('crypto');
+const { lireCorpsBrut } = require('./_commun.js');
 
 const SUPABASE_URL = 'https://dfhghgmwmxiguhtxtsle.supabase.co';
 // Compte WhatsApp Business de l'agence (identifiant public, non secret).
 const WABA_AGENCE = '1448590597158419';
-
-function lireCorpsBrut(req) {
-  return new Promise((resolve) => {
-    if (req.readableEnded) { resolve(Buffer.alloc(0)); return; }
-    const morceaux = [];
-    const fin = () => resolve(Buffer.concat(morceaux));
-    const minuteur = setTimeout(fin, 3000);
-    req.on('data', (m) => morceaux.push(Buffer.isBuffer(m) ? m : Buffer.from(m)));
-    req.on('end', () => { clearTimeout(minuteur); fin(); });
-    req.on('error', () => { clearTimeout(minuteur); fin(); });
-  });
-}
 
 function signatureValide(brut, entete, secret) {
   if (!entete || !entete.startsWith('sha256=')) return false;
