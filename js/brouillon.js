@@ -5,10 +5,10 @@
 //   - Fichiers (photos, vidéo), mots de passe et codes ne sont jamais gardés.
 //   - Le brouillon est effacé dès que l'envoi a réussi (formulaire vidé ou masqué
 //     par la page) ou avec le bouton « Tout effacer ». Il expire après 7 jours.
-// Formulaires concernés : #form-casting (casting, intégrer l'agence) et
-// #form-inscription (inscription), en français et en anglais.
+// Formulaires concernés : #form-casting (casting, intégrer l'agence), #form-inscription (inscription) et
+// #form-talons (cours de talons, 30/11/2026), en français et en anglais.
 (function () {
-  const FORMULAIRES = ['form-casting', 'form-inscription'];
+  const FORMULAIRES = ['form-casting', 'form-inscription', 'form-talons'];
   const DUREE_MAX = 7 * 24 * 3600 * 1000;
   const anglais = (document.documentElement.lang || '').indexOf('en') === 0;
   const T = anglais
@@ -19,11 +19,13 @@
   function ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
   function supprimer(cle) { try { localStorage.removeItem(cle); } catch (e) {} }
 
-  // Champs gardés : tout sauf fichiers, mots de passe, codes et champs sans identifiant.
+  // Champs gardés : tout sauf fichiers, mots de passe, codes et champs sans nom. Une case à choix sans identifiant
+  // (cours de talons) est reconnue par son nom et sa valeur.
+  const cleDe = (c) => c.id || ((c.type === 'radio' || c.type === 'checkbox') && c.name ? c.name + '=' + c.value : '');
   function champsGardes(form) {
     return Array.from(form.querySelectorAll('input, select, textarea')).filter(c =>
-      c.id && !/^(file|password|submit|button|hidden)$/i.test(c.type || '') &&
-      !/code/i.test(c.id) && c.autocomplete !== 'one-time-code');
+      cleDe(c) && !/^(file|password|submit|button|hidden)$/i.test(c.type || '') &&
+      !/code/i.test(cleDe(c)) && c.autocomplete !== 'one-time-code');
   }
 
   function valeur(c) { return c.type === 'checkbox' || c.type === 'radio' ? (c.checked ? '1' : '') : c.value; }
@@ -47,7 +49,7 @@
     // Valeurs de départ (indicatif +225 déjà choisi, etc.) : seul ce que le visiteur a
     // réellement changé compte — sinon un formulaire jamais touché créerait un brouillon.
     const depart = {};
-    champsGardes(form).forEach(c => { depart[c.id] = valeur(c); });
+    champsGardes(form).forEach(c => { depart[cleDe(c)] = valeur(c); });
 
     function sauver() {
       if (restauration || envoye) return;
@@ -55,9 +57,10 @@
       let rempli = false;
       champsGardes(form).forEach(c => {
         const v = valeur(c);
-        if (v === '' || (c.id in depart && v === depart[c.id] && !(c.id in (dernier || {})))) return;
-        donnees[c.id] = v;
-        if (c.type !== 'checkbox' && c.type !== 'radio' && v !== depart[c.id]) rempli = true;
+        const k = cleDe(c);
+        if (v === '' || (k in depart && v === depart[k] && !(k in (dernier || {})))) return;
+        donnees[k] = v;
+        if ((c.type !== 'checkbox' && c.type !== 'radio' && v !== depart[k]) || (c.type === 'radio' && !c.id)) rempli = true;
       });
       if (rempli) ecrire(cle, { t: Date.now(), d: donnees }); else supprimer(cle);
     }
@@ -77,6 +80,8 @@
       setTimeout(() => surveiller.disconnect(), 10 * 60 * 1000);
     });
     form.addEventListener('reset', () => { envoye = true; effacer(); setTimeout(() => { envoye = false; }, 1500); });
+    // (rubriques : l'écran « Félicitations ! » annonce que l'envoi est terminé, js/rubriques.js)
+    document.addEventListener('ma2m:envoye', () => { envoye = true; effacer(); });
 
     // Restauration (dans l'ordre de la page, pour que les listes qui dépendent d'un
     // autre choix — commune, classe, taille… — soient remplies avant d'être relues).
@@ -90,8 +95,9 @@
     let restants = Object.assign({}, brouillon.d);
     function passe() {
       champsGardes(form).forEach(c => {
-        if (!(c.id in restants)) return;
-        if (appliquer(c, restants[c.id])) delete restants[c.id];
+        const k = cleDe(c);
+        if (!(k in restants)) return;
+        if (appliquer(c, restants[k])) delete restants[k];
       });
     }
     passe();
@@ -113,6 +119,9 @@
     bandeau.appendChild(texte);
     bandeau.appendChild(bouton);
     form.insertBefore(bandeau, form.firstChild);
+    // (30/11/2026, visite de 5 personnes : l'encadré restait en haut de chaque question et « Tout effacer » faisait peur)
+    // il s'efface dès que la personne passe à la question suivante
+    document.addEventListener('ma2m:etape', () => bandeau.remove(), { once: true });
   }
 
   function lancer() { FORMULAIRES.forEach(id => { const f = document.getElementById(id); if (f) { try { demarrer(f); } catch (e) {} } }); }

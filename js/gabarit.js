@@ -121,7 +121,7 @@
   // (js/menu.js, 06/10/2026) : écrits par le serveur aussi (phase 2) ; les scripts ne les recréent pas s'ils existent.
   function lienEvitement(en, cible) { return '<a class="lien-evitement" href="#' + cible + '">' + (en ? 'Skip to content' : 'Aller au contenu') + '</a>'; }
   function bandeauIntegrer(en) {
-    return '<section class="bandeau-integrer" aria-label="' + (en ? 'Join the agency' : 'Intégrer l\'agence') + '"><p>' + (en ? 'You are a model?' : 'Vous êtes mannequin ?') +
+    return '<section class="bandeau-integrer" aria-label="' + (en ? 'Join the agency' : 'Intégrer l\'agence') + '"><p>' + (en ? 'Are you a model?' : 'Vous êtes mannequin ?') +
       '</p><a href="integrer-agence.html">' + (en ? 'Join the agency' : 'Intégrer l\'agence') + '</a></section>';
   }
   function echapperAttr(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

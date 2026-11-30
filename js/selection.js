@@ -41,6 +41,11 @@ function majWidgetSelection() {
 
 function injecterWidgetPanier() {
   if (document.getElementById('ma2m-panier-widget')) return;
+  // (30/11/2026, visite d'un client de marque) pas de barre sur la page Sélection elle-même (elle y cachait les premiers
+  // champs et restait affichée après l'envoi) ni sur la fiche d'une mannequin (elle cachait ses boutons « Sélection »,
+  // « Mensurations », « Compcard », qui suffisent)
+  const entete = document.querySelector('.site-header-v2[data-page]');
+  if (entete && ['selection', 'mannequin'].includes(entete.dataset.page)) return;
   // Ce script est partagé entre les pages françaises et anglaises (dossier en/) :
   // le lien et le texte s'adaptent selon la langue de la page.
   const estAnglais = document.documentElement.lang === 'en';

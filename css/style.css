@@ -3392,3 +3392,8 @@ html.relief .book-v2 #grille .book-carte-legende { z-index: 3; }
   .panier-widget.panier-barre { font-size: 0.8rem; gap: 0.5rem; padding-left: 0.9rem; }
   .panier-widget.panier-barre .panier-go { padding: 0.65rem 0.85rem; font-size: 0.8rem; }
 }
+/* (30/11/2026, visite sur un petit téléphone de 320 px : « Hommes » coupé à droite, texte d'exemple de la recherche coupé) */
+@media (max-width: 360px) {
+  .book-v2 .book-segments .filtre-btn { min-width: 0; padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.78rem; }
+  .book-v2 .book-recherche input { font-size: 0.85rem; text-overflow: ellipsis; }
+}

@@ -352,3 +352,6 @@ body:has(.site-header-v2):not(:has(main.pc))::before {
 html body .menu-overlay .nav-links li a { font-family: 'Montserrat', sans-serif !important; font-weight: 800 !important; font-size: 1rem !important; letter-spacing: 0.08em !important; }
 html body .menu-overlay .nav-links li.menu-sous a { font-family: 'Montserrat', sans-serif !important; font-weight: 600 !important; font-size: 0.8rem !important; letter-spacing: 0.14em !important; }
 html body .menu-overlay::after { font: 800 clamp(8rem, 38vw, 26rem)/0.8 'Montserrat', sans-serif; letter-spacing: -0.035em; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.22); }
+/* (30/11/2026) avec « MA2M » à sa taille d'avant, la ligne « Abidjan · date » est un peu plus haute : le voile sombre du
+   haut de la couverture descend un peu plus bas pour qu'elle reste lisible sur une photo claire (test-lisibilite-photos.js) */
+main.mag .p-couv::after { background: linear-gradient(to bottom, var(--mag-voile-fort) 0%, var(--mag-voile-fort) 40%, var(--mag-voile-texte) 45%, var(--mag-voile-nul) 52%, var(--mag-voile-nul) 54%, var(--mag-voile-texte) 62%, var(--mag-voile-fort) 76%, var(--mag-voile-plein) 100%); }

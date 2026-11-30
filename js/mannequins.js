@@ -29,7 +29,11 @@ async function mannequinDuMois(grille) {
 const sansAccents = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 // Teints présents dans le Book (français et anglais, sans accents, les plus longs d'abord) : remplis au chargement
 let teintsConnus = [];
-const MOTS_VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'a', 'au', 'en', 'cm', 'm', 'the', 'and', 'with', 'of', 'avec', 'qui', 'fait', 'font', 'taille']);
+const MOTS_VIDES = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'a', 'au', 'en', 'cm', 'm', 'the', 'and', 'with', 'of', 'avec', 'qui', 'fait', 'font', 'taille',
+  // (30/11/2026, visite d'un client anglophone : « dark skin » ne donnait rien, « dark » seul 20 profils)
+  'skin', 'skinned', 'complexion', 'tone', 'peau', 'teint', 'speaks', 'speaking', 'parle', 'langue', 'langues', 'language', 'languages']);
+// langues tapées en anglais : les fiches les écrivent en français (« English » → « anglais »)
+const LANGUES_EN = { english: 'anglais', french: 'francais', spanish: 'espagnol', german: 'allemand', italian: 'italien', portuguese: 'portugais', arabic: 'arabe', chinese: 'chinois', dioula: 'dioula', baoule: 'baoule' };
 function comprendreRecherche(texte) {
   const c = { mots: [] };
   // (« 1,75 » / « 1.75 » d'abord réunis en « 1.75 », puis les virgules restantes séparent les mots)
@@ -142,7 +146,7 @@ function construireSuggestions() {
   const presents = (f) => { const vus = new Map(); tousLesProfils.forEach((p) => f(p).forEach((v) => { v = String(v || '').trim(); if (v && !vus.has(cleChoix(v))) vus.set(cleChoix(v), EN ? enAnglais(v) : v); })); return [...vus.values()]; };
   const parFrequence = (f) => { const n = new Map(); tousLesProfils.forEach((p) => { const v = String(f(p) || '').trim(); if (v) n.set(v, (n.get(v) || 0) + 1); }); return [...n.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]); };
   const groupes = [
-    [T('Taille', 'Height'), [['1m70', '1,70 m'], ['1m75', '1,75 m'], ['1m80', '1,80 m'], [T('plus de 1m85', 'over 1m85'), '+ 1,85 m']]],
+    [T('Taille', 'Height'), [['1m70', T('1,70 m', '1.70 m')], ['1m75', T('1,75 m', '1.75 m')], ['1m80', T('1,80 m', '1.80 m')], [T('plus de 1m85', 'over 1m85'), T('+ 1,85 m', '+ 1.85 m')]]],
     [T('Ville', 'City'), parFrequence((p) => p.city).slice(0, 6).map((v) => [v, v])],
     [T('Niveau', 'Level'), [['main board', 'Main Board'], ['new face', 'New Face']]],
     [T('Teint', 'Skin tone'), presents((p) => [p.carnation]).map((v) => [v, v])],
@@ -200,7 +204,8 @@ function correspond(p, c, marge) {
   // les autres mots : dans le nom, la ville, le teint, les langues, les yeux ou les cheveux (français ou anglais)
   if (c.mots.length) {
     const texte = sansAccents([p.full_name, p.city, p.carnation, p.eye_color, p.hair_color].concat(p.langues).filter(Boolean).map((v) => v + ' ' + enAnglais(v || '')).join(' '));
-    if (!c.mots.every((w) => texte.includes(w))) return false;
+    // (une langue tapée en anglais trouve aussi la fiche écrite en français : « english » ou « anglais »)
+    if (!c.mots.every((w) => texte.includes(w) || (LANGUES_EN[w] && texte.includes(LANGUES_EN[w])))) return false;
   }
   return true;
 }

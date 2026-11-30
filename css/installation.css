@@ -67,3 +67,7 @@ body.ma2m-installer-visible::after { content: ""; display: block; height: 96px; 
 body.ma2m-guide-ouvert .ma2m-installer { display: none; }
 @media (prefers-reduced-motion: reduce) { .ma2m-installer, .ma2m-installer-fleche, .ma2m-guide-carte { animation: none; } }
 @media print { .ma2m-installer, .ma2m-guide { display: none !important; } }
+/* (30/11/2026, visite de 5 personnes) site public : la bande se range pendant la lecture (js/app.js), et n'apparaît pas
+   quand le menu est ouvert ni sur la fiche d'une mannequin (qui a déjà sa barre « Réserver / Compcard » en bas) */
+.ma2m-installer--range { transform: translateY(160%); opacity: 0; pointer-events: none; visibility: hidden; transition: transform .3s ease, opacity .3s ease; }
+body:has(.menu-overlay.active) .ma2m-installer, body:has(.site-header-v2[data-page="mannequin"]) .ma2m-installer--site { display: none; }

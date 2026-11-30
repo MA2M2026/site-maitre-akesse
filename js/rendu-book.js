@@ -51,7 +51,7 @@
     return '<a class="mannequin-du-mois" href="' + (en ? '/en' : '') + '/book/' + d.slug + '"><span class="mdm-titre">🏆 ' + (en ? 'Model of the month' : 'Mannequin du mois') + '</span>' +
       '<b>' + echapper(d.nom || '') + '</b><span class="mdm-lien">' + (en ? 'See her book →' : 'Voir sa fiche →') + '</span></a>';
   }
-  const compte = (n, en) => (en ? n + (n > 1 ? ' profiles' : ' profile') : n + (n > 1 ? ' profils correspondent' : ' profil correspond'));
+  const compte = (n, en) => (en ? n + (n === 1 ? ' profile' : ' profiles') : n + (n > 1 ? ' profils correspondent' : ' profil correspond'));
   // Accueil (magazine) : vignette d'un visage (photo + nom), « À la une », nombre de mannequins
   function vignetteAccueil(m, o) {
     // (le nom est écrit juste dessous : image décorative pour les lecteurs d'écran)
