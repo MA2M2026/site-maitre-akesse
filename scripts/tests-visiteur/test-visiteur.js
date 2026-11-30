@@ -129,13 +129,10 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
     // une jauge par photo (4) et une pour la vidéo, toutes vertes à l'arrivée (10/11/2026)
     const jaugesVertes = await p.locator('#ca-jauges-photos .jauge.terminee').count(), videoVerte = await p.locator('#ca-jauge-video.terminee').count();
     if (process.env.DEBUG_BRAVO) console.log('BRAVO', await p.evaluate(() => JSON.stringify(window.__ev) + ' merci:' + !!document.querySelector('.ct-merci') + ' rub:' + !!window.Rubriques + ' msg:' + document.getElementById('ca-msg').textContent.slice(0, 80)));
-    // (30/11/2026) tout est arrivé : bouton VERT « Terminer » ; le toucher ouvre « Félicitations ! »
-    await p.waitForSelector('.pc-vert', { timeout: 40000 }).catch(() => {});
-    const vert = await p.evaluate(() => { const b = document.querySelector('.pc-vert'); return !!b && getComputedStyle(b).backgroundColor === 'rgb(31, 138, 76)'; });
-    if (!vert) { console.log('❌ ÉCHEC bouton vert à la fin de l’envoi sur', page); process.exitCode = 1; } else console.log('✓ ' + page + ' : fin de l’envoi, bouton VERT « Terminer »');
-    if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/vert-' + page.replace('/', '-') + '.png' });
-    if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');
+    // (30/11/2026, propriétaire) tout est arrivé : « Félicitations ! » s'ouvre tout seul, sans bouton vert à toucher
+    await p.waitForSelector('.ct-merci h2', { timeout: 40000 }).catch(() => {});
     await p.waitForTimeout(500);
+    if (await p.locator('.pc-vert').count() || !(await p.isVisible('.ct-merci h2'))) { console.log('❌ ÉCHEC un bouton vert reste à toucher sur', page); process.exitCode = 1; } else console.log('✓ ' + page + ' : fin de l’envoi, Félicitations s’ouvre tout seul');
     if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/bravo-' + page.replace('/', '-') + '.png' });
     const bravo = /(Félicitations|Congratulations)/.test(await p.textContent('.ct-merci h2').catch(() => '')) && await p.locator('.ct-merci.pc-bravo .pc-rond').count() === 1 && await p.locator('.ct-merci a.pc-continuer').count() === 1 && await p.isHidden('#form-casting');  // (les paillettes, elles, s'arrêtent après 7 s : essayées par test-rubriques.js)
     const aideVideo = await p.textContent('.ca-video-aide');

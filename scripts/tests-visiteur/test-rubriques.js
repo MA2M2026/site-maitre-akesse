@@ -65,11 +65,9 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     // envoi complet sans vidéo (base et Drive simulés) : « Félicitations ! » avec des paillettes, barre et retour cachés
     await p.click('label.ct-choix:has(input[value="plus_tard"])'); await suiv();
     await p.check('#ct-consentement'); await p.click('#ct-envoyer');
-    await p.waitForSelector('.pc-vert', { timeout: 40000 }).catch(() => {});
-    const vert = await p.evaluate(() => { const b = document.querySelector('.pc-vert'); return !!b && getComputedStyle(b).backgroundColor === 'rgb(31, 138, 76)'; });
-    if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');
-    ok(vert && await p.isVisible('.pc-reste') === false, n + 'tout est arrivé : bouton VERT « Terminer » (et plus de « Restez sur cet écran »)');
-    await p.waitForSelector('#ct-merci h2', { timeout: 30000 }).catch(() => {});
+    // (30/11/2026, propriétaire) plus de bouton vert à toucher : « Félicitations ! » s'ouvre tout seul quand tout est arrivé
+    await p.waitForSelector('#ct-merci h2', { timeout: 40000 }).catch(() => {});
+    ok(await p.locator('.pc-vert').count() === 0 && await p.isVisible('#ct-merci h2') && await p.isVisible('.pc-reste') === false, n + 'tout est arrivé : « Félicitations ! » s’ouvre tout seul, sans bouton à toucher');
     await p.waitForTimeout(400);
     const ligne = JSON.parse((journal.find((j) => j[0] === 'POST' && j[1] === 'cours_talons') || [])[3] || '{}');
     if (process.env.DEBUG_RUB) console.log(JSON.stringify({ p: ligne.photos, v: ligne.video, o: ligne.objectif }), drive);

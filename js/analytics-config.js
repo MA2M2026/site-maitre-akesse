@@ -3,8 +3,9 @@ function gtag(){dataLayer.push(arguments);}
 
 // ================== Cookies de mesure d'audience (validé le 29/09/2026) ==================
 // Google Analytics dépose des cookies : il ne le fait désormais qu'avec l'accord du
-// visiteur (bandeau en bas de page). Tant qu'il n'a pas accepté, Google ne reçoit que
-// des signaux anonymes, sans cookie (« mode consentement »). Le choix est gardé dans
+// visiteur (bandeau en bas de page). Depuis le 30/11/2026 (décision de la propriétaire) :
+// le programme de Google n'est CHARGÉ qu'après « Accepter » ; avant le choix ou après
+// « Refuser », rien n'est envoyé à Google. Le choix est gardé dans
 // ce navigateur (ma2m_cookies = oui / non) ; il se modifie depuis la page
 // Confidentialité (bouton « Modifier mon choix »).
 (function () {
@@ -21,6 +22,7 @@ function gtag(){dataLayer.push(arguments);}
     // (refus : le témoin « ma2m_v » de l'accueil vivant est retiré aussi, et n'est plus créé — js/accueil.js)
     if (valeur === 'non') document.cookie = 'ma2m_v=; Path=/; Max-Age=0; SameSite=Lax; Secure';
     gtag('consent', 'update', { analytics_storage: valeur === 'oui' ? 'granted' : 'denied' });
+    if (valeur === 'oui' && window.ma2mChargerGoogle) window.ma2mChargerGoogle();   // (accepté : Google peut maintenant venir)
   }
 
   function afficherBandeau() {
@@ -83,16 +85,21 @@ gtag('config', 'G-1BX5MPZ6WE');
 // gtag() ci-dessus attendent dans dataLayer et partent dès qu'il arrive. Au plus tard 4 s
 // après l'arrivée, même si la page n'a pas fini de charger : un visiteur qui repart avant la
 // dernière photo est quand même compté.
+// (30/11/2026, décision de la propriétaire après la visite de 5 personnes : la page Confidentialité dit « seulement si vous
+// l'acceptez ») le programme de Google n'est chargé QUE si le visiteur a touché « Accepter » : tant qu'il n'a pas choisi
+// ou s'il a refusé, Google ne reçoit rien du tout, pas même les signaux anonymes du « mode consentement ».
 (function () {
   let charge = false;
+  const accepte = function () { try { return localStorage.getItem('ma2m_cookies') === 'oui'; } catch (e) { return false; } };
   function chargerGoogle() {
-    if (charge) return;
+    if (charge || !accepte()) return;
     charge = true;
     const s = document.createElement('script');
     s.async = true; s.crossOrigin = 'anonymous';
     s.src = 'https://www.googletagmanager.com/gtag/js?id=G-1BX5MPZ6WE';
     document.head.appendChild(s);
   }
+  window.ma2mChargerGoogle = chargerGoogle;
   function apresChargement() { setTimeout(chargerGoogle, 1500); }
   setTimeout(chargerGoogle, 4000);
   if (document.readyState === 'complete') apresChargement();

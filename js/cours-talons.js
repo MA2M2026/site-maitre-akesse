@@ -259,6 +259,7 @@
     if (window.Rubriques && window.Rubriques.etapeVue) window.Rubriques.etapeVue(n, form, 1);
     form.querySelectorAll('.ct-etape').forEach((f) => f.classList.toggle('u-hidden', Number(f.dataset.etape) !== n));
     rafraichir();
+    if (nomEtape(n) === 'envoi' && !envoiEnCours) dessinerRecap();   // (le récapitulatif, avant « Envoyer »)
     msg.className = 'form-msg'; msg.textContent = '';
     const titre = form.querySelector('.ct-etape[data-etape="' + n + '"] .ct-etape-titre');
     // (page en écrans : chaque étape tient dans l'écran, on remonte simplement en haut ; sinon on amène le titre)
@@ -332,7 +333,7 @@
   }
   casesPhotos = window.CasesPhotos.monter($('ct-photos'), {
     cases: casesDemandees(), cacher: [$('ct-photos-apercu'), $('ct-photos-info')],
-    quandChange: (liste) => { photos = liste.slice(0, PHOTOS_MAX); mediasChanges(); },
+    quandChange: (liste) => { photos = liste.slice(0, PHOTOS_MAX); mediasChanges(); recapSiAffiche(); },
   });
   caseVideo = window.CasesPhotos.monterVideo($('ct-video'), {
     etat: $('ct-video-info'), prete: () => !!video,
@@ -345,7 +346,7 @@
     const info = $('ct-video-info');
     const fichier = e.target.files && e.target.files[0];
     const numero = ++numeroVideo;
-    video = null; videoEnPreparation = null; mediasChanges();
+    video = null; videoEnPreparation = null; mediasChanges(); recapSiAffiche();
     cacherJauge('ct-video-jauge');
     info.className = 'ct-info';
     if (!fichier) { info.textContent = ''; return; }
@@ -373,7 +374,7 @@
       const choisie = [allegee, fichier].find((f) => f && f.size <= VIDEO_MAX_OCTETS) || null;
       if (!choisie) { refuser(T(`Vidéo trop lourde pour ce téléphone (${enMo(fichier.size)}) : choisissez une vidéo plus courte, ou envoyez-la à l’agence sur WhatsApp.`, `Video too large for this phone (${enMo(fichier.size)}): choose a shorter video, or send it to the agency on WhatsApp.`)); }
       else { video = choisie; info.textContent = '✓ ' + T('Vidéo prête', 'Video ready') + ' (' + (duree ? dureeLisible(duree) + ', ' : '') + enMo(choisie.size) + ').'; }
-      videoEnPreparation = null;
+      videoEnPreparation = null; recapSiAffiche();
     })();
   });
 
@@ -455,6 +456,47 @@
       reference_wave: decision() === 'maintenant' ? ($('ct-ref-wave').value.trim() || null) : null,
       ...(decision() === 'maintenant' && moyenActuel().code !== 'wave' ? { moyen: moyenActuel().code } : {})
     };
+  }
+  // (30/11/2026, propriétaire après son essai : « il doit y avoir la page récapitulative avant d'appuyer sur envoyer »)
+  // en haut du dernier écran : tout ce qui a été choisi, la photo en grand et la vidéo qui se lit, « Modifier » sur chaque
+  // partie (récapitulatif partagé avec la candidature : js/rubriques.js)
+  let recapBoite = null;
+  const texteChoisi = (nom) => { const c = form.querySelector('input[name="' + nom + '"]:checked'); if (!c) return ''; const l = c.closest('label'); const s = l && (l.querySelector('strong') || l.querySelector('span')); return ((s || l || {}).textContent || c.value).trim(); };
+  const texteOptionTalons = (id) => { const s = $(id); return s && s.value && s.selectedOptions[0] ? s.selectedOptions[0].textContent.trim() : ''; };
+  // (fonction déclarée : appelée aussi par les cases photos, qui peuvent changer avant cette ligne)
+  function recapSiAffiche() { if (nomEtape(etape) === 'envoi' && !envoiEnCours) dessinerRecap(); }
+  function dessinerRecap() {
+    const R = window.Rubriques;
+    if (!R || !R.recapPartie) return;
+    const ecran = ETAPES[numeroDe('envoi') - 1];
+    if (!recapBoite) {
+      recapBoite = document.createElement('div'); recapBoite.className = 'lx-recap pc-recap ct-recap'; recapBoite.id = 'ct-recap';
+      const titre = document.createElement('p'); titre.className = 'ct-recap-titre'; titre.textContent = T('Vérifions votre inscription', 'Let’s check your sign-up');
+      const tete = ecran.querySelector('.ct-etape-titre'); if (tete) tete.after(titre, recapBoite); else ecran.prepend(titre, recapBoite);
+    }
+    recapBoite.textContent = '';
+    const aller = (nom) => () => montrer(numeroDe(nom));
+    const groupe = formule() === 'groupe';
+    R.recapPartie(recapBoite, T('Ma formule', 'My plan'), aller('formule'), R.recapInfos([
+      [T('Formule', 'Plan'), texteChoisi('formule')],
+      [groupe ? T('Durée', 'Length') : T('Séances', 'Sessions'), groupe ? nbMois() + T(' mois', ' month(s)') : String(nbSeances())],
+      [T('Montant', 'Amount'), texteTotal()],   // (le total et, au mois, ce qui est à payer maintenant)
+      [T('Créneaux', 'Time slots'), prive() && maintenantChoisi() ? TCr.pourAgence(choisis()) : '']]));
+    if (formule() === 'prive_exterieur') R.recapPartie(recapBoite, T('Le lieu des cours', 'Place of the lessons'), aller('details'), R.recapInfos([[T('Lieu', 'Place'), $('ct-adresse').value.trim()]]));
+    R.recapPartie(recapBoite, T('Moi', 'Me'), aller('vous'), R.recapInfos([
+      [T('Nom', 'Name'), [texteChoisi('civilite'), $('ct-nom').value.trim()].filter(Boolean).join(' ')],
+      ['WhatsApp', [$('ct-indicatif').value, $('ct-telephone').value.trim()].filter(Boolean).join(' ')],
+      [T('Âge', 'Age'), texteOptionTalons('ct-majorite')]]));
+    if (mineure()) R.recapPartie(recapBoite, T('Mon parent ou tuteur', 'My parent or guardian'), aller('parent'), R.recapInfos([
+      [T('Nom', 'Name'), $('ct-parent-nom').value.trim()], ['WhatsApp', [$('ct-parent-indicatif').value, $('ct-parent-telephone').value.trim()].filter(Boolean).join(' ')]]));
+    R.recapPartie(recapBoite, T('Mon objectif', 'My goal'), aller('objectif'), R.recapInfos([
+      [T('Objectif', 'Goal'), texteOptionTalons('ct-objectif')], [T('Niveau', 'Level'), texteChoisi('niveau')]]));
+    R.recapPartie(recapBoite, T('Le paiement', 'Payment'), aller('paiement'), R.recapInfos([[T('Choix', 'Choice'), texteChoisi('decision')]]));
+    // la vidéo se lit tout de suite : la vidéo allégée si elle est prête, sinon celle choisie dans le téléphone
+    const videoVue = video || (($('ct-video').files || [])[0]) || null;
+    const imagesVues = [...form.querySelectorAll('.pc-cases .pc-case--pleine img')].map((img) => img.src), plusieurs = imagesVues.length > 1;
+    R.recapPartie(recapBoite, (plusieurs ? T('Mes photos', 'My photos') : T('Ma photo', 'My photo')) + (videoVue ? T(' et ma vidéo', ' and video') : ''), aller('photos'),
+      R.recapMedias(imagesVues, videoVue, false));
   }
   const NOMS_FORMULES = { groupe: 'En groupe (4 dimanches par mois)', prive_salle: 'Privé dans la salle', prive_exterieur: 'Privé à l’extérieur' };
   function resume(l, montantTexte) {
@@ -564,7 +606,7 @@
       p2.textContent = T('Vos photos ou votre vidéo n’ont pas pu partir (connexion instable ?) : envoyez-les sur WhatsApp au +225 05 45 65 66 87 avec votre nom.', 'Your photos or video could not be sent (unstable connection?): please send them on WhatsApp to +225 05 45 65 66 87 with your name.');
       merci.appendChild(p2);
     }
-    // (30/11/2026, propriétaire) tout est arrivé : le bouton passe au VERT ; le toucher ouvre « Félicitations ! »
+    // (30/11/2026, propriétaire) tout est arrivé : « Félicitations ! » s'ouvre tout seul (Rubriques.envoiFini)
     const finir = () => {
       merci.classList.remove('u-hidden');
       form.querySelectorAll('.ct-etape, .ct-boutons').forEach((el) => el.classList.add('u-hidden'));
@@ -608,6 +650,18 @@
 
   majFormule();
   majEcranPhotos();
+  // (30/11/2026, décision de la propriétaire après la visite d'une maman) élève mineure : c'est le parent qui donne son
+  // accord, à son nom, comme pour MA2M Academy (fonction partagée majAccordParent, js/app.js)
+  const labelAccord = form.querySelector('label[for="ct-consentement"]'), accordMajeur = labelAccord.innerHTML;
+  const majAccord = () => majAccordParent({
+    label: labelAccord, caseACocher: $('ct-consentement'), mineur: $('ct-majorite').value === 'mineure',
+    parentNom: $('ct-parent-nom').value, nomEnfant: $('ct-nom').value, texteMajeur: accordMajeur,
+    // (relecture du 30/11/2026) l'accord du parent couvre aussi les photos et la vidéo, comme la case d'une majeure
+    objet: ['cette inscription aux cours de talons et l’utilisation de ses informations, photos et vidéo par l’agence seulement pour organiser ses cours',
+      'this heels class sign-up and the use of their information, photos and video by the agency only to organise their lessons']
+  });
+  ['ct-majorite', 'ct-parent-nom', 'ct-nom'].forEach((id) => { $(id).addEventListener('input', majAccord); $(id).addEventListener('change', majAccord); });
+  majAccord();
   montrer(1, false);  // (sans défilement au chargement)
   // (30/11/2026) Retour du téléphone : la question d'avant ; page rechargée : la question où l'on était, une fois le brouillon
   // remis (js/brouillon.js). js/rubriques.js est chargé après ce script : la demande attend dans window.MA2M_ETAPES.

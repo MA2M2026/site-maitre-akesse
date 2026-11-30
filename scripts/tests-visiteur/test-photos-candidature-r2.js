@@ -306,8 +306,7 @@ async function navigateur() {
     }, { photo: PHOTO, id: ID_T });
     await p.goto(base + '/cours-talons.html');
     // (30/11/2026 : quand tout est arrivé, le bouton vert « Terminer » ; le toucher montre la fin)
-    await p.waitForFunction(() => document.querySelector('.pc-vert') || !document.getElementById('ct-merci').classList.contains('u-hidden'), null, { timeout: 40000 }).catch(() => {});
-    if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');
+    await p.waitForFunction(() => !document.getElementById('ct-merci').classList.contains('u-hidden'), null, { timeout: 40000 }).catch(() => {});
     await p.waitForFunction(() => !document.getElementById('ct-merci').classList.contains('u-hidden'), null, { timeout: 5000 }).catch(() => {});
     const signes = r2Appels.filter((c) => c.action === 'candidature_signer');
     const inscrites = journal.filter((j) => j[0] === 'POST' && j[1] === 'cours_talons').map((j) => JSON.parse(j[3] || '{}'));
