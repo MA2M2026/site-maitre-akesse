@@ -84,7 +84,10 @@
   const recap = el('div', 'lx-recap'); resume.appendChild(recap);
   // (pages des rubriques : l'accord de confidentialité et l'information de l'agence sont sur l'écran d'envoi)
   // (30/11/2026, propriétaire : « tous les textes en bas, pas nécessaire ») seulement l'accord de confidentialité
-  if (PC) { if ($('ca-consentement')) resume.appendChild($('ca-consentement').closest('.form-champ')); if ($('ca-bloc-agence-info')) $('ca-bloc-agence-info').classList.add('u-hidden'); }
+  if (PC) {
+    if ($('ca-consentement')) resume.appendChild($('ca-consentement').closest('.form-champ'));
+    if ($('ca-bloc-agence-info')) $('ca-bloc-agence-info').classList.add('u-hidden');
+  }
   const navResume = el('div', 'lx-boutons lx-etape-boutons' + (PC ? ' ct-boutons' : ''));
   const retourResume = el('button', 'btn lx-retour', T('← Retour', '← Back')); retourResume.type = 'button';
   if (!PC) navResume.appendChild(retourResume);

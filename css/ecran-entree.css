@@ -21,46 +21,45 @@ html.ee-actif.ee-pret::after { content: none; }
 .ee:focus { outline: none; }
 
 /* --- Bienvenue : lettres animées --- */
-.ee-accueil { position: relative; margin: 0 0 64px; letter-spacing: 0; text-transform: none; font-family: 'Allison', cursive; font-weight: 400; font-size: 100px; line-height: 1.05; color: var(--blanc-pur); text-align: center; }
+.ee-accueil { position: relative; z-index: 1; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.5); margin: 0 0 64px; letter-spacing: 0; text-transform: none; font-family: 'Allison', cursive; font-weight: 400; font-size: 100px; line-height: 1.05; color: var(--blanc-pur); text-align: center; }
 .ee-accueil .ee-mot { display: inline-block; white-space: nowrap; }
 /* hauteur fixée au nombre de lignes de « Bienvenue sur notre site » écrit avec Allison : tant que
    la police n'est pas arrivée, l'écriture de secours (plus large) prend plus de lignes ; sans cette
    hauteur, les boutons remontaient d'un coup à son arrivée (journal du 24/10/2026, téléphone) */
 .ee-accueil { height: 1lh; }
 .ee-accueil .ee-l { display: inline-block; transform-origin: 50% 80%; will-change: transform; }
-.ee-accueil .ee-pt { position: absolute; left: 0; top: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--blanc-pur); transform: scale(0); will-change: transform; }
+.ee-accueil .ee-pt { position: absolute; left: 0; top: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--blanc-pur); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); transform: scale(0); will-change: transform; }
 
 /* --- Trois boutons en verre --- */
-.ee-rangee { display: flex; gap: 30px; justify-content: center; }
+.ee-rangee { position: relative; z-index: 1; display: flex; gap: 30px; justify-content: center; }
 .ee-bouton { position: relative; display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 38px 0 26px; border-radius: 999px;
-  text-decoration: none; color: var(--rouge-mat); font-weight: 500; font-size: 21px; letter-spacing: 0.01em; white-space: nowrap;
-  background: linear-gradient(180deg, var(--blanc-pur) 0%, var(--blanc-pur) 55%, var(--gris-tres-clair) 100%);
-  border: 1px solid var(--blanc-a85);
-  /* bords nets, comme le bouton rond « marche » (28/10/2026 : le halo flou « fatigue les yeux ») */
-  box-shadow: inset 0 2px 0 var(--blanc-pur), inset 0 -3px 6px var(--rouge-profond-a18), 0 2px 4px var(--rouge-profond-a12);
+  text-decoration: none; color: #fff; font-weight: 500; font-size: 21px; letter-spacing: 0.01em; white-space: nowrap;
+  background: rgba(90, 20, 27, 0.3); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+  border: 1.5px solid rgba(255, 255, 255, 0.85); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.6);
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease; -webkit-tap-highlight-color: transparent; }
-.ee-bouton::after { content: ''; position: absolute; left: 14%; right: 14%; top: 3px; height: 40%; border-radius: 999px; background: linear-gradient(180deg, var(--blanc-a75), var(--blanc-a00)); pointer-events: none; }
+.ee-bouton::after { content: ''; position: absolute; left: 14%; right: 14%; top: 3px; height: 40%; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0)); pointer-events: none; }
 .ee-bouton:focus-visible, .ee-entree:focus-visible { outline: 2px solid var(--blanc-pur); outline-offset: 4px; }
 .ee-point { position: relative; flex: none; width: 34px; height: 34px; border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, var(--blanc-a95), var(--blanc-a35)); box-shadow: inset 0 1px 0 var(--blanc-pur), 0 2px 6px var(--rouge-profond-a12); }
+  background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
 .ee-point::before { content: ''; position: absolute; inset: 11px; border-radius: 50%; background: var(--rouge-mat); box-shadow: 0 0 10px 2px var(--rouge-mat-a55); transition: background 0.15s ease, box-shadow 0.15s ease; }
 /* à l'appui : le bouton s'enfonce et le rond passe au vert */
-.ee-bouton.ee-appui { transform: translateY(3px) scale(0.985); background: linear-gradient(180deg, var(--blanc-a90) 0%, var(--blanc-a70) 100%);
-  box-shadow: inset 0 4px 10px var(--rouge-profond-a28), inset 0 -1px 0 var(--blanc-a90), 0 4px 10px -8px var(--rouge-profond-a30); }
+.ee-bouton.ee-appui { transform: translateY(3px) scale(0.985); background: rgba(90, 20, 27, 0.5); box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.35); }
 .ee-bouton.ee-appui::after { opacity: 0.35; }
 .ee-bouton.ee-appui .ee-point::before { background: #1FA35B; box-shadow: 0 0 14px 4px rgba(31,163,91,0.7); }
 
 /* --- « Entrer sur le site » : bouton rond « marche » à longue ombre (modèle Pinterest) --- */
-.ee-entree { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 44px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-.ee-entree-libelle { font-weight: 600; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--blanc-pur); }
+.ee-entree { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 44px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ee-entree-libelle { font-weight: 600; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--blanc-pur);
+  padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.6); background: rgba(90, 20, 27, 0.3); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
 .ee-zone-marche { position: relative; width: 92px; height: 92px; }
 .ee-zone-marche::before { content: ''; position: absolute; left: 50%; top: 50%; width: 92px; height: 170px; margin-left: -46px; transform-origin: 50% 0; transform: rotate(45deg);
-  background: linear-gradient(to bottom, var(--rouge-profond-a20), var(--rouge-profond-a00)); border-radius: 46px 46px 0 0; }
+  background: linear-gradient(to bottom, var(--rouge-profond-a20), var(--rouge-profond-a00)); border-radius: 46px 46px 0 0; display: none; }   /* (30/11/2026 : plus de longue ombre sur les photos) */
 .ee-marche { position: relative; z-index: 1; width: 92px; height: 92px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 35% 30%, var(--blanc-pur) 0%, var(--blanc-pur) 55%, var(--gris-tres-clair) 100%);
-  box-shadow: inset 0 2px 0 var(--blanc-pur), inset 0 -3px 6px var(--rouge-profond-a18), 0 2px 4px var(--rouge-profond-a12);
+  background: rgba(90, 20, 27, 0.3); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+  border: 2px solid rgba(255, 255, 255, 0.85); box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.8);
   transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.ee-marche svg { width: 40px; height: 40px; stroke: var(--rouge-mat); fill: none; stroke-width: 3.2; stroke-linecap: round; transition: stroke 0.15s ease, filter 0.15s ease; }
+.ee-marche svg { width: 40px; height: 40px; stroke: #fff; fill: none; stroke-width: 3.2; stroke-linecap: round; transition: stroke 0.15s ease, filter 0.15s ease; }
 .ee-entree.ee-appui .ee-marche { transform: translateY(3px) scale(0.97); box-shadow: inset 0 4px 10px var(--rouge-profond-a28), inset 0 -1px 0 var(--blanc-a90); }
 .ee-entree.ee-appui .ee-marche svg { stroke: #1FA35B; filter: drop-shadow(0 0 6px rgba(31,163,91,0.7)); }
 
@@ -110,30 +109,9 @@ html.ee-actif.ee-pret::after { content: none; }
   .ee-marche svg { width: 28px; height: 28px; }
 }
 
-/* ===== (30/11/2026, propriétaire) les photos des mannequins passent derrière, nettes, SANS voile rouge : une toutes les
-   3 secondes (js/ecran-entree.js, diaporama) ; les boutons passent au rouge mat pour rester lisibles sur les photos ===== */
+/* (30/11/2026, propriétaire) les photos des mannequins passent derrière, nettes, SANS voile : une toutes les 3 secondes
+   (js/ecran-entree.js, diaporama) ; boutons en verre dépoli posés dessus (voir .ee-bouton, .ee-marche, .ee-entree-libelle) */
 .ee-diapo { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
 .ee-photo { position: absolute; inset: 0; background-size: cover; background-position: 50% 18%; background-repeat: no-repeat; opacity: 0; transform: scale(1.06); transition: opacity 1s ease, transform 4s ease-out; }
 .ee-photo.ee-vue { opacity: 1; transform: scale(1); }
 @media (prefers-reduced-motion: reduce) { .ee-photo { transform: none; transition: opacity 1s ease; } }
-.ee-accueil, .ee-rangee, .ee-entree { position: relative; z-index: 1; }
-.ee-accueil { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.5); }
-.ee-accueil .ee-pt { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
-.ee-bouton { color: #fff; background: var(--rouge-mat); border: 1.5px solid rgba(255, 255, 255, 0.75);
-  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
-.ee-bouton::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0)); }
-.ee-point { background: rgba(255, 255, 255, 0.95); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
-.ee-bouton.ee-appui { background: var(--rouge-profond); box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.35); }
-.ee-entree-libelle { text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8), 0 1px 2px rgba(0, 0, 0, 0.7); }
-.ee-zone-marche::before { display: none; }
-.ee-marche { background: var(--rouge-mat); border: 2px solid rgba(255, 255, 255, 0.8); box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.8); }
-.ee-marche svg { stroke: #fff; }
-.ee-entree-libelle { padding: 7px 14px; border-radius: 999px; background: rgba(124, 33, 40, 0.88); text-shadow: none; }
-/* (30/11/2026, propriétaire : « des boutons transparents posés sur la photo ») verre dépoli : la photo se voit à travers,
-   un peu floutée et assombrie sous le bouton seulement (lisible aussi sur les photos claires), bord blanc */
-.ee-bouton, .ee-marche, .ee-entree-libelle { background: rgba(90, 20, 27, 0.3); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
-.ee-bouton { border: 1.5px solid rgba(255, 255, 255, 0.85); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.6); }
-.ee-bouton::after { background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0)); }
-.ee-bouton.ee-appui { background: rgba(90, 20, 27, 0.5); }
-.ee-marche { border: 2px solid rgba(255, 255, 255, 0.85); }
-.ee-entree-libelle { border: 1px solid rgba(255, 255, 255, 0.6); }

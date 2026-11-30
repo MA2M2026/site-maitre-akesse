@@ -556,7 +556,10 @@
       else if (typeof merci.scrollIntoView === 'function') merci.scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
     if (window.Rubriques && !error) { merci.classList.add('u-hidden'); window.Rubriques.envoiFini(form.querySelector('.ct-boutons'), finir); }
-    else { if (window.Rubriques) window.Rubriques.envoiAnnule(); finir(); }
+    else {
+      if (window.Rubriques) window.Rubriques.envoiAnnule();
+      finir();
+    }
   }
 
   form.addEventListener('submit', async (e) => {

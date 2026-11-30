@@ -37,18 +37,15 @@
 .pc-fiche .pc-bloc p { margin: 0; font-size: 13px; color: var(--pc-gris); line-height: 1.45; }
 .pc-fiche .pc-bloc .pc-prix { margin-top: 8px; font: 800 20px 'Montserrat', sans-serif; color: var(--pc-rouge); }
 .pc-fiche .pc-bloc .pc-prix span { font: 600 12px 'Montserrat', sans-serif; color: var(--pc-gris); margin-left: 4px; }
-.pc-fiche .pc-doc { display: flex; gap: 12px; align-items: center; border: 1.5px solid rgba(255,255,255,0.65); border-radius: 14px; padding: 14px 16px; color: #fff; text-decoration: none; font: 700 14px 'Montserrat', sans-serif; }
-.pc-fiche .pc-doc i { font-style: normal; font-size: 22px; }
-.pc-fiche .pc-doc small { display: block; font: 500 12px 'Montserrat', sans-serif; opacity: 0.88; margin-top: 2px; }
 /* (30/11/2026, propriétaire : « le bouton Télécharger, beaucoup plus visible », puis « pas blanc, moins large sur
    téléphone ») une pastille en verre comme les cartes de la fiche, bord blanc épais, un rond blanc avec la flèche rouge
    qui rebondit, l'étiquette « PDF », un reflet qui passe et un halo qui respire ; sur téléphone, juste la taille du texte */
-.pc-fiche .pc-doc { position: relative; overflow: hidden; align-self: flex-start; width: auto; max-width: 100%; padding: 10px 14px 10px 10px; border-radius: 999px;
+.pc-fiche .pc-doc { display: flex; gap: 12px; align-items: center; text-decoration: none; font: 700 14px 'Montserrat', sans-serif; position: relative; overflow: hidden; align-self: flex-start; width: auto; max-width: 100%; padding: 10px 14px 10px 10px; border-radius: 999px;
   background: rgba(255,255,255,0.14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 2px solid #fff; color: #fff;
   box-shadow: 0 0 0 0 rgba(255,255,255,0.5); animation: pc-doc-halo 2.6s ease-out infinite; }
-.pc-fiche .pc-doc i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--rouge-mat, #7C2128); font-size: 18px; animation: pc-doc-fleche 1.6s ease-in-out infinite; }
+.pc-fiche .pc-doc i { font-style: normal; flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--rouge-mat, #7C2128); font-size: 18px; animation: pc-doc-fleche 1.6s ease-in-out infinite; }
 .pc-fiche .pc-doc span { text-transform: uppercase; letter-spacing: 0.03em; font-size: 13px; }
-.pc-fiche .pc-doc small { text-transform: none; letter-spacing: 0; }
+.pc-fiche .pc-doc small { display: block; font: 500 12px 'Montserrat', sans-serif; opacity: 0.88; margin-top: 2px; text-transform: none; letter-spacing: 0; }
 .pc-fiche .pc-doc::before { content: "PDF"; order: 3; flex: none; padding: 3px 7px; border-radius: 6px; background: #fff; color: var(--rouge-mat, #7C2128); font: 800 10.5px 'Montserrat', sans-serif; letter-spacing: 0.08em; }
 .pc-fiche .pc-doc::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.28), transparent); transform: skewX(-18deg); animation: pc-doc-reflet 3.2s ease-in-out infinite; pointer-events: none; }
 @media (max-width: 599px) {
@@ -437,7 +434,7 @@ body:has(main.pc) .whatsapp-flottant { display: none !important; }
 /* (même fond que la fiche et le formulaire : la photo de la page, floutée, sous le voile rouge mat) */
 .pc-video::before { content: ""; position: fixed; inset: -40px; z-index: -2; background-image: var(--pc-photo); background-size: cover; background-position: var(--pc-cadrage, 56% 0); filter: blur(9px) brightness(var(--pc-fond-lumiere, 1)); }
 .pc-video::after { content: ""; position: fixed; inset: 0; z-index: -1; background: #7C2128; mix-blend-mode: multiply; opacity: 0.78; }
-.pc-video .pc-video-cadre { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 10px 10px 92px; }
+.pc-video .pc-video-cadre { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 0 calc(var(--pc-video-bas, 84px) + var(--pc-bandeau, 0px) + env(safe-area-inset-bottom)); }   /* (30/11/2026) vidéo d'un bord à l'autre */
 .pc-video video { max-width: 100%; max-height: 100%; width: auto; height: 100%; border-radius: 14px; box-shadow: 0 20px 50px -20px rgba(0,0,0,0.7); }
 .pc-video .vp-horizontale { display: none; }
 @media (min-aspect-ratio: 1/1) { .pc-video .vp-verticale { display: none; } .pc-video .vp-horizontale { display: block; width: 100%; height: auto; } }
@@ -447,7 +444,6 @@ body:has(main.pc) .whatsapp-flottant { display: none !important; }
 /* (30/11/2026, propriétaire : « les vidéos reprennent leur plein écran, sur téléphone, tablette et ordinateur ») la vidéo
    remplit tout l'écran, d'un bord à l'autre ; seule la bande « Continuer » reste en bas (les commandes de la vidéo
    restent visibles juste au-dessus) */
-.pc-video .pc-video-cadre { padding: 0 0 calc(var(--pc-video-bas, 84px) + var(--pc-bandeau, 0px) + env(safe-area-inset-bottom)); }
 .pc-video video, .pc-video .vp-horizontale { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; border-radius: 0; box-shadow: none; background: var(--pc-rouge); }
 @media (min-width: 600px) { .pc-video { --pc-video-bas: 100px; } }
 .pc > .pc-video { padding: 0 !important; }
