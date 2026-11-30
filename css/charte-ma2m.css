@@ -26,8 +26,13 @@
   --glow-bordeaux: var(--bouton-ombre);
 }
 :root {
-  --display: var(--police);
   --texte: var(--police);
+  /* (30/11/2026, nouveau design de tout le site, plus bas) les titres dans la police des couvertures, et les photos de fond */
+  --display: 'Montserrat', system-ui, sans-serif;
+  --mag-titre: 'Montserrat', system-ui, sans-serif;
+  --police-titre: 'Montserrat', system-ui, sans-serif;
+  --site-fond: url("../assets/fonds/fond-talons.webp");
+  --site-entete: url("../assets/fonds/entete-talons.webp");
 }
 
 body {
@@ -123,7 +128,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 .vedette-cta { color: var(--c-fff); text-shadow: 0 1px 10px var(--voile-photo-a80); border-bottom-color: var(--rouge-logo); }
 .vedette-fullbleed:hover .vedette-cta { border-color: var(--c-fff); }
 .eyebrow--clair { color: var(--rouge-ma2m-texte); text-shadow: none; }
-html body .menu-overlay { background: var(--fond) !important; }
+html body .menu-overlay { background: var(--rouge-mat) var(--site-fond) center 30% / cover no-repeat !important; }   /* (30/11/2026) la photo floutée de la page */
 .menu-overlay::before { background-image: url("../assets/logo-header-clair.png") !important;  filter: brightness(0) invert(1); }   /* menu sur le rouge (28/10/2026) : logo blanc */
 
 /* Bandeau cookies : carte blanche */
@@ -267,7 +272,7 @@ h3 { font-family: var(--mag-texte); font-weight: 600; letter-spacing: 0; }
 .eyebrow { font-family: var(--mag-texte); font-weight: 600; letter-spacing: 0.12em; color: var(--rouge-ma2m-texte); }
 .carte, .card { border-radius: var(--rayon-carte); }
 /* en-tête sur le rouge (comme les applications), pied de page en rouge profond (28/10/2026) */
-.site-header-v2 { background: var(--rouge-mat-a96) !important; border-bottom: 1px solid var(--lignes); }
+.site-header-v2 { background: var(--rouge-mat) var(--site-entete) center 70% / cover no-repeat !important; border-bottom: 1px solid var(--lignes); }   /* (30/11/2026) une bande de la photo sous le rouge mat */
 .site-header-v2 .logo-img-header { filter: brightness(0) invert(1); }   /* logo blanc sur le rouge (posé sur le lien : l'animation d'apparition du logo remet le filtre de l'image à zéro) */
 .site-footer { background: var(--sombre); border-top: 0; }
 .site-footer .footer-grille h3 { font-family: var(--mag-titre); font-weight: 800; text-transform: uppercase; font-size: 1.15rem; letter-spacing: 0.02em; }
@@ -286,7 +291,8 @@ h3 { font-family: var(--mag-texte); font-weight: 600; letter-spacing: 0; }
 /* Mur de photos derrière le titre des pages (28/10/2026, js/app.js murDeTitre) : huit visages très
    atténués sous un voile rouge mat qui s'épaissit vers le bas, comme la connexion de l'Administration */
 .avec-mur-titre { position: relative; isolation: isolate; overflow: hidden; padding-top: 4.5rem; padding-bottom: 2.6rem; min-height: 240px; }
-.mur-titre { position: absolute; inset: 0; z-index: -1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 3px; pointer-events: none; }
+.mur-titre { position: absolute; inset: 0; z-index: -1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 3px; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent); }   /* (30/11/2026) se fond dans la photo du fond */
 /* (11/11/2026, la propriétaire : « plus de voile blanc ») : photos pleines, sans transparence (à 42 %, elles se délavaient
    en rose sur le rouge) ; c'est le dégradé rouge mat posé dessus qui garde les titres lisibles */
 .mur-titre img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
@@ -299,13 +305,6 @@ h3 { font-family: var(--mag-texte); font-weight: 600; letter-spacing: 0; }
    - l'en-tête sur une bande de cette photo.
    Les fonds sont des images déjà floutées et teintées (assets/fonds/, ~3 Ko chacune, faites depuis les photos des
    couvertures assets/parcours/*-photo.webp) : aucun calcul de flou par le téléphone. */
-:root {
-  --display: 'Montserrat', system-ui, sans-serif;
-  --mag-titre: 'Montserrat', system-ui, sans-serif;
-  --police-titre: 'Montserrat', system-ui, sans-serif;
-  --site-fond: url("../assets/fonds/fond-talons.webp");
-  --site-entete: url("../assets/fonds/entete-talons.webp");
-}
 body:has(.site-header-v2) :is(h1, h2):not(.ee-accueil) { font-family: var(--display) !important; font-weight: 800 !important; text-transform: uppercase !important; letter-spacing: 0.005em; line-height: 1.06; }
 body:has(.site-header-v2) h3 { font-family: var(--display); font-weight: 700; }
 .u-lecteur-ecran { text-transform: none; }
@@ -329,20 +328,16 @@ body:has(.site-header-v2):not(:has(main.pc))::before {
 .mag-page.pair:not(.p-couv) { background-color: rgba(60, 12, 18, 0.28) !important; }
 .fond-anthracite { background-color: rgba(60, 12, 18, 0.34) !important; }
 
-/* l'en-tête : une bande de la photo, sous le rouge mat */
-.site-header-v2 { background: var(--rouge-mat) var(--site-entete) center 70% / cover no-repeat !important; }
 
 /* accueil : « MA2M » comme sur les couvertures des rubriques (blanc, Montserrat 800) */
 .p-couv .mag-logo { color: #fff !important; font-family: 'Montserrat', sans-serif !important; letter-spacing: -0.035em; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.35); }
 .p-couv .lignes .une, .p-couv .lignes .ligne, .p-couv .modele strong { font-family: 'Montserrat', sans-serif; }
 .p-couv .lignes .une { font-weight: 800; letter-spacing: 0.02em; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75), 0 1px 3px rgba(0, 0, 0, 0.6); }
-/* (le mur de photos des titres et l'ouverture de « Qui sommes-nous » se fondent dans la photo du fond au lieu de finir en rouge plein) */
-.mur-titre { -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent); }
+/* (l'ouverture de « Qui sommes-nous » se fond dans la photo du fond au lieu de finir en rouge plein) */
 .qsn-ouverture { background: transparent !important; }
 
 /* le menu (30/11/2026, capture de la propriétaire) : même design que le site — la photo floutée de la page en fond,
    les rubriques dans la police des couvertures (Montserrat), le grand « MA2M » en filigrane comme sur les couvertures */
-html body .menu-overlay { background: var(--rouge-mat) var(--site-fond) center 30% / cover no-repeat !important; }
 html body .menu-overlay .nav-links li a { font-family: 'Montserrat', sans-serif !important; font-weight: 800 !important; font-size: 1rem !important; letter-spacing: 0.08em !important; }
 html body .menu-overlay .nav-links li.menu-sous a { font-family: 'Montserrat', sans-serif !important; font-weight: 600 !important; font-size: 0.8rem !important; letter-spacing: 0.14em !important; }
 html body .menu-overlay::after { font: 800 clamp(8rem, 38vw, 26rem)/0.8 'Montserrat', sans-serif; letter-spacing: -0.035em; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.22); }

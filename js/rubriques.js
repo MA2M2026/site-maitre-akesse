@@ -64,7 +64,7 @@
     window.addEventListener('resize', mesurerEntete);
     window.addEventListener('resize', ajusterZoom);
     window.addEventListener('load', ajusterZoom);   // (les images de la fiche arrivées : sa vraie hauteur)
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterZoom);
+    if (document.fonts) document.fonts.ready.then(ajusterZoom, () => { /* polices indisponibles : la mesure du chargement suffit */ });
     main.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pc-continuer]');
       if (!b) return;
