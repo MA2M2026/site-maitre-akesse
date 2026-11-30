@@ -291,11 +291,15 @@ Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence
 - **Vidéo** (30/11/2026) : écran `#video` juste après la couverture (talons, Academy, Intégrer l'agence) ; la vidéo
   s'arrête quand on quitte l'écran. Vidéo des candidatures et des talons : **1 minute au plus**
   (`VIDEO_DUREE_MAX_SECONDES = 65`), allégée au maximum (`VIDEO_ALLEGEMENT_RAPIDE` : 640 px, ~3,5 Mo la minute).
-- **Résumé « comme son application »** (candidatures) : photos en grand, vidéo lisible, nom, âge, ville, WhatsApp,
-  e-mail, parent, mensurations, projet ou casting, message ; « Modifier » sur chaque partie ; plus de textes d'information.
+- **Résumé « comme son application »** (candidatures ET cours de talons, code partagé `Rubriques.recapPartie`,
+  `recapInfos`, `recapMedias` dans js/rubriques.js) : photos en grand, vidéo lisible, toutes les informations,
+  « Modifier » sur chaque partie. Talons (30/11/2026) : `#ct-recap` dessiné en haut de la dernière étape (`dessinerRecap`
+  dans js/cours-talons.js) : formule, durée ou séances, montant, créneaux, lieu ; moi ; parent (mineure) ; objectif et
+  niveau ; photos et vidéo. Les photos et la vidéo partent au moment d'« Envoyer » (choix de la propriétaire).
 - **Fin de l'envoi** (talons et candidatures) : « Restez sur cet écran » (`Rubriques.envoiCommence`), bouton rouge
-  inactif pendant l'envoi, puis bouton VERT « C'est envoyé ✓ Terminer » quand tout est arrivé (`Rubriques.envoiFini`) ;
-  le toucher ouvre « Félicitations ! ». Pas de bulle WhatsApp sur les écrans des rubriques (elle cachait la case et le bouton).
+  inactif pendant l'envoi ; quand tout est arrivé, l'avis devient vert « ✓ C'est envoyé ! » un court instant puis
+  « Félicitations ! » s'ouvre TOUT SEUL (`Rubriques.envoiFini`, 30/11/2026 : le bouton vert « Terminer » est retiré à la
+  demande de la propriétaire). Pas de bulle WhatsApp sur les écrans des rubriques (elle cachait la case et le bouton).
 - **Félicitations** : `Rubriques.feliciter(boite)` : rond, titre, pluie de paillettes (blanc, or, rouge mat).
 - Retour du téléphone : écran précédent ; une adresse directe (`#inscription`, `#candidature`, `#porte-equipe`) ouvre
   le bon écran. L'ancien système des « pages en écrans » (`js/pages-ecrans.js`) et le diaporama (`js/diaporama-luxe.js`)
@@ -361,8 +365,18 @@ visité le vrai site en lecture seule et fait les envois sur la copie locale (ba
 - Recherche du Book : mots anglais compris (English, French, dark skin…) ; petites fautes d'anglais corrigées.
 - Message au parent après l'envoi d'une mineure ; lien « Pas encore de code ? » sur la page Inscription.
 - Envois publics très nombreux à la même minute : la page réessaie jusqu'à ~4 min 30 (`insererAvecPatience`, js/app.js).
-  Les limites de la base (`formulaire_public_enregistrer` : candidature 60/min et 6 par adresse, talons 30/min et 3 par
-  adresse) restent à revoir avec la propriétaire (SQL à coller par elle).
+  Limites de la base (`formulaire_public_enregistrer`, SQL `supabase-limites-afflux.sql` collé par la propriétaire et
+  vérifié) : candidature 300/min et 20 par adresse, talons 150/min et 20 par adresse, recruteur et contact 60/10.
+- **Réponses de la propriétaire (30/11/2026)** :
+  - Taille : minimum 1,75 m (femmes) et 1,85 m (hommes) pour les ADULTES seulement ; dès 14 ans, pas de taille
+    minimale avant 18 ans, avec l'accord d'un parent (pages Academy FR/EN et documentation PDF Academy).
+  - Talons pour une mineure : la case d'accord devient l'accord nominatif du parent (`majAccordParent`, js/app.js,
+    partagé avec la candidature). Essai : test-cours-talons.js.
+  - Google Analytics : chargé SEULEMENT après « Accepter » (js/analytics-config.js, `window.ma2mChargerGoogle`) ; rien
+    avant le choix ni après « Refuser ». Essai : test-analytics-consentement.js.
+  - Mentions légales (RCCM, forme juridique, responsable) : plus tard.
+- Base d'essai : `scripts/base-essai/essais-avant-refonte.sql` (une mannequin d'essai datée pour que l'ancien essai
+  passe encore avant la refonte).
 
 ## 📄 Documents PDF (charte commune, 29/11/2026)
 `outils/documents-ma2m/charte-documents.css` (rouge mat, charbon, blanc ; jamais de rose) ; fabrication :

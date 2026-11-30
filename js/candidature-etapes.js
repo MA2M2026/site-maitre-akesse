@@ -198,35 +198,15 @@
   }
   // (30/11/2026, propriétaire) pages des rubriques : le résumé COMPLET, comme son application dans la main : ses photos
   // en grand, sa vidéo, son nom et toutes ses informations ; « Modifier » sur chaque partie
-  function partie(titre, etape, contenu) {
-    const d = el('section', 'lx-recap-ligne pc-recap-partie');
-    const h = el('div', 'pc-recap-tete'); h.appendChild(el('h4', '', titre));
-    const c = el('button', 'lx-changer', T('Modifier', 'Edit')); c.type = 'button'; c.dataset.boutonLibre = ''; c.addEventListener('click', () => montrer(etape)); h.appendChild(c);
-    d.appendChild(h); d.appendChild(contenu); recap.appendChild(d);
-  }
-  function infos(lignes) {
-    const dl = el('dl', 'pc-recap-infos');
-    lignes.filter((l) => l[1]).forEach(([t, v]) => { dl.appendChild(el('dt', '', t)); dl.appendChild(el('dd', '', v)); });
-    return dl;
-  }
-  let adresseVideo = null;
+  // (le récapitulatif : parties, informations, photos et vidéo dessinées par le code partagé, js/rubriques.js)
+  const partie = (titre, etape, contenu) => window.Rubriques.recapPartie(recap, titre, () => montrer(etape), contenu);
+  const infos = (lignes) => window.Rubriques.recapInfos(lignes);
   function dessinerResumeApplication() {
     recap.textContent = '';
     const premiere = projet ? numeroDe('casting') : utile(numeroDe('projet')) ? numeroDe('projet') : utile(numeroDe('experience')) ? numeroDe('experience') : 0;
-    // photos et vidéo, en grand
-    const medias = el('div', 'pc-recap-medias');
-    const vign = el('span', 'lx-vignettes');
-    document.querySelectorAll('.pc-cases .pc-case--pleine img').forEach((img) => { const i = el('i'); i.style.backgroundImage = 'url("' + img.src + '")'; vign.appendChild(i); });
-    medias.appendChild(vign);
+    // photos et vidéo, en grand (la vidéo se lit)
     const v = typeof videoChoisie !== 'undefined' ? videoChoisie : null;
-    if (v) {
-      if (adresseVideo) URL.revokeObjectURL(adresseVideo);
-      adresseVideo = URL.createObjectURL(v);
-      const vid = el('video', 'pc-recap-video'); vid.src = adresseVideo; vid.controls = true; vid.playsInline = true; vid.preload = 'metadata'; vid.muted = true;
-      medias.appendChild(vid);
-    } else medias.appendChild(el('p', 'pc-recap-attente', T('Votre vidéo est en préparation…', 'Your video is being prepared…')));
-    const n = typeof photosSelectionnees !== 'undefined' ? photosSelectionnees.length : 0;
-    medias.appendChild(el('p', 'pc-recap-compte', (n + ' photo' + (n > 1 ? 's' : '')) + ' · ' + (v ? T('vidéo ajoutée', 'video added') : T('vidéo en préparation', 'video being prepared'))));
+    const medias = window.Rubriques.recapMedias([...document.querySelectorAll('.pc-cases .pc-case--pleine img')].map((img) => img.src), v, !v);
     partie(T('Mes photos et ma vidéo', 'My photos and video'), numeroDe('medias'), medias);
     // vous
     const civ = val('ca-genre') === 'homme' ? T('Monsieur', 'Mr') : texteOption('ca-civilite');
@@ -324,7 +304,7 @@
       if (!e.detail || !e.detail.complet || !window.Rubriques) return;
       if (e.detail.mineur) envoiMineur = true;
       const ecran = form.closest('.pc-ecran'); if (ecran && ecran.hidden) window.Rubriques.montrerId(ecran.id);
-      // (30/11/2026, propriétaire) tout est arrivé (jauges vertes) : bouton VERT ; le toucher ouvre « Félicitations ! »
+      // (30/11/2026, propriétaire) tout est arrivé (jauges vertes) : « Félicitations ! » s'ouvre tout seul
       window.Rubriques.envoiFini(navResume, () => {
         const merci = el('div', 'ct-merci');
         [$('ca-msg'), $('ca-fiche-inscription')].filter(Boolean).forEach((x) => merci.appendChild(x));

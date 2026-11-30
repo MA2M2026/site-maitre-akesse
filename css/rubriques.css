@@ -406,6 +406,7 @@ html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscrol
 .pc-recap-medias .lx-vignettes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .pc-recap-medias .lx-vignettes i { display: block; aspect-ratio: 3 / 4; border-radius: 12px; background-size: cover; background-position: center; width: auto; height: auto; }
 .pc-recap-video { display: block; width: 100%; max-height: 60vh; margin-top: 10px; border-radius: 12px; }
+@media (min-width: 700px) { .pc-recap-medias .lx-vignettes { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .pc-recap-video { width: auto; max-width: 100%; margin-inline: auto; } }
 .pc-recap-compte, .pc-recap-attente { margin: 8px 0 0; font-size: 13px; color: rgba(255,255,255,0.85); }
 .pc-recap-nom { margin: 0 0 6px; font: 800 23px/1.1 'Montserrat', sans-serif; text-transform: uppercase; color: #fff; }
 .pc-recap-infos { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
@@ -414,8 +415,12 @@ html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscrol
 
 /* ---------- envoi : bouton rouge inactif pendant l'envoi, puis VERT ; « Restez sur cet écran » ---------- */
 .pc .pc-form #btn-envoyer:disabled, .pc .pc-form #ct-envoyer:disabled { opacity: 0.6; cursor: not-allowed; }
-.pc .pc-continuer.pc-vert { background: #1F8A4C !important; border-color: rgba(255,255,255,0.5) !important; color: #fff !important; animation: pc-vert-arrive 0.5s ease; }
+/* (30/11/2026) plus de bouton vert « Terminer » : l'avis devient vert « C'est envoyé ! » puis Félicitations s'ouvre seul */
+.pc-reste.pc-reste--fini { background: #1F8A4C; border-color: rgba(255,255,255,0.5); animation: pc-vert-arrive 0.5s ease; }
 @keyframes pc-vert-arrive { from { transform: scale(0.94); opacity: 0.4; } to { transform: none; opacity: 1; } }
+/* récapitulatif des cours de talons (avant « Envoyer ») */
+.ct-recap-titre { margin: 4px 0 10px; font: 800 18px/1.2 'Montserrat', sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
+.ct-recap { margin-bottom: 18px; }
 .pc-reste { margin: 10px 0; padding: 12px 14px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.6); background: rgba(255,255,255,0.12); color: #fff; font-weight: 700; font-size: 14px; }
 
 /* la bulle WhatsApp cachait la case à cocher et le bouton : pas de bulle sur les écrans des rubriques */
