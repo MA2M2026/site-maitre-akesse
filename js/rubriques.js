@@ -97,15 +97,21 @@
   }
   // ---------- l'envoi (30/11/2026, propriétaire) : pendant l'envoi, « Restez sur cet écran » et le bouton rouge reste
   // inactif ; quand tout est arrivé (jauges vertes), un bouton VERT « Terminer ✓ » ; le toucher ouvre « Félicitations ! »
-  function envoiCommence(avant) {
+  // (msg : le message du formulaire ; dès qu'il affiche une erreur, l'avis disparaît : plus de confirmation à attendre)
+  function envoiCommence(avant, msg) {
     let a = document.querySelector('.pc-reste');
     if (!a && avant) {
       a = document.createElement('p'); a.className = 'pc-reste'; a.setAttribute('role', 'status');
       a.textContent = T('📱 Restez sur cet écran pendant l’envoi : votre confirmation s’affichera ici dans un instant.', '📱 Please stay on this screen while sending: your confirmation will appear here in a moment.');
       avant.before(a);
+      if (msg && typeof MutationObserver === 'function') {
+        const o = new MutationObserver(() => { if (msg.classList.contains('err')) { envoiAnnule(); o.disconnect(); } });
+        o.observe(msg, { attributes: true, attributeFilter: ['class'] });
+      }
     }
     return a;
   }
+  function envoiAnnule() { const r = document.querySelector('.pc-reste'); if (r) r.remove(); }
   function envoiFini(nav, action) {
     const r = document.querySelector('.pc-reste'); if (r) r.remove();
     if (!nav) { action(); return; }
@@ -118,5 +124,5 @@
   }
   // montrerId : sans nouvelle entrée d'historique (reprise d'un envoi…) ; aller : avec (le Retour du téléphone revient)
   const indexDe = (id) => ecrans.findIndex((s) => s.id === id);
-  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir, envoiCommence, envoiFini };
+  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir, envoiCommence, envoiFini, envoiAnnule };
 })();

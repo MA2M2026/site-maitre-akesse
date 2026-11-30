@@ -556,7 +556,7 @@
       else if (typeof merci.scrollIntoView === 'function') merci.scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
     if (window.Rubriques && !error) { merci.classList.add('u-hidden'); window.Rubriques.envoiFini(form.querySelector('.ct-boutons'), finir); }
-    else finir();
+    else { if (window.Rubriques) window.Rubriques.envoiAnnule(); finir(); }
   }
 
   form.addEventListener('submit', async (e) => {
@@ -572,7 +572,7 @@
       if (videoRequise() && !video && !videoEnPreparation) { montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       // (le message et les jauges d'abord : la préparation de la vidéo peut prendre un moment)
       envoiEnCours = true; $('ct-envoi-jauges').classList.remove('u-hidden');
-      if (window.Rubriques) window.Rubriques.envoiCommence($('ct-envoi-jauges'));   // (« Restez sur cet écran pendant l'envoi »)
+      if (window.Rubriques) window.Rubriques.envoiCommence($('ct-envoi-jauges'), msg);   // (« Restez sur cet écran pendant l'envoi »)
       afficherMsg(msg, T('Préparation de votre vidéo…', 'Preparing your video…'), 'ok');
       if (videoEnPreparation) await videoEnPreparation;
       if (!video && $('ct-video').files && $('ct-video').files.length) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Votre vidéo n’a pas pu être préparée : retirez-la ou choisissez-en une autre (1 minute au plus).', 'Your video could not be prepared: remove it or choose another one (1 minute at most).'), $('ct-video')); return; }

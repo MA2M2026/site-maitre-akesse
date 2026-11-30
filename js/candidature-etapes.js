@@ -224,7 +224,7 @@
     partie(T('Mes photos et ma vidéo', 'My photos and video'), numeroDe('medias'), medias);
     // vous
     const civ = val('ca-genre') === 'homme' ? T('Monsieur', 'Mr') : texteOption('ca-civilite');
-    const ville = [val('ca-ville') === '__autre__' ? val('ca-ville-autre') : val('ca-ville'), val('ca-commune') && val('ca-commune') !== '__autre__' ? val('ca-commune') : val('ca-commune-autre')].filter(Boolean).join(', ');
+    const ville = [val('ca-ville') === '__autre__' ? val('ca-ville-autre') : val('ca-ville'), val('ca-commune') === '__autre__' ? val('ca-commune-autre') : val('ca-commune')].filter(Boolean).join(', ');
     const vous = el('div'); vous.appendChild(el('p', 'pc-recap-nom', [civ, val('ca-nom')].filter(Boolean).join(' ')));
     vous.appendChild(infos([[T('Âge', 'Age'), $('ca-majorite') && $('ca-majorite').value ? texteOption('ca-majorite') : ''], [T('Ville', 'City'), ville],
       ['WhatsApp', [val('ca-indicatif'), val('ca-telephone-numero')].filter(Boolean).join(' ')], [T('E-mail', 'Email'), val('ca-email')], [T('Genre', 'Gender'), texteOption('ca-genre')]]));
@@ -311,7 +311,7 @@
       etat: $('ca-video-info'), prete: () => typeof videoChoisie !== 'undefined' && !!videoChoisie, titre: T('Votre vidéo de présentation', 'Your introduction video'), aide: T('Seule ou seul, face à la caméra · 1 minute au plus', 'Alone, facing the camera · 1 minute at most'),
     });
     // envoi réussi (js/formulaire-candidature.js) : « Félicitations ! » avec des paillettes (js/rubriques.js)
-    form.addEventListener('submit', () => { if (window.Rubriques) window.Rubriques.envoiCommence($('ca-msg')); }, true);
+    form.addEventListener('submit', () => { if (window.Rubriques) window.Rubriques.envoiCommence($('ca-msg'), $('ca-msg')); }, true);
     document.addEventListener('ma2m:candidature-envoyee', (e) => {
       if (!e.detail || !e.detail.complet || !window.Rubriques) return;
       const ecran = form.closest('.pc-ecran'); if (ecran && ecran.hidden) window.Rubriques.montrerId(ecran.id);
