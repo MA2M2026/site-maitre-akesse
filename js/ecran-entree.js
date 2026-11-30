@@ -51,12 +51,41 @@
   // arrivait directement à « Bienvenue » sans voir le logo (visite du site en ligne, 21/10/2026).
   var tAnim = 0, derniere = 0, ferme = false, boucle = 0;
 
+  // (30/11/2026, propriétaire : « qu'on voie la photo entièrement, sans voile rouge ; une photo toutes les 3 secondes,
+  // sans nom ») derrière « Bienvenue » et les boutons, les photos des couvertures des rubriques (mannequins adultes,
+  // validées par la propriétaire) passent l'une après l'autre. Chaque photo n'est chargée qu'au moment de passer.
+  var PHOTOS = ['talons', 'academie', 'representation', 'casting', 'integrer'].map(function (n) { return '/assets/parcours/' + n + '-photo.webp'; });
+  var minuterieDiapo = 0;
+  function diaporama() {
+    var boite = el('div', 'ee-diapo', ecran), vues = [], k = 0;
+    boite.setAttribute('aria-hidden', 'true');
+    function poser(i) {
+      if (!vues[i]) { vues[i] = el('div', 'ee-photo', boite); vues[i].style.backgroundImage = 'url("' + PHOTOS[i] + '")'; }
+      return vues[i];
+    }
+    poser(0).classList.add('ee-vue');
+    if (calme) return;   // (mouvements réduits demandés par le téléphone : une seule photo, fixe)
+    // le défilement commence quand l'animation du logo (qui cache tout) est finie
+    minuterieDiapo = setTimeout(function () {
+      poser(1);   // la suivante se charge pendant que la première est affichée
+      minuterieDiapo = setInterval(function () {
+        var avant = poser(k);
+        k = (k + 1) % PHOTOS.length;
+        poser(k).classList.add('ee-vue');
+        avant.classList.remove('ee-vue');
+        poser((k + 1) % PHOTOS.length);
+      }, 3000);
+    }, DEBUT_CHOIX * 1000);
+  }
+
   function construire() {
     ecran = el('div', 'ee');
     ecran.setAttribute('role', 'dialog');
     ecran.setAttribute('aria-modal', 'true');
     ecran.setAttribute('aria-label', TEXTES.bienvenue);
     ecran.tabIndex = -1;
+
+    diaporama();
 
     // « Bienvenue » découpé en lettres (et un point par lettre pour le cercle)
     zone = el('h2', 'ee-accueil', ecran);
@@ -261,6 +290,7 @@
     if (ferme) return;
     ferme = true;
     cancelAnimationFrame(boucle);
+    clearTimeout(minuterieDiapo); clearInterval(minuterieDiapo);
     retenir();
     document.removeEventListener('keydown', clavier);
     removeEventListener('resize', mesurer);

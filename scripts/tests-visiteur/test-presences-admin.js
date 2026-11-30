@@ -54,7 +54,9 @@ function moisSimule(corps) {
     // a un contour rouge bien visible, sans passer la souris dessus
     await p.mouse.move(0, 0);
     const contours = await p.$$eval('.pr-grille tbody .pr-case:not(.e-present):not(.e-excuse):not(.e-absent):not(.e-annulee):not(.e-vacances):not(.e-avant_entree)', (l) => l.map((b) => { const c = getComputedStyle(b); return [c.borderTopColor, c.borderTopStyle, c.opacity]; }));
-    ok(contours.length > 0 && contours.every(([couleur, , opacite]) => /rgba?\(124, 33, 40/.test(couleur) && opacite === '1'), n + 'cases vides et à venir : contour rouge bien visible sans survol (' + contours.length + ' cases)');
+    // (30/11/2026) en fin de mois, tous les dimanches peuvent déjà être remplis : aucune case vide à vérifier ce jour-là
+    const auj = new Date(), fin = new Date(auj.getFullYear(), auj.getMonth() + 1, 0), moisFini = auj.getDate() > fin.getDate() - fin.getDay();
+    ok((contours.length > 0 || moisFini) && contours.every(([couleur, , opacite]) => /rgba?\(124, 33, 40/.test(couleur) && opacite === '1'), n + 'cases vides et à venir : contour rouge bien visible sans survol (' + contours.length + ' cases)');
     // (01/11/2026, choix A de la propriétaire) « Ne vient plus » : mise en pause d'un toucher, motif demandé, décidée aussitôt
     ok((await p.$$('.pr-grille tbody [data-action="presences-pause"]')).length === 3, n + 'chaque mannequin active a son bouton « Ne vient plus »');
     await p.click('.pr-grille tbody [data-action="presences-pause"][data-mannequin="r3"]'); await p.waitForTimeout(900);

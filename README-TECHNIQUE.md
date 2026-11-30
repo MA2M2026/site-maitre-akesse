@@ -304,6 +304,39 @@ Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence
   Miss ou de beauté → 5 cases (visage, en pied, profil, de dos, au choix) et la vidéo obligatoires ; sinon 1 case
   « En pied », vidéo facultative (`photosMin`, `videoRequise`, `js/cours-talons.js`).
 
+## 🖼️ Tout le site au design des rubriques (30/11/2026, demande de la propriétaire ; sauf le pied de page)
+
+Tout est dans la fin de `css/charte-ma2m.css`. Cette feuille est aussi chargée par l'application des mannequins, le
+reçu, etc. : les règles du nouveau design visent donc seulement les pages qui ont l'en-tête du site
+(`body:has(.site-header-v2)`) ; essai : test-ecran-entree.js (fond photo sur Services, pas dans /app/).
+- **Titres** : `h1` et `h2` en Montserrat 800, en capitales (la police des couvertures) ; les variables
+  `--display`, `--mag-titre`, `--police-titre` pointent sur Montserrat. Les textes restent en Work Sans.
+- **Fond photo** : `body::before` est un calque fixe avec une photo de mannequin déjà floutée et teintée de rouge mat
+  (`assets/fonds/fond-*.webp`, ~5 Ko, faites depuis `assets/parcours/*-photo.webp` : Pillow, flou 7, voile rouge
+  multiplié à 74 %). Aucun flou n'est calculé par le téléphone. La photo dépend de la page (`data-page` de l'en-tête,
+  sélecteurs `body:has(...)`) ; par défaut celle des talons. Les pages des rubriques (`main.pc`) gardent leur propre fond.
+- Les grandes bandes rouges pleines (pages du magazine de l'accueil, `.fond-anthracite`) deviennent transparentes ou
+  légèrement voilées ; le mur de photos des titres se fond vers le bas (masque).
+- **En-tête** : une bande de la même photo (`assets/fonds/entete-*.webp`).
+- **Accueil** : « MA2M » du diaporama en blanc, Montserrat 800, comme sur les couvertures.
+- Ne jamais utiliser la photo d'une mineure pour ces fonds.
+- `h1, h2` en capitales sauf « Bienvenue sur notre site » (`.ee-accueil`, écriture manuscrite Allison).
+- **Écran de bienvenue** (`js/ecran-entree.js`, `diaporama`) : les 5 photos des couvertures passent derrière, NETTES et
+  sans voile (choix de la propriétaire), une toutes les 3 s, sans nom ; chaque photo est chargée au moment de passer.
+  Boutons et bouton « marche » en rouge mat pour rester lisibles sur les photos.
+- **Tablette couchée** (écran tactile de 1100 px et plus) : mise en page tablette des rubriques, en plein écran
+  (`(pointer: coarse)` dans `css/rubriques.css`) ; la mise en page « ordinateur » est réservée à la souris.
+  `ajusterZoom` (js/rubriques.js) réduit l'agrandissement de la fiche jusqu'à ce qu'elle tienne dans l'écran.
+- **Menu** : la photo floutée de la page sous le voile rouge, rubriques en Montserrat 800, « MA2M » en filigrane.
+  (Essais du 30/11 refusés par la propriétaire, à ne pas refaire sans elle : photos nettes ou sans voile rouge sur les
+  pages, bande rouge à gauche du menu. Elle décidera plus tard.)
+- **Vidéo des rubriques en plein écran** (`.pc-video`, `object-fit: cover`) : d'un bord à l'autre, seule la bande
+  « Continuer » reste en bas ; essai dans test-rubriques.js.
+- test-lisibilite-photos.js ne mesure pas les couvertures des rubriques (`.pc-couv`) : lettres blanches sur la photo
+  sans voile, choix de la propriétaire (contraste faible sur les photos claires d'Intégrer l'agence et de l'Academy).
+- **« Télécharger la documentation »** (`.pc-doc`) : pastille en verre, bord blanc, rond blanc à flèche qui rebondit,
+  étiquette PDF, reflet et halo ; compacte et centrée sur téléphone.
+
 ## 📄 Documents PDF (charte commune, 29/11/2026)
 `outils/documents-ma2m/charte-documents.css` (rouge mat, charbon, blanc ; jamais de rose) ; fabrication :
 `node outils/documents-ma2m/faire-pdf.js <doc.html> <sortie.pdf> [aperçus]`. Ce script **aplatit** les photos à calques

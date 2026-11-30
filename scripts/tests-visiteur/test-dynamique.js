@@ -36,7 +36,8 @@ const donneeDe = (html, id) => JSON.parse((html.match(new RegExp('<script type="
     // (phase 2, 02/11/2026) les visages sont écrits dans la page elle-même : 8 au hasard parmi les 10, petites versions
     const murHtml = ((pages[chemin] || '').match(/<div class="mur-titre" aria-hidden="true">([\s\S]*?)<\/div>/) || [])[1] || '';
     const visages = [...murHtml.matchAll(/<img alt="" decoding="async"(?: fetchpriority="high")? src="([^"]+)">/g)].map((m) => m[1]);
-    ok(visages.length === 8 && visages.every((u) => /^https:\/\/x\/\d-p\.jpg$/.test(u)) && /class="avec-mur-titre/.test(pages[chemin]), chemin + ' : les visages du mur de photos sont écrits dans la page (8 petites versions)');
+    // (depuis le 29/11/2026, « Postuler à un casting » commence par la couverture « MA2M » des rubriques : plus de mur de photos)
+    if (!/candidature$/.test(chemin)) ok(visages.length === 8 && visages.every((u) => /^https:\/\/x\/\d-p\.jpg$/.test(u)) && /class="avec-mur-titre/.test(pages[chemin]), chemin + ' : les visages du mur de photos sont écrits dans la page (8 petites versions)');
   }
   ok((donneeDe(pages.candidature, 'page-donnees') || {}).projets?.[0]?.nom === 'Défilé Cacao <b>' && !pages.candidature.includes('Défilé Cacao <b>'), 'candidature : la liste des castings ouverts est dans la page (texte protégé)');
 
@@ -53,7 +54,7 @@ const donneeDe = (html, id) => JSON.parse((html.match(new RegExp('<script type="
     await p.route(/https:\/\/x\//, (r) => r.fulfill({ status: 200, contentType: 'image/jpeg', body: image }));
     await p.route(new RegExp('/' + chemin + '$'), (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: pages[chemin] }));
     await p.goto('http://127.0.0.1:' + PORT + '/' + chemin, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
-    ok((await p.$$('.mur-titre img')).length === 8 && !demandes.length && !errs.length, chemin + ' : le mur de photos s’affiche sans rien demander à la base (' + demandes.join(', ') + ') ' + errs.join(' | '));
+    ok((chemin === 'candidature' || (await p.$$('.mur-titre img')).length === 8) && !demandes.length && !errs.length, chemin + ' : le mur de photos s’affiche sans rien demander à la base (' + demandes.join(', ') + ') ' + errs.join(' | '));
     if (chemin === 'candidature') ok(/Défilé Cacao <b>/.test(await p.textContent('#ca-projet')), 'candidature : le casting ouvert est proposé dans la liste');
   }
   await b.close();

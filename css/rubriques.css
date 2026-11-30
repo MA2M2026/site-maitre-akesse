@@ -33,13 +33,35 @@
 .pc-fiche .pc-chapo { margin: 0 0 6px; font-size: 14px; line-height: 1.5; opacity: 0.92; }
 .pc-fiche .pc-bloc { background: #fff; color: var(--pc-charbon); border-radius: 16px; padding: 16px 18px; }
 .pc-fiche .pc-bloc small { font: 700 10.5px 'Montserrat', sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: var(--pc-rouge); }
-.pc-fiche .pc-bloc h3 { font: 500 26px/1.1 'Cormorant Garamond', serif; margin: 2px 0 4px; color: var(--pc-charbon); }
+.pc-fiche .pc-bloc h3 { font: 700 21px/1.15 'Montserrat', sans-serif; margin: 2px 0 4px; color: var(--pc-charbon); }
 .pc-fiche .pc-bloc p { margin: 0; font-size: 13px; color: var(--pc-gris); line-height: 1.45; }
 .pc-fiche .pc-bloc .pc-prix { margin-top: 8px; font: 800 20px 'Montserrat', sans-serif; color: var(--pc-rouge); }
 .pc-fiche .pc-bloc .pc-prix span { font: 600 12px 'Montserrat', sans-serif; color: var(--pc-gris); margin-left: 4px; }
 .pc-fiche .pc-doc { display: flex; gap: 12px; align-items: center; border: 1.5px solid rgba(255,255,255,0.65); border-radius: 14px; padding: 14px 16px; color: #fff; text-decoration: none; font: 700 14px 'Montserrat', sans-serif; }
 .pc-fiche .pc-doc i { font-style: normal; font-size: 22px; }
 .pc-fiche .pc-doc small { display: block; font: 500 12px 'Montserrat', sans-serif; opacity: 0.88; margin-top: 2px; }
+/* (30/11/2026, propriétaire : « le bouton Télécharger, beaucoup plus visible », puis « pas blanc, moins large sur
+   téléphone ») une pastille en verre comme les cartes de la fiche, bord blanc épais, un rond blanc avec la flèche rouge
+   qui rebondit, l'étiquette « PDF », un reflet qui passe et un halo qui respire ; sur téléphone, juste la taille du texte */
+.pc-fiche .pc-doc { position: relative; overflow: hidden; align-self: flex-start; width: auto; max-width: 100%; padding: 10px 14px 10px 10px; border-radius: 999px;
+  background: rgba(255,255,255,0.14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 2px solid #fff; color: #fff;
+  box-shadow: 0 0 0 0 rgba(255,255,255,0.5); animation: pc-doc-halo 2.6s ease-out infinite; }
+.pc-fiche .pc-doc i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--rouge-mat, #7C2128); font-size: 18px; animation: pc-doc-fleche 1.6s ease-in-out infinite; }
+.pc-fiche .pc-doc span { text-transform: uppercase; letter-spacing: 0.03em; font-size: 13px; }
+.pc-fiche .pc-doc small { text-transform: none; letter-spacing: 0; }
+.pc-fiche .pc-doc::before { content: "PDF"; order: 3; flex: none; padding: 3px 7px; border-radius: 6px; background: #fff; color: var(--rouge-mat, #7C2128); font: 800 10.5px 'Montserrat', sans-serif; letter-spacing: 0.08em; }
+.pc-fiche .pc-doc::after { content: ""; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.28), transparent); transform: skewX(-18deg); animation: pc-doc-reflet 3.2s ease-in-out infinite; pointer-events: none; }
+@media (max-width: 599px) {
+  .pc-fiche .pc-doc { align-self: center; gap: 9px; }
+  .pc-fiche .pc-doc small, .pc-fiche .pc-doc::before { display: none; }
+  .pc-fiche .pc-doc span { white-space: nowrap; font-size: 11.5px; letter-spacing: 0; }
+  .pc-fiche .pc-doc i { width: 30px; height: 30px; font-size: 16px; }
+}
+@media (max-width: 359px) { .pc-fiche .pc-doc span { white-space: normal; } }
+@keyframes pc-doc-halo { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.5); } 70%, 100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
+@keyframes pc-doc-fleche { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes pc-doc-reflet { 0%, 55% { left: -40%; } 100% { left: 120%; } }
+@media (prefers-reduced-motion: reduce) { .pc-fiche .pc-doc, .pc-fiche .pc-doc i, .pc-fiche .pc-doc::after { animation: none; } }
 .pc-fiche .pc-pied { margin-top: auto; padding-top: 8px; }
 
 /* ---------- formulaire : une question par écran, sur fond blanc ---------- */
@@ -55,7 +77,7 @@
 .pc-progres #ct-retour.u-hidden, .pc-progres .pc-retour.u-hidden { visibility: hidden; display: inline-block !important; }
 .pc-form .ct-etape { border: 0; padding: 0; margin: 0; }
 .pc-form .ct-etape-titre { display: block; margin: 18px 0 10px; }
-.pc-form .ct-etape-titre h3 { font: 500 clamp(30px, 8.4vw, 38px)/1.08 'Cormorant Garamond', serif; color: var(--pc-charbon); margin: 0; }
+.pc-form .ct-etape-titre h3 { font: 800 clamp(24px, 6.6vw, 31px)/1.08 'Montserrat', sans-serif; text-transform: uppercase; color: var(--pc-charbon); margin: 0; }
 .pc-form .ct-consigne { display: none; }
 .pc-form label, .pc-form .ct-label { color: var(--pc-charbon); }
 .pc-form .ct-aide, .pc-form .ct-info { color: var(--pc-gris); }
@@ -273,7 +295,7 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 
 /* (29/11/2026, propriétaire : « sur tablette et ordinateur, en plein écran, comme sur les téléphones ») ordinateur :
    la fiche et le formulaire ne restent plus dans une colonne de téléphone au milieu : ils s'élargissent et tout grandit */
-@media (min-width: 1100px) {
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
   .pc { --pc-largeur: min(92vw, 1040px); }
   .pc-fiche .pc-dedans, .pc .pc-form .container, .pc .pc-form .ca-1 { max-width: var(--pc-largeur); padding-left: 40px; padding-right: 40px; }
   .pc-couv .pc-bas { max-width: var(--pc-largeur); }
@@ -287,12 +309,13 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
   .pc-fiche .pc-chapo { font-size: 18px; }
   .pc-fiche .pc-bloc { padding: 22px 26px; }
   .pc-fiche .pc-bloc small { font-size: 12.5px; }
-  .pc-fiche .pc-bloc h3 { font-size: 34px; }
+  .pc-fiche .pc-bloc h3 { font-size: 27px; }
   .pc-fiche .pc-bloc p { font-size: 16px; }
   .pc-fiche .pc-bloc .pc-prix { font-size: 26px; }
-  .pc-fiche .pc-doc { padding: 18px 22px; font-size: 17px; }
+  .pc-fiche .pc-doc { padding: 12px 22px 12px 12px; font-size: 17px; }
+  .pc-fiche .pc-doc span { font-size: 15px; }
   /* le formulaire */
-  .pc-form .ct-etape-titre h3 { font-size: clamp(42px, 4.8vw, 58px); }
+  .pc-form .ct-etape-titre h3 { font-size: clamp(34px, 3.8vw, 46px); }
   .pc-form label, .pc-form .ct-label, .pc-form .ct-aide, .pc-form .ca-7, .pc-form p { font-size: 17px; }
   .pc-form input[type="text"], .pc-form input[type="tel"], .pc-form input[type="date"], .pc-form input[type="email"], .pc-form select, .pc-form textarea { min-height: 60px; font-size: 18px; }
   .pc-form .ct-choix, .pc-form .ct-parcours-choix, .pc-form .ct-facon, .pc .pc-choix { min-height: 140px; }
@@ -310,10 +333,10 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
   .pc-progres .pc-barre { height: 7px; }
 }
 /* ordinateur : les blocs de la fiche côte à côte, les grandes cartes du formulaire sur deux colonnes */
-@media (min-width: 1100px) {
+@media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
   .pc-fiche .pc-dedans { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); align-content: center; }
   .pc-fiche .pc-dedans > h2, .pc-fiche .pc-dedans > .pc-chapo, .pc-fiche .pc-dedans > .pc-doc, .pc-fiche .pc-dedans > .pc-pied { grid-column: 1 / -1; }
-  .pc-fiche .pc-dedans > .pc-doc { justify-self: start; min-width: 420px; }
+  .pc-fiche .pc-dedans > .pc-doc { justify-self: start; }
   .pc-form .pc-cartes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .pc-form .pc-cartes .pc-choix { margin: 0; }
 }
@@ -326,7 +349,7 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
 
 /* (29/11/2026, propriétaire : « sur tablette, ça paraît trop petit ; toute la largeur, une bonne immersion ») tablette :
    l'écran du téléphone agrandi à toute la largeur (même mise en page, tout en plus grand) */
-@media (min-width: 600px) and (max-width: 1099px) {
+@media (min-width: 600px) and (max-width: 1099px), (min-width: 1100px) and (pointer: coarse) {
   .pc { --pc-zoom: 1.45; }
   .pc-fiche .pc-dedans, .pc .pc-form .container, .pc .pc-form .ca-1, .pc-couv .pc-bas { max-width: none; zoom: var(--pc-zoom); }
   .pc-fiche .pc-dedans, .pc .pc-form .container, .pc .pc-form .ca-1 { padding-left: 24px; padding-right: 24px; }
@@ -334,7 +357,12 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
   .pc-fiche .pc-pied, .pc-form .ct-boutons { zoom: var(--pc-zoom); padding-left: 24px; padding-right: 24px; }
   .pc-cases { max-width: none; }
 }
-@media (min-width: 840px) and (max-width: 1099px) { .pc { --pc-zoom: 1.7; } }
+@media (min-width: 840px) and (max-width: 1099px), (min-width: 1100px) and (pointer: coarse) { .pc { --pc-zoom: 1.7; } }
+/* (30/11/2026, propriétaire : titres en Montserrat comme les couvertures, css/charte-ma2m.css) */
+/* (30/11/2026, propriétaire : « sur tablette, il faut que ça prenne tout l'écran ») une tablette tenue à l'horizontale
+   (écran tactile de 1100 px et plus) garde la mise en page tablette, en plein écran, au lieu de celle de l'ordinateur ;
+   l'ordinateur (souris) garde la sienne. Écran peu haut : un peu moins agrandi pour que la fiche tienne. */
+@media (min-width: 1100px) and (pointer: coarse) and (max-height: 900px) { .pc { --pc-zoom: 1.4; } }
 
 /* (29/11/2026, propriétaire : « l'écran doit être fixe ») pages des rubriques : ni bas de page, ni bouton
    « Appli MA2M » par-dessus « Continuer » ; la page ne défile plus, chaque écran occupe exactement l'écran (s'il est
@@ -354,7 +382,7 @@ html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscrol
   .pc-fiche .pc-bloc h3 { font-size: 21px; margin: 1px 0 2px; }
   .pc-fiche .pc-bloc p { font-size: 12px; line-height: 1.38; }
   .pc-fiche .pc-bloc .pc-prix { font-size: 17px; margin-top: 4px; }
-  .pc-fiche .pc-doc { padding: 9px 12px; }
+  .pc-fiche .pc-doc { padding: 7px 12px 7px 8px; }
   .pc .pc-choix, .pc-form .ct-choix { min-height: 84px; }
 }
 @media (max-width: 599px) and (max-height: 760px) {
@@ -382,7 +410,7 @@ html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscrol
 .pc-recap-medias .lx-vignettes i { display: block; aspect-ratio: 3 / 4; border-radius: 12px; background-size: cover; background-position: center; width: auto; height: auto; }
 .pc-recap-video { display: block; width: 100%; max-height: 60vh; margin-top: 10px; border-radius: 12px; }
 .pc-recap-compte, .pc-recap-attente { margin: 8px 0 0; font-size: 13px; color: rgba(255,255,255,0.85); }
-.pc-recap-nom { margin: 0 0 6px; font: 500 28px/1.1 'Cormorant Garamond', serif; color: #fff; }
+.pc-recap-nom { margin: 0 0 6px; font: 800 23px/1.1 'Montserrat', sans-serif; text-transform: uppercase; color: #fff; }
 .pc-recap-infos { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
 .pc-recap-infos dt { color: rgba(255,255,255,0.7); }
 .pc-recap-infos dd { margin: 0; color: #fff; font-weight: 600; overflow-wrap: anywhere; }
@@ -397,7 +425,7 @@ html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscrol
 body:has(main.pc) .whatsapp-flottant { display: none !important; }
 
 /* tablette : la bande rouge « Continuer » plus fine (même taille de texte), le contenu jamais caché dessous */
-@media (min-width: 600px) and (max-width: 1099px) {
+@media (min-width: 600px) and (max-width: 1099px), (min-width: 1100px) and (pointer: coarse) {
   .pc .pc-continuer, .pc-form .lx-suivant, .pc-form #btn-envoyer, .pc-form #ct-suivant:not(.u-hidden), .pc-form #ct-envoyer:not(.u-hidden) { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
   .pc-fiche .pc-pied, .pc-form .ct-boutons { padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .pc .pc-form .container, .pc .pc-form .ca-1 { padding-bottom: 76px; }
@@ -414,5 +442,12 @@ body:has(main.pc) .whatsapp-flottant { display: none !important; }
 .pc-video .vp-horizontale { display: none; }
 @media (min-aspect-ratio: 1/1) { .pc-video .vp-verticale { display: none; } .pc-video .vp-horizontale { display: block; width: 100%; height: auto; } }
 .pc-video .pc-pied { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--pc-bandeau, 0px); margin: 0; padding: 12px max(22px, calc((100% - 516px) / 2)) max(14px, env(safe-area-inset-bottom)); }
-@media (min-width: 600px) and (max-width: 1099px) { .pc-video .pc-pied { zoom: var(--pc-zoom); padding: 6px 24px max(8px, env(safe-area-inset-bottom)); } }
+@media (min-width: 600px) and (max-width: 1099px), (min-width: 1100px) and (pointer: coarse) { .pc-video .pc-pied { zoom: var(--pc-zoom); padding: 6px 24px max(8px, env(safe-area-inset-bottom)); } }
 .pc-progres[hidden] { display: none !important; }
+/* (30/11/2026, propriétaire : « les vidéos reprennent leur plein écran, sur téléphone, tablette et ordinateur ») la vidéo
+   remplit tout l'écran, d'un bord à l'autre ; seule la bande « Continuer » reste en bas (les commandes de la vidéo
+   restent visibles juste au-dessus) */
+.pc-video .pc-video-cadre { padding: 0 0 calc(var(--pc-video-bas, 84px) + var(--pc-bandeau, 0px) + env(safe-area-inset-bottom)); }
+.pc-video video, .pc-video .vp-horizontale { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; border-radius: 0; box-shadow: none; background: var(--pc-rouge); }
+@media (min-width: 600px) { .pc-video { --pc-video-bas: 100px; } }
+.pc > .pc-video { padding: 0 !important; }

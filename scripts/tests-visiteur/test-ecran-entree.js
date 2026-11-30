@@ -59,6 +59,10 @@ async function ouvrir(b, page, vp, opts = {}) {
       ok(etat.texte === (langue === 'fr' ? 'Bienvenue sur notre site' : 'Welcome to our website') && /Allison/.test(etat.police) && etat.policePrete, n + '« ' + etat.texte + ' » en écriture manuscrite (Allison)');
       ok(JSON.stringify(etat.boutons.map(x => x[0])) === JSON.stringify(libelles) && JSON.stringify(etat.boutons.map(x => x[1])) === JSON.stringify(liens), n + 'trois boutons et leurs pages : ' + etat.boutons.map(x => x.join(' → ')).join(' | '));
       ok(!etat.dehors.length, n + 'rien ne dépasse de l’écran ' + etat.dehors.join(', '));
+      // (30/11/2026, propriétaire) les photos des mannequins passent derrière, nettes, une toutes les 3 secondes
+      { const photo = () => p.evaluate(() => { const v = document.querySelectorAll('.ee-diapo .ee-photo.ee-vue'); return v.length + ' ' + (v[0] ? v[0].style.backgroundImage : ''); });
+        const a1 = await photo(); await p.waitForTimeout(3300); const a2 = await photo();
+        ok(/^1 url\("\/assets\/parcours\/[a-z]+-photo\.webp"\)$/.test(a1) && /^1 /.test(a2) && a1 !== a2, n + 'photos qui défilent derrière les boutons (' + a1 + ' puis ' + a2 + ')'); }
       ok(nom === 'téléphone' ? etat.ligne === 3 : etat.ligne === 1, n + (nom === 'téléphone' ? 'boutons en colonne' : 'boutons côte à côte sur une ligne'));
       ok(etat.entree && etat.defilementBloque, n + 'bouton « Entrer sur le site » visible, la page dessous ne défile pas');
       if (nom === 'ordinateur') await p.screenshot({ path: __dirname + '/captures/ecran-entree-' + langue + '.png' });
@@ -151,6 +155,14 @@ async function ouvrir(b, page, vp, opts = {}) {
     await brancher(p, { tables }, []);
     await p.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(800);
     ok(!(await p.$('.ee')) && !(await p.evaluate(() => document.documentElement.classList.contains('ee-actif'))), 'robot : pas d’écran d’entrée, l’accueil directement');
+    await ctx.close();
+  }
+  // (30/11/2026) le fond photo est sur les pages du site, pas dans l'application des mannequins
+  for (const [page, attendu] of [['services.html', true], ['app/espace-mannequin.html', false]]) {
+    const { ctx, p } = await ouvrir(b, page, { width: 390, height: 844 });
+    await p.waitForTimeout(800);
+    const fond = await p.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
+    ok(/assets\/fonds\/fond-/.test(fond) === attendu, page + (attendu ? ' : photo de mannequin en fond' : ' : pas de fond photo dans l’application'));
     await ctx.close();
   }
   await b.close();
