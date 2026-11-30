@@ -291,3 +291,58 @@ h3 { font-family: var(--mag-texte); font-weight: 600; letter-spacing: 0; }
    en rose sur le rouge) ; c'est le dégradé rouge mat posé dessus qui garde les titres lisibles */
 .mur-titre img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; display: block; }
 .mur-titre::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(124, 33, 40, 0.72), rgba(124, 33, 40, 0.9) 60%, var(--rouge-mat)); }
+
+/* ===== Nouveau design de tout le site (30/11/2026, demande de la propriétaire : « tout le site adopte le nouveau
+   design, sauf le pied des pages ») — le même que les rubriques (css/rubriques.css) :
+   - les titres dans la police des couvertures : Montserrat 800, en capitales ;
+   - en fond, la photo d'une mannequin floutée sous le voile rouge mat, fixe pendant qu'on fait défiler ;
+   - l'en-tête sur une bande de cette photo.
+   Les fonds sont des images déjà floutées et teintées (assets/fonds/, ~3 Ko chacune, faites depuis les photos des
+   couvertures assets/parcours/*-photo.webp) : aucun calcul de flou par le téléphone. */
+:root {
+  --display: 'Montserrat', system-ui, sans-serif;
+  --mag-titre: 'Montserrat', system-ui, sans-serif;
+  --police-titre: 'Montserrat', system-ui, sans-serif;
+  --site-fond: url("../assets/fonds/fond-talons.webp");
+  --site-entete: url("../assets/fonds/entete-talons.webp");
+}
+body:has(.site-header-v2) :is(h1, h2):not(.ee-accueil) { font-family: var(--display) !important; font-weight: 800 !important; text-transform: uppercase !important; letter-spacing: 0.005em; line-height: 1.06; }
+body:has(.site-header-v2) h3 { font-family: var(--display); font-weight: 700; }
+.u-lecteur-ecran { text-transform: none; }
+body:has(.site-header-v2) :is(h1, h2) :is(span, em, strong, b) { font-weight: inherit !important; }
+
+/* une photo par page (le nom de la page est sur l'en-tête : data-page, js/gabarit.js) */
+body:has(.site-header-v2:is([data-page="qui-sommes-nous"], [data-page="evenements"], [data-page="representation"])) { --site-fond: url("../assets/fonds/fond-representation.webp"); --site-entete: url("../assets/fonds/entete-representation.webp"); }
+body:has(.site-header-v2:is([data-page="candidature"])) { --site-fond: url("../assets/fonds/fond-casting.webp"); --site-entete: url("../assets/fonds/entete-casting.webp"); }
+body:has(.site-header-v2:is([data-page="mannequins"], [data-page="agenda"], [data-page="selection"], [data-page="mannequin"], [data-page="parcours"], [data-page="academie"], [data-page="inscription-mannequin"])) { --site-fond: url("../assets/fonds/fond-academie.webp"); --site-entete: url("../assets/fonds/entete-academie.webp"); }
+body:has(.site-header-v2:is([data-page="services"], [data-page="partenaires"], [data-page="integrer-agence"], [data-page="mentions-legales"], [data-page="politique-confidentialite"])) { --site-fond: url("../assets/fonds/fond-integrer.webp"); --site-entete: url("../assets/fonds/entete-integrer.webp"); }
+
+/* le fond photo : un calque fixe derrière toute la page (les rubriques ont déjà le leur) */
+html:has(.site-header-v2) { background-color: var(--rouge-mat); }
+body:has(.site-header-v2):not(:has(main.pc)) { background: transparent !important; }
+body:has(.site-header-v2):not(:has(main.pc))::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--rouge-mat) var(--site-fond) center 35% / cover no-repeat;
+}
+.mag-page:not(.p-couv):not(.p-film):not(.p-dos) { background-color: transparent !important; }
+/* les grandes bandes rouges pleines laissent voir la photo ; les bandes « foncées » gardent un léger voile pour le rythme */
+.mag-page.pair:not(.p-couv) { background-color: rgba(60, 12, 18, 0.28) !important; }
+.fond-anthracite { background-color: rgba(60, 12, 18, 0.34) !important; }
+
+/* l'en-tête : une bande de la photo, sous le rouge mat */
+.site-header-v2 { background: var(--rouge-mat) var(--site-entete) center 70% / cover no-repeat !important; }
+
+/* accueil : « MA2M » comme sur les couvertures des rubriques (blanc, Montserrat 800) */
+.p-couv .mag-logo { color: #fff !important; font-family: 'Montserrat', sans-serif !important; letter-spacing: -0.035em; text-shadow: 0 4px 30px rgba(0, 0, 0, 0.35); }
+.p-couv .lignes .une, .p-couv .lignes .ligne, .p-couv .modele strong { font-family: 'Montserrat', sans-serif; }
+.p-couv .lignes .une { font-weight: 800; letter-spacing: 0.02em; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75), 0 1px 3px rgba(0, 0, 0, 0.6); }
+/* (le mur de photos des titres et l'ouverture de « Qui sommes-nous » se fondent dans la photo du fond au lieu de finir en rouge plein) */
+.mur-titre { -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent); }
+.qsn-ouverture { background: transparent !important; }
+
+/* le menu (30/11/2026, capture de la propriétaire) : même design que le site — la photo floutée de la page en fond,
+   les rubriques dans la police des couvertures (Montserrat), le grand « MA2M » en filigrane comme sur les couvertures */
+html body .menu-overlay { background: var(--rouge-mat) var(--site-fond) center 30% / cover no-repeat !important; }
+html body .menu-overlay .nav-links li a { font-family: 'Montserrat', sans-serif !important; font-weight: 800 !important; font-size: 1rem !important; letter-spacing: 0.08em !important; }
+html body .menu-overlay .nav-links li.menu-sous a { font-family: 'Montserrat', sans-serif !important; font-weight: 600 !important; font-size: 0.8rem !important; letter-spacing: 0.14em !important; }
+html body .menu-overlay::after { font: 800 clamp(8rem, 38vw, 26rem)/0.8 'Montserrat', sans-serif; letter-spacing: -0.035em; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.22); }

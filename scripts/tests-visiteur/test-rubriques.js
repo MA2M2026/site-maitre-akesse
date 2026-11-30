@@ -29,7 +29,7 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
       n + 'couverture plein écran : photo entière, « MA2M » blanc derrière la mannequin, lettres entières');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
     // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
-    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
+    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); { const v = await p.evaluate(() => { const e = [...document.querySelectorAll('#video video')].find((x) => x.getClientRects().length), r = e.getBoundingClientRect(); return { l: r.width / innerWidth, h: r.height / innerHeight }; }); ok(v.l >= 0.99 && v.h >= 0.7, 'vidéo en plein écran, d’un bord à l’autre (' + JSON.stringify(v) + ')'); } await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     const largeur = await p.evaluate(() => { const a = document.querySelector('#fiche .pc-continuer').getBoundingClientRect(), dd = document.querySelector('#fiche .pc-dedans'), c = getComputedStyle(dd);
       return a.width >= dd.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 10; });   // (la largeur du texte de la fiche)
     ok(await p.isVisible('#fiche') && largeur, n + 'fiche : « Continuer » sur toute la largeur');
@@ -82,10 +82,12 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
   // (29/11/2026, « applique à tout ») MA2M Academy, Agence de représentation, Postuler à un casting, Intégrer l'agence :
   // même parcours (couverture « MA2M » sans voile, fiche + documentation PDF, formulaire plein écran)
   for (const [page, ecran] of [['academie.html', { width: 390, height: 844 }], ['representation.html', { width: 390, height: 844 }], ['candidature.html', { width: 390, height: 844 }], ['integrer-agence.html', { width: 390, height: 844 }],
-    ['en/academie.html', { width: 1366, height: 900 }], ['en/representation.html', { width: 1366, height: 900 }], ['en/candidature.html', { width: 1366, height: 900 }], ['en/integrer-agence.html', { width: 1366, height: 900 }], ['academie.html', { width: 820, height: 1180 }]]) {
+    ['en/academie.html', { width: 1366, height: 900 }], ['en/representation.html', { width: 1366, height: 900 }], ['en/candidature.html', { width: 1366, height: 900 }], ['en/integrer-agence.html', { width: 1366, height: 900 }], ['academie.html', { width: 820, height: 1180 }],
+    // (30/11/2026, propriétaire : « sur tablette, tout l'écran ») tablettes tactiles, debout et couchées
+    ['academie.html', { width: 768, height: 1024, tactile: true }], ['academie.html', { width: 1180, height: 820, tactile: true }], ['en/representation.html', { width: 1366, height: 1024, tactile: true }]]) {
     const n = page + ' ' + ecran.width + 'px : ', nom = page.replace(/^en\//, '').replace('.html', '');
     const photo = { academie: 'academie', representation: 'representation', candidature: 'casting', 'integrer-agence': 'integrer' }[nom];
-    const ctx = await b.newContext({ viewport: ecran }); const p = await ctx.newPage(); const errs = [], absents = [];
+    const ctx = await b.newContext({ viewport: { width: ecran.width, height: ecran.height }, hasTouch: !!ecran.tactile, isMobile: !!ecran.tactile }); const p = await ctx.newPage(); const errs = [], absents = [];
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('response', (r) => { if (/\/assets\//.test(r.url()) && r.status() >= 400) absents.push(r.url()); });
     await p.addInitScript(() => { try { sessionStorage.setItem('ma2m_entree_vue', '1'); } catch (e) { /* */ } });   // (bandeau des cookies affiché : 1re visite)
@@ -104,7 +106,7 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     if (await p.isVisible('#bandeau-cookies [data-cookies="non"]')) await p.click('#bandeau-cookies [data-cookies="non"]');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
     // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
-    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
+    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); { const v = await p.evaluate(() => { const e = [...document.querySelectorAll('#video video')].find((x) => x.getClientRects().length), r = e.getBoundingClientRect(); return { l: r.width / innerWidth, h: r.height / innerHeight }; }); ok(v.l >= 0.99 && v.h >= 0.7, 'vidéo en plein écran, d’un bord à l’autre (' + JSON.stringify(v) + ')'); } await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     const doc = await p.getAttribute('#fiche .pc-doc', 'href');
     const pdf = await p.evaluate((u) => fetch(u, { method: 'HEAD' }).then((r) => r.status), doc);
     { const deb = await p.evaluate(() => { const e = document.getElementById('fiche'); return e.scrollHeight - e.clientHeight; });
@@ -112,6 +114,10 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     if (ecran.width >= 768) {   // (29/11/2026, propriétaire) tablette et ordinateur : la fiche occupe l'écran, pas une colonne de téléphone
       const part = await p.evaluate(() => document.querySelector('#fiche .pc-dedans').getBoundingClientRect().width / innerWidth);
       ok(part >= 0.7, n + 'fiche en plein écran (' + Math.round(part * 100) + ' % de la largeur)');
+      if (ecran.tactile) {   // la bande rouge « Continuer » d'un bord à l'autre de la tablette
+        const pied = await p.evaluate(() => { const r = document.querySelector('#fiche .pc-continuer').getBoundingClientRect(); return r.width / innerWidth; });
+        ok(pied >= 0.85, n + 'tablette : « Continuer » sur toute la largeur (' + Math.round(pied * 100) + ' %)');
+      }
     }
     ok(await p.isVisible('#fiche') && /\.pdf$/.test(doc) && pdf === 200, n + 'fiche : la documentation PDF existe (' + doc + ')');
     if (nom === 'integrer-agence') {

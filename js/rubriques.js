@@ -24,6 +24,20 @@
     // (le titre VISIBLE de l'écran : dans le formulaire, celui de l'étape en cours)
     const titre = [...ecrans[i].querySelectorAll('h1, h2, h3')].find((h) => h.offsetParent !== null);
     if (titre && i) { titre.setAttribute('tabindex', '-1'); titre.focus({ preventScroll: true }); }
+    ajusterZoom();
+  }
+  // (30/11/2026, propriétaire : sur tablette, tout l'écran, sans rien cacher sous « Continuer ») la fiche est agrandie
+  // (--pc-zoom, css/rubriques.css) ; si elle dépasse de l'écran, on l'agrandit un peu moins, jusqu'à ce qu'elle tienne
+  function ajusterZoom() {
+    if (!main) return;
+    main.style.removeProperty('--pc-zoom');
+    const ecran = ecrans.find((s) => !s.hidden);
+    let z = parseFloat(getComputedStyle(main).getPropertyValue('--pc-zoom'));
+    if (!ecran || !ecran.classList.contains('pc-fiche') || !(z > 1)) return;
+    while (ecran.scrollHeight > ecran.clientHeight + 2 && z > 1.05) {
+      z = Math.round((z - 0.05) * 100) / 100;
+      main.style.setProperty('--pc-zoom', String(z));
+    }
   }
   function depuisAdresse(e) {
     // (une fenêtre fermée par le bouton Retour, js/verrou-defilement.js : l'écran ne change pas)
@@ -48,6 +62,9 @@
     if (typeof MutationObserver === 'function') new MutationObserver(mesurerBandeau).observe(document.body, { childList: true });
     window.addEventListener('resize', mesurerBandeau);
     window.addEventListener('resize', mesurerEntete);
+    window.addEventListener('resize', ajusterZoom);
+    window.addEventListener('load', ajusterZoom);   // (les images de la fiche arrivées : sa vraie hauteur)
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterZoom);
     main.addEventListener('click', (e) => {
       const b = e.target.closest('[data-pc-continuer]');
       if (!b) return;

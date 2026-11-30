@@ -127,7 +127,9 @@ function donnees() {
           }
           return false; };
         document.querySelectorAll('body *').forEach((el) => {
-          if (res.length > 40 || el.closest('button, .btn, [role=button], .whatsapp-flottant, .lang-switch')) return;
+          // (30/11/2026) couvertures des rubriques : « MA2M » et le nom de la rubrique en blanc posés SUR la photo, sans voile,
+          // choix validé par la propriétaire le 29/11/2026 (leur ombre portée, que cet essai retire, les détache de la photo)
+          if (res.length > 40 || el.closest('button, .btn, [role=button], .whatsapp-flottant, .lang-switch, .pc-couv')) return;
           const propre = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
           if (!propre) return;
           const r = el.getBoundingClientRect(), s = getComputedStyle(el);
