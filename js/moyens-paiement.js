@@ -43,17 +43,35 @@
 
   // (13/11/2026, maquette premium validée) initiales dans la pastille de chaque tuile
   const ABR = { wave: 'W', orange_money: 'OM', mtn_money: 'MTN', moov_money: 'MV', carte: 'CB', virement: 'VB', cheque: 'CH', especes: 'ES' };
+  // (30/11/2026, demande de la propriétaire : « les logos, ça fait plus sérieux ») vrais logos des moyens de paiement
+  // (assets/paiement/, carrés de 96 px affichés en 30 px) ; virement : petite banque dessinée ; chèque et espèces : initiales.
+  // Sources : Wave, Orange Money, MTN MoMo, Visa (+ Mastercard dans carte.png) = logos affichés par GeniusPay (geniuspay.ci/assets/logo/) ;
+  // Moov Money = Wikimedia Commons « Moov Money Flooz.png » (publié par Moov Africa Togo, CC BY-SA 4.0).
+  // carte : Visa seul tant que le lien carte de l'agence n'accepte que Visa ; « carte.png » (Visa + Mastercard) est prêt pour GeniusPay
+  const LOGOS = { wave: 'wave', orange_money: 'orange-money', mtn_money: 'mtn-momo', moov_money: 'moov-money', carte: 'visa' };
+  const BANQUE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>';
+  const pastille = (code) => (LOGOS[code] ? '<i class="pp-logo" aria-hidden="true"><img src="/assets/paiement/' + LOGOS[code] + '.png" alt="" width="30" height="30" decoding="async"></i>'
+    : '<i aria-hidden="true">' + (code === 'virement' ? BANQUE : (ABR[code] || '•')) + '</i>');
   const tuile = (code, libelle, choisi, attrs, bientot) => '<button type="button" data-bouton-libre class="pp-moyen' + (choisi ? ' choisi' : '') + (bientot ? ' bientot' : '') + '" ' + attrs +
-    ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '><i aria-hidden="true">' + (ABR[code] || '•') + '</i>' + esc(libelle) + '</button>';
+    ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '>' + pastille(code) + esc(libelle) + '</button>';
+  // (30/11/2026, propriétaire : « juste les logos ») écrans de paiement des mannequins et des élèves : le logo seul, en grand,
+  // le nom pour les lecteurs d'écran (aria-label) ; virement (sans logo officiel) : la banque dessinée + « Virement » ;
+  // moyen pas encore allumé : logo estompé + « Bientôt ». Les formulaires de l'agence (tuiles) gardent logo + nom.
+  const tuileLogo = (code, libelle, choisi, attrs, bientot) => '<button type="button" data-bouton-libre class="pp-moyen pp-moyen-logo' + (choisi ? ' choisi' : '') +
+    (bientot ? ' bientot' : '') + '" ' + attrs + ' aria-label="' + esc(libelle + (bientot ? T(' (bientôt)', ' (soon)') : '')) + '" title="' + esc(libelle) + '"' +
+    ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '>' + pastille(code) +
+    (LOGOS[code] ? '' : '<span class="pp-legende">' + esc(code === 'virement' ? T('Virement', 'Transfer') : libelle) + '</span>') +
+    (bientot ? '<span class="pp-bientot">' + T('Bientôt', 'Soon') + '</span>' : '') + '</button>';
 
   // « Mes paiements » : les moyens allumés en tuiles, puis les autres « bientôt » (estompés) ; cle : le paiement concerné
   // (Wave n'est jamais annoncé « bientôt » : s'il est éteint, c'est un choix de l'agence)
   function choix(moyens, choisi, cle) {
     const allumes = moyens.map((m) => m.code), bientot = PREPARES.filter((c) => c !== 'wave' && allumes.indexOf(c) < 0);
     if (moyens.length < 2 && !bientot.length) return '';
-    return '<div class="pp-choix" role="group" aria-label="Moyen de paiement">' +
-      moyens.map((m) => tuile(m.code, EN ? nom(m.code) : (m.nom || nom(m.code)), m.code === choisi, 'data-moyen="' + esc(m.code) + '" data-mois="' + esc(cle) + '"')).join('') +
-      bientot.map((c) => tuile(c, nomCourt(c) + T(' · bientôt', ' · soon'), false, 'data-bientot="' + c + '"', true)).join('') + '</div>';
+    return '<div class="pp-choix pp-logos" role="group" aria-label="' + T('Moyen de paiement', 'Payment method') + '">' +
+      moyens.map((m) => tuileLogo(m.code, EN ? nom(m.code) : (m.nom || nom(m.code)), m.code === choisi, 'data-moyen="' + esc(m.code) + '" data-mois="' + esc(cle) + '"')).join('') +
+      bientot.map((c) => tuileLogo(c, nomCourt(c), false, 'data-bientot="' + c + '"', true)).join('') + '</div>';
   }
 
   // formulaires de l'agence (encaisser, recette, payer un cachet) : tuiles + champ caché « nom » (codes : TOUS par défaut) ;
