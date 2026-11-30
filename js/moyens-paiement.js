@@ -54,15 +54,23 @@
     : '<i aria-hidden="true">' + (code === 'virement' ? BANQUE : (ABR[code] || '•')) + '</i>');
   const tuile = (code, libelle, choisi, attrs, bientot) => '<button type="button" data-bouton-libre class="pp-moyen' + (choisi ? ' choisi' : '') + (bientot ? ' bientot' : '') + '" ' + attrs +
     ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '>' + pastille(code) + esc(libelle) + '</button>';
+  // (30/11/2026, propriétaire : « juste les logos ») écrans de paiement des mannequins et des élèves : le logo seul, en grand,
+  // le nom pour les lecteurs d'écran (aria-label) ; virement (sans logo officiel) : la banque dessinée + « Virement » ;
+  // moyen pas encore allumé : logo estompé + « Bientôt ». Les formulaires de l'agence (tuiles) gardent logo + nom.
+  const tuileLogo = (code, libelle, choisi, attrs, bientot) => '<button type="button" data-bouton-libre class="pp-moyen pp-moyen-logo' + (choisi ? ' choisi' : '') +
+    (bientot ? ' bientot' : '') + '" ' + attrs + ' aria-label="' + esc(libelle + (bientot ? T(' (bientôt)', ' (soon)') : '')) + '" title="' + esc(libelle) + '"' +
+    ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '>' + pastille(code) +
+    (LOGOS[code] ? '' : '<span class="pp-legende">' + esc(code === 'virement' ? T('Virement', 'Transfer') : libelle) + '</span>') +
+    (bientot ? '<span class="pp-bientot">' + T('Bientôt', 'Soon') + '</span>' : '') + '</button>';
 
   // « Mes paiements » : les moyens allumés en tuiles, puis les autres « bientôt » (estompés) ; cle : le paiement concerné
   // (Wave n'est jamais annoncé « bientôt » : s'il est éteint, c'est un choix de l'agence)
   function choix(moyens, choisi, cle) {
     const allumes = moyens.map((m) => m.code), bientot = PREPARES.filter((c) => c !== 'wave' && allumes.indexOf(c) < 0);
     if (moyens.length < 2 && !bientot.length) return '';
-    return '<div class="pp-choix" role="group" aria-label="Moyen de paiement">' +
-      moyens.map((m) => tuile(m.code, EN ? nom(m.code) : (m.nom || nom(m.code)), m.code === choisi, 'data-moyen="' + esc(m.code) + '" data-mois="' + esc(cle) + '"')).join('') +
-      bientot.map((c) => tuile(c, nomCourt(c) + T(' · bientôt', ' · soon'), false, 'data-bientot="' + c + '"', true)).join('') + '</div>';
+    return '<div class="pp-choix pp-logos" role="group" aria-label="' + T('Moyen de paiement', 'Payment method') + '">' +
+      moyens.map((m) => tuileLogo(m.code, EN ? nom(m.code) : (m.nom || nom(m.code)), m.code === choisi, 'data-moyen="' + esc(m.code) + '" data-mois="' + esc(cle) + '"')).join('') +
+      bientot.map((c) => tuileLogo(c, nomCourt(c), false, 'data-bientot="' + c + '"', true)).join('') + '</div>';
   }
 
   // formulaires de l'agence (encaisser, recette, payer un cachet) : tuiles + champ caché « nom » (codes : TOUS par défaut) ;

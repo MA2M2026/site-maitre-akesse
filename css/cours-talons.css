@@ -228,6 +228,9 @@ body.ecrans-actif .ct-wave { margin-top: 0; padding: 0.7rem 0.8rem; }
 body.ecrans-actif #ct-moyens { margin-bottom: 0.5rem; }
 body.ecrans-actif .ct-wave .pp-moyen { min-height: 42px; padding: 6px 9px; font-size: 0.82rem; }
 body.ecrans-actif .ct-wave .pp-moyen i { flex-basis: 24px; width: 24px; height: 24px; }
+/* (30/11/2026) tuiles « logo seul » : logo de 38 px, tuile basse, pour que la dernière étape tienne sur le téléphone */
+body.ecrans-actif .ct-wave .pp-moyen.pp-moyen-logo { min-height: 56px; padding: 6px 4px; gap: 3px; }
+body.ecrans-actif .ct-wave .pp-moyen.pp-moyen-logo i { flex-basis: auto; width: 38px; height: 38px; border-radius: 10px; }
 body.ecrans-actif .ct-wave .pp-consigne { font-size: 0.8rem; margin: 0.4rem 0; }
 body.ecrans-actif .ct-wave .pp-gros { min-height: 44px; padding-top: 0.5rem; padding-bottom: 0.5rem; }
 body.ecrans-actif .ct-inscription .form-consentement label { font-size: 0.8rem; line-height: 1.4; }

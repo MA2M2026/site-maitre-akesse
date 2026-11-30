@@ -37,7 +37,7 @@ async function navigateur() {
     ok(/REC-2026-00007/.test(await t()) && /Avant le nouveau système/.test(await t()), nomEcran + ' : historique avec numéro de reçu');
     ok(/Mes cachets reçus/i.test(await t()) && /Défilé · ABIDJAN BORDER FORUM/.test(await t()) && /40 000 FCFA/.test((await t()).replace(/\u202f|\u00a0/g, ' ')) && /MA2M-CA-2026-0003/.test(await t())
       && /\/recu\?r=22222222-3333/.test(await p.getAttribute('.mp-cachet a', 'href') || ''), nomEcran + ' : « Mes cachets reçus » avec le montant, le reçu et son lien');
-    ok(/espèces/i.test(await t()) && /Orange Money/.test(await t()), nomEcran + ' : espèces à l’agence, autres opérateurs « bientôt »');
+    ok(/espèces/i.test(await t()) && (await p.getAttribute('[data-bientot="orange_money"]', 'aria-label')) === 'Orange Money (bientôt)', nomEcran + ' : espèces à l’agence, autres opérateurs « bientôt » (logo Orange Money estompé)');
     const boutons = (await p.evaluate(verifierBoutons)).map((x) => x.texte); ok(!boutons.length, nomEcran + ' : boutons au modèle rouge ' + boutons.join(' | '));
     const pales = (await lirePageEntiere(p)).map((x) => x.texte.slice(0, 25)); ok(!pales.length, nomEcran + ' : textes lisibles ' + pales.join(' | '));
     await p.locator('[data-mp=wave]').evaluate((a) => { a.removeAttribute('target'); a.addEventListener('click', (e) => e.preventDefault()); });
