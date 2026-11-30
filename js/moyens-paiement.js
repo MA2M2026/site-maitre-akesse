@@ -45,9 +45,10 @@
   const ABR = { wave: 'W', orange_money: 'OM', mtn_money: 'MTN', moov_money: 'MV', carte: 'CB', virement: 'VB', cheque: 'CH', especes: 'ES' };
   // (30/11/2026, demande de la propriétaire : « les logos, ça fait plus sérieux ») vrais logos des moyens de paiement
   // (assets/paiement/, carrés de 96 px affichés en 30 px) ; virement : petite banque dessinée ; chèque et espèces : initiales.
-  // Sources : Wave, Orange Money, MTN MoMo, Visa, Mastercard = logos affichés par GeniusPay (geniuspay.ci/assets/logo/) ;
+  // Sources : Wave, Orange Money, MTN MoMo, Visa (+ Mastercard dans carte.png) = logos affichés par GeniusPay (geniuspay.ci/assets/logo/) ;
   // Moov Money = Wikimedia Commons « Moov Money Flooz.png » (publié par Moov Africa Togo, CC BY-SA 4.0).
-  const LOGOS = { wave: 'wave', orange_money: 'orange-money', mtn_money: 'mtn-momo', moov_money: 'moov-money', carte: 'carte' };
+  // carte : Visa seul tant que le lien carte de l'agence n'accepte que Visa ; « carte.png » (Visa + Mastercard) est prêt pour GeniusPay
+  const LOGOS = { wave: 'wave', orange_money: 'orange-money', mtn_money: 'mtn-momo', moov_money: 'moov-money', carte: 'visa' };
   const BANQUE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>';
   const pastille = (code) => (LOGOS[code] ? '<i class="pp-logo" aria-hidden="true"><img src="/assets/paiement/' + LOGOS[code] + '.png" alt="" width="30" height="30" decoding="async"></i>'

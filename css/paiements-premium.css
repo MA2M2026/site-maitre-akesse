@@ -51,7 +51,10 @@ button.pp-op:first-child { border-top: 0; }
 .pp-moyen.pp-moyen-logo { position: relative; flex-direction: column; justify-content: center; gap: 5px; min-height: 78px; padding: 10px 6px; text-align: center; }
 .pp-moyen.pp-moyen-logo i { flex: 0 0 auto; width: 48px; height: 48px; border-radius: 12px; }
 .pp-moyen.pp-moyen-logo.choisi::after { position: absolute; top: 5px; right: 5px; margin: 0; width: 18px; height: 18px; font-size: 11px; }
-.pp-moyen-logo .pp-legende { font: 600 11.5px/1.1 'Work Sans', sans-serif; }
+.pp-moyen-logo .pp-legende { margin: 0; color: inherit; font: 600 11.5px/1.1 'Work Sans', sans-serif; }
+/* moyen éteint : seul le logo est estompé, « Bientôt » reste lisible */
+.pp-moyen.pp-moyen-logo.bientot { opacity: 1; }
+.pp-moyen.pp-moyen-logo.bientot i, .pp-moyen.pp-moyen-logo.bientot .pp-legende { opacity: .45; }
 .pp-moyen-logo .pp-bientot { font: 600 10.5px/1 'Work Sans', sans-serif; color: #7C2128; -webkit-text-fill-color: #7C2128; }
 .pp-moyen.choisi { border-color: #7C2128; box-shadow: inset 0 0 0 2px #7C2128; }
 .pp-moyen.choisi::after { content: '✓'; margin-left: auto; flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; background: #7C2128; color: #FFFFFF; -webkit-text-fill-color: #FFFFFF; display: grid; place-items: center; font-size: 12px; }
