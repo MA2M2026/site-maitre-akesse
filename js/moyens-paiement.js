@@ -43,8 +43,17 @@
 
   // (13/11/2026, maquette premium validée) initiales dans la pastille de chaque tuile
   const ABR = { wave: 'W', orange_money: 'OM', mtn_money: 'MTN', moov_money: 'MV', carte: 'CB', virement: 'VB', cheque: 'CH', especes: 'ES' };
+  // (30/11/2026, demande de la propriétaire : « les logos, ça fait plus sérieux ») vrais logos des moyens de paiement
+  // (assets/paiement/, carrés de 96 px affichés en 30 px) ; virement : petite banque dessinée ; chèque et espèces : initiales.
+  // Sources : Wave, Orange Money, MTN MoMo, Visa, Mastercard = logos affichés par GeniusPay (geniuspay.ci/assets/logo/) ;
+  // Moov Money = Wikimedia Commons « Moov Money Flooz.png » (publié par Moov Africa Togo, CC BY-SA 4.0).
+  const LOGOS = { wave: 'wave', orange_money: 'orange-money', mtn_money: 'mtn-momo', moov_money: 'moov-money', carte: 'carte' };
+  const BANQUE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8"/><path d="M3 20h18"/></svg>';
+  const pastille = (code) => (LOGOS[code] ? '<i class="pp-logo" aria-hidden="true"><img src="/assets/paiement/' + LOGOS[code] + '.png" alt="" width="30" height="30" decoding="async"></i>'
+    : '<i aria-hidden="true">' + (code === 'virement' ? BANQUE : (ABR[code] || '•')) + '</i>');
   const tuile = (code, libelle, choisi, attrs, bientot) => '<button type="button" data-bouton-libre class="pp-moyen' + (choisi ? ' choisi' : '') + (bientot ? ' bientot' : '') + '" ' + attrs +
-    ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '><i aria-hidden="true">' + (ABR[code] || '•') + '</i>' + esc(libelle) + '</button>';
+    ' aria-pressed="' + !!choisi + '"' + (bientot ? ' disabled' : '') + '>' + pastille(code) + esc(libelle) + '</button>';
 
   // « Mes paiements » : les moyens allumés en tuiles, puis les autres « bientôt » (estompés) ; cle : le paiement concerné
   // (Wave n'est jamais annoncé « bientôt » : s'il est éteint, c'est un choix de l'agence)

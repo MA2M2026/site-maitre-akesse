@@ -5308,7 +5308,10 @@ carte bancaire, `pp-tuiles`/`pp-tuile`, `pp-releve`/`pp-op`, `pp-blanc`, `pp-cho
 app/mes-paiements.html, app/inscription-mannequin.html, cours-talons.html (FR/EN).
 `js/moyens-paiement.js` : `choix(moyens, choisi, clé)` (tuiles des moyens allumés + « bientôt » estompés), `tuiles(nom,
 choisi, attributs, codes)` (formulaires de l'agence : champ caché qui prévient par « change »), `consigne` (numéro, lien
-ou RIB + « Copier », FR/EN), `ABR` (initiales des tuiles), `TOUS` (8 moyens), `carte` (la carte façon carte bancaire), `grandF`, `parLien`, `nomCourt`, noms anglais (pages EN).
+ou RIB + « Copier », FR/EN), `LOGOS` (30/11/2026 : vrais logos dans les tuiles, `assets/paiement/*.png` 96 px affichés
+en 30 px — Wave, Orange Money, MTN MoMo, Visa, Mastercard repris des logos affichés par GeniusPay, Moov Money de Wikimedia
+Commons « Moov Money Flooz.png », CC BY-SA 4.0, Moov Africa Togo ; `carte.png` = Visa + Mastercard ; virement : petite
+banque dessinée en SVG), `ABR` (initiales restantes : chèque, espèces), `TOUS` (8 moyens), `carte` (la carte façon carte bancaire), `grandF`, `parLien`, `nomCourt`, noms anglais (pages EN).
 Écrans : Comptabilité (carte « hors taxes », tuiles TVA prévue ou à reverser / encaissé, relevé par catégorie), Paramètres des
 Paiements (carte « n / 6 allumés », relevés allumés / prêts), « Mes paiements », Encaisser, Payer un cachet, inscription
 des nouveaux mannequins (étape 3 : choix du moyen, `infos.moyen` envoyé au serveur), cours de talons (« Payer
