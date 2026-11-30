@@ -107,7 +107,7 @@
   });
   etapes.forEach((f) => form.insertBefore(f, form.querySelector(':scope > script')));
   form.insertBefore(resume, form.querySelector(':scope > script'));
-  retourResume.addEventListener('click', () => montrer(precedente(DEFS.length + 1)));
+  retourResume.addEventListener('click', () => retourEtape(() => montrer(precedente(DEFS.length + 1)), precedente(DEFS.length + 1)));
   form.classList.add('lx-en-etapes');
 
   // ---------- navigation (un écran peut être sauté : « si »)
@@ -118,8 +118,11 @@
   const precedente = (n) => utiles().filter((k) => k < n).pop() || 1;
   const numeroDe = (nom) => tous().findIndex((f) => f.dataset.nom === nom) + 1;
   let courante = 1;
+  // (30/11/2026) « ← » comme le bouton Retour du téléphone : la question d'avant (js/rubriques.js, étapes dans l'historique)
+  const retourEtape = (sinon, attendue) => (PC && window.Rubriques && window.Rubriques.etapePrecedente ? window.Rubriques.etapePrecedente(sinon, attendue) : sinon());
   function montrer(n, defiler) {
     courante = n;
+    if (PC && window.Rubriques && window.Rubriques.etapeVue) window.Rubriques.etapeVue(n, form, utiles()[0]);
     tous().forEach((f, i) => { f.hidden = i + 1 !== n; });
     msgs.forEach((m) => { m.className = 'form-msg'; m.textContent = ''; });
     if (n === DEFS.length + 1) dessinerResume();
@@ -137,7 +140,7 @@
       if (defiler !== false && typeof barre.scrollIntoView === 'function') barre.scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
   }
-  if (retourHaut) retourHaut.addEventListener('click', () => montrer(precedente(courante)));
+  if (retourHaut) retourHaut.addEventListener('click', () => retourEtape(() => montrer(precedente(courante)), precedente(courante)));
   function erreur(i, texte, champ) {
     const m = msgs[i - 1] || $('ca-msg');
     if (typeof afficherMsg === 'function') afficherMsg(m, texte, 'err'); else m.textContent = texte;
@@ -314,16 +317,20 @@
       etat: $('ca-video-info'), prete: () => typeof videoChoisie !== 'undefined' && !!videoChoisie, titre: T('Votre vidéo de présentation', 'Your introduction video'), aide: T('Seule ou seul, face à la caméra · 1 minute au plus', 'Alone, facing the camera · 1 minute at most'),
     });
     // envoi réussi (js/formulaire-candidature.js) : « Félicitations ! » avec des paillettes (js/rubriques.js)
-    form.addEventListener('submit', () => { if (window.Rubriques) window.Rubriques.envoiCommence($('ca-msg'), $('ca-msg')); }, true);
+    // (le formulaire est vidé après l'envoi : on retient ici si la candidature est celle d'une mineure)
+    let envoiMineur = false;
+    form.addEventListener('submit', () => { envoiMineur = mineur(); if (window.Rubriques) window.Rubriques.envoiCommence($('ca-msg'), $('ca-msg')); }, true);
     document.addEventListener('ma2m:candidature-envoyee', (e) => {
       if (!e.detail || !e.detail.complet || !window.Rubriques) return;
+      if (e.detail.mineur) envoiMineur = true;
       const ecran = form.closest('.pc-ecran'); if (ecran && ecran.hidden) window.Rubriques.montrerId(ecran.id);
       // (30/11/2026, propriétaire) tout est arrivé (jauges vertes) : bouton VERT ; le toucher ouvre « Félicitations ! »
       window.Rubriques.envoiFini(navResume, () => {
         const merci = el('div', 'ct-merci');
         [$('ca-msg'), $('ca-fiche-inscription')].filter(Boolean).forEach((x) => merci.appendChild(x));
         form.after(merci); form.classList.add('u-hidden'); barre.hidden = true;
-        window.Rubriques.feliciter(merci, '', EN ? '/en/' : '/');
+        // (30/11/2026, visite d'une maman : rien ne disait au parent qu'il devait répondre) mineure : le parent est prévenu
+        window.Rubriques.feliciter(merci, envoiMineur ? T('Votre parent ou tuteur va recevoir un message de l’agence : votre candidature sera étudiée dès qu’il l’aura confirmée.', 'Your parent or guardian will receive a message from the agency: your application will be reviewed as soon as they confirm it.') : '', EN ? '/en/' : '/');
       });
     });
   }
@@ -386,6 +393,12 @@
     new MutationObserver(() => { if (msgEnvoi.textContent.trim() && courante !== DEFS.length + 1) montrer(DEFS.length + 1, false); }).observe(msgEnvoi, { childList: true, characterData: true, subtree: true });
   }
   montrer(utiles()[0], false);
+  // Retour du téléphone : la question d'avant ; page rechargée : la question où l'on était (js/rubriques.js, chargé après
+  // ce script : la demande attend dans window.MA2M_ETAPES)
+  if (PC) {
+    const cfgEtapes = { form, utiles, courante: () => courante, montrer, occupe: () => false };
+    if (window.Rubriques && window.Rubriques.etapes) window.Rubriques.etapes(cfgEtapes); else (window.MA2M_ETAPES = window.MA2M_ETAPES || []).push(cfgEtapes);
+  }
   // (essais et autres scripts) étape affichée : numéro, nom (« vous », « medias », « resume »…), et y aller
   window.CandidatureEtapes = { montrer: (n, defiler) => montrer(n, defiler), etape: () => courante, nom: () => tous()[courante - 1].dataset.nom, numeroDe };
 })();

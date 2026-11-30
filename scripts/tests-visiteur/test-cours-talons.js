@@ -333,7 +333,8 @@ async function navigateur() {
         n + 'contenu : formule, 10 séances, ' + (parOrange ? 'Orange Money' : 'Wave') + ' maintenant (référence), mineure avec le téléphone du parent, objectif, niveau');
       ok(Array.isArray(l.photos) && l.photos.length === 5 && l.video === 'https://drive.google.com/video-marche' && !('statut' in l) && !('montant' in l), n + 'liens Drive des 5 photos et de la vidéo ; ni statut ni montant envoyés (la base décide)');
       ok(/Merci|Thank you/.test(merci) && journal.some((j) => j[0] === 'EMAIL'), n + 'message de remerciement, e-mail de notification à l’agence');
-      ok(/bien arrivées|reached the agency/.test(merci) && await p.isVisible('#ct-jauge-video') && /✓/.test(await p.textContent('#ct-jauge-video')), n + 'confirmation : « photos et vidéo bien arrivées », jauges à 100 % visibles');
+      // (30/11/2026, visite : les jauges restaient au-dessus de « Félicitations ! ») la vidéo arrivée (✓), puis les jauges sont rangées
+      ok(/bien arrivées|reached the agency/.test(merci) && /✓/.test(await p.textContent('#ct-jauge-video')) && !(await p.isVisible('#ct-envoi-jauges')), n + 'confirmation : « photos et vidéo bien arrivées », vidéo ✓, jauges rangées après « Félicitations ! »');
       const vertes = await p.locator('#ct-jauges-photos .jauge.terminee').count(), videoVerte = await p.locator('#ct-jauge-video.terminee').count();
       ok(vertes === 5 && videoVerte === 1, n + 'une jauge par photo (5) et une pour la vidéo, toutes vertes une fois arrivées');
     } else {

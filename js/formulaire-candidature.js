@@ -63,6 +63,14 @@ async function chargerProjetsActifs() {
   const aucunCasting = liste.length === 0;
   document.getElementById('ca-aucun-casting').classList.toggle('u-hidden', !aucunCasting);
   document.getElementById('form-casting').classList.toggle('u-hidden', aucunCasting);
+  // (30/11/2026, visite : on apprenait seulement au formulaire qu'aucun casting n'était ouvert, sans bouton pour repartir)
+  // annoncé dès la fiche, et de vrais boutons vers Intégrer l'agence et l'Agenda
+  const fiche = document.querySelector('#fiche .pc-dedans');
+  if (aucunCasting && fiche && !document.getElementById('ca-ferme-avis')) {
+    const avis = document.createElement('p'); avis.id = 'ca-ferme-avis'; avis.className = 'pc-ferme-avis'; avis.setAttribute('role', 'status');
+    avis.textContent = T('Aucun casting n’est ouvert en ce moment : vous pouvez déjà intégrer l’agence, ou suivre l’Agenda pour le prochain.', 'No casting is open right now: you can already join the agency, or follow the Agenda for the next one.');
+    const h = fiche.querySelector('h2'); if (h) h.after(avis); else fiche.prepend(avis);
+  }
   finChargement();
   document.dispatchEvent(new Event('ma2m:castings'));
 }
@@ -472,7 +480,7 @@ async function envoyerMedias(etat) {
     const { error: erreurVideo } = await sb.rpc('ajouter_video_candidature', { p_id: candidature.id, p_url: lienVideo });
     if (!erreurVideo) { etat.videoFaite = true; await EnvoiFiable.garder('candidature', etat); }
   } else {
-    afficherMsg(msg, T('Envoi de votre vidéo… Vous pouvez passer sur une autre application : l’envoi continue, et s’il est coupé, il reprendra quand vous reviendrez sur cette page.', 'Sending your video… You can switch to another app: sending continues, and if it is interrupted it will resume when you come back to this page.'), 'ok');
+    afficherMsg(msg, T('Envoi de votre vidéo… Si la connexion est coupée, l’envoi reprendra tout seul.', 'Sending your video… If the connection drops, sending will resume by itself.'), 'ok');
     try {
       lienVideo = await envoyerVideoAvecJauge(URL_SCRIPT_PHOTOS_CASTING, {
         nom: candidature.full_name, email: candidature.email, phone: candidature.phone,
@@ -538,7 +546,8 @@ async function envoyerMedias(etat) {
     void EnvoiFiable.prevenir(T('Candidature envoyée ✓', 'Application sent ✓'), T('Merci ! Votre candidature est bien arrivée chez Maître Akesse Model Management.', 'Thank you! Your application has reached Maître Akesse Model Management.'), etat.page);
   }
   // (29/11/2026) pages des rubriques : « Félicitations ! » avec des paillettes (js/candidature-etapes.js)
-  document.dispatchEvent(new CustomEvent('ma2m:candidature-envoyee', { detail: { complet, soucis: soucis.length } }));
+  // (mineur : retenu ici aussi pour une reprise d'envoi, où le formulaire rouvert est vide)
+  document.dispatchEvent(new CustomEvent('ma2m:candidature-envoyee', { detail: { complet, soucis: soucis.length, mineur: !!(candidature && (candidature.parent_telephone || candidature.parent_nom)) } }));
   return complet;
 }
 

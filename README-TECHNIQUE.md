@@ -337,6 +337,33 @@ reçu, etc. : les règles du nouveau design visent donc seulement les pages qui 
 - **« Télécharger la documentation »** (`.pc-doc`) : pastille en verre, bord blanc, rond blanc à flèche qui rebondit,
   étiquette PDF, reflet et halo ; compacte et centrée sur téléphone.
 
+## 👥 Visite de 5 personnes et corrections (30/11/2026, demande de la propriétaire)
+
+Cinq visiteurs simulés (téléphone Android, iPhone, tablette, ordinateur en anglais, petit téléphone en 3G lente) ont
+visité le vrai site en lecture seule et fait les envois sur la copie locale (base simulée). Rapports :
+`scratchpad/visite/<prénom>/rapport.md` (hors dépôt). Corrections :
+- **Retour du téléphone dans les formulaires** (`js/rubriques.js` : `etapeVue`, `surEtape`, `etapeMemorisee`,
+  `etapePrecedente`) : chaque question est une entrée de l'historique ; Retour = question d'avant ; page rechargée =
+  question où l'on était (si le brouillon a gardé les réponses) ; après « Félicitations ! », Retour ramène à l'accueil.
+  Branché dans `js/candidature-etapes.js` et `js/cours-talons.js`. Essai : `test-retour-etapes.js`.
+- **Brouillon** (`js/brouillon.js`) : aussi pour les cours de talons (`#form-talons`, cases à choix reconnues par nom et
+  valeur) ; l'encadré « réponses retrouvées » est petit et s'efface à la question suivante ; effacé par « Félicitations ! »
+  (événement `ma2m:envoye`).
+- Après « Félicitations ! » : plus de case d'accord, de jauges ni de boutons d'envoi (`.pc-fini`, css/rubriques.css).
+- Bande « Appli MA2M » : se range pendant la lecture (seulement en haut et en bas de page), jamais sur le menu ouvert
+  ni sur la fiche d'une mannequin. Barre « profils sélectionnés » : absente de la page Sélection et de la fiche.
+- Page 404 bilingue (`js/introuvable.js`, chemins absolus dans 404.html).
+- Cours de talons : connexion coupée → message clair et reprise automatique quand Internet revient (la page rouverte
+  termine l'envoi gardé, EnvoiFiable) ; plus de « passez sur une autre application » pendant l'envoi.
+- Casting fermé : avis dès la fiche et vrais boutons (Intégrer l'agence, Agenda).
+- Vidéo des rubriques sur tablette debout : montrée entière (`object-fit: contain`), plein écran ailleurs.
+- Textes de la fiche plus grands sur téléphone ; « Félicitations ! » et le Book tiennent en 320 px.
+- Recherche du Book : mots anglais compris (English, French, dark skin…) ; petites fautes d'anglais corrigées.
+- Message au parent après l'envoi d'une mineure ; lien « Pas encore de code ? » sur la page Inscription.
+- Envois publics très nombreux à la même minute : la page réessaie jusqu'à ~4 min 30 (`insererAvecPatience`, js/app.js).
+  Les limites de la base (`formulaire_public_enregistrer` : candidature 60/min et 6 par adresse, talons 30/min et 3 par
+  adresse) restent à revoir avec la propriétaire (SQL à coller par elle).
+
 ## 📄 Documents PDF (charte commune, 29/11/2026)
 `outils/documents-ma2m/charte-documents.css` (rouge mat, charbon, blanc ; jamais de rose) ; fabrication :
 `node outils/documents-ma2m/faire-pdf.js <doc.html> <sortie.pdf> [aperçus]`. Ce script **aplatit** les photos à calques

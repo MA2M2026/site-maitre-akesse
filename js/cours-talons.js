@@ -255,6 +255,8 @@
   });
   function montrer(n, defiler = true) {
     etape = n;
+    // (30/11/2026) chaque question dans l'historique : le Retour du téléphone revient à la question d'avant (js/rubriques.js)
+    if (window.Rubriques && window.Rubriques.etapeVue) window.Rubriques.etapeVue(n, form, 1);
     form.querySelectorAll('.ct-etape').forEach((f) => f.classList.toggle('u-hidden', Number(f.dataset.etape) !== n));
     rafraichir();
     msg.className = 'form-msg'; msg.textContent = '';
@@ -311,7 +313,10 @@
     if (!etapeValide(etape)) return;
     const suite = utiles().find((k) => k > etape); if (suite) montrer(suite);
   });
-  $('ct-retour').addEventListener('click', () => { const avant = utiles().filter((k) => k < etape).pop(); montrer(avant || 1); });
+  $('ct-retour').addEventListener('click', () => {
+    const avant = utiles().filter((k) => k < etape).pop() || 1, revenir = () => montrer(avant);
+    if (window.Rubriques && window.Rubriques.etapePrecedente) window.Rubriques.etapePrecedente(revenir, avant); else revenir();
+  });
 
   // ---------- photos : une case par photo demandée (29/11/2026, maquette validée par la propriétaire ; js/cases-photos.js)
   // concours de Miss ou de beauté : 5 photos (visage, en pied, profil, de dos, au choix) ; sinon une seule, en pied
@@ -465,7 +470,7 @@
   }
 
   async function terminerInscription(etat, reprise) {
-    afficherMsg(msg, T('Envoi de vos photos et de votre vidéo… Vous pouvez passer sur une autre application : l’envoi continue, et s’il est coupé, il reprendra quand vous reviendrez sur cette page.', 'Sending your photos and video… You can switch to another app: sending continues, and if it is interrupted it will resume when you come back to this page.'), 'ok');
+    afficherMsg(msg, T('Envoi de vos photos et de votre vidéo… Si la connexion est coupée, l’envoi reprendra tout seul.', 'Sending your photos and video… If the connection drops, sending will resume by itself.'), 'ok');
     await envoyerMedias(etat);
     afficherMsg(msg, T('Enregistrement de votre inscription…', 'Saving your sign-up…'), 'ok');
     // (L-17, relecture du superviseur du 17/11 02 h 15 : règle simple) toutes les photos arrivées chez Cloudflare :
@@ -507,7 +512,19 @@
     }
     const lienWhatsApp = 'https://wa.me/' + WHATSAPP_AGENCE + '?text=' + encodeURIComponent(resume(pourAgence(ligne), etat.montant));
     if (error && !error.pasPret) {
-      afficherMsg(msg, T('Une erreur est survenue. Réessayez, ou envoyez votre inscription sur WhatsApp.', 'An error occurred. Please try again, or send your sign-up on WhatsApp.'), 'err');
+      // (30/11/2026, visite sur connexion lente : « Une erreur est survenue » sans rien dire, et rien ne repartait) connexion
+      // coupée : on le dit, et l'envoi reprend tout seul dès qu'Internet revient (la page rouverte termine l'envoi gardé
+      // dans le téléphone, sans doublon : EnvoiFiable)
+      // (seulement si le téléphone sait qu'il est hors ligne : c'est le retour d'Internet qui relance l'envoi ; sinon on
+      // ne promet rien et on invite à toucher « Envoyer » à nouveau)
+      const coupee = navigator.onLine === false;
+      if (coupee && !terminerInscription.attenteConnexion) {
+        terminerInscription.attenteConnexion = true;
+        window.addEventListener('online', () => setTimeout(() => location.reload(), 1500), { once: true });
+      }
+      afficherMsg(msg, coupee
+        ? T('Connexion coupée : votre inscription est gardée dans votre téléphone. Restez sur cet écran : l’envoi reprendra tout seul dès que la connexion reviendra.', 'Connection lost: your sign-up is kept on your phone. Stay on this screen: sending will resume by itself as soon as the connection is back.')
+        : T('L’envoi n’a pas abouti. Touchez à nouveau « Envoyer » dans un instant, ou envoyez votre inscription sur WhatsApp.', 'Sending did not go through. Tap “Send” again in a moment, or send your sign-up on WhatsApp.'), coupee ? 'ok' : 'err');
       const a = document.createElement('a'); a.href = lienWhatsApp; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' ' + T('Envoyer sur WhatsApp', 'Send on WhatsApp'); msg.appendChild(a);
       return;
     }
@@ -592,6 +609,10 @@
   majFormule();
   majEcranPhotos();
   montrer(1, false);  // (sans défilement au chargement)
+  // (30/11/2026) Retour du téléphone : la question d'avant ; page rechargée : la question où l'on était, une fois le brouillon
+  // remis (js/brouillon.js). js/rubriques.js est chargé après ce script : la demande attend dans window.MA2M_ETAPES.
+  const cfgEtapes = { form, utiles, courante: () => etape, montrer, occupe: () => envoiEnCours };
+  if (window.Rubriques && window.Rubriques.etapes) window.Rubriques.etapes(cfgEtapes); else (window.MA2M_ETAPES = window.MA2M_ETAPES || []).push(cfgEtapes);
   // Reprise d'un envoi coupé (12/11/2026) : l'inscription gardée dans le téléphone se termine toute seule
   window.MA2M_REPRISE_ICI = 'cours-talons';
   void (async () => {

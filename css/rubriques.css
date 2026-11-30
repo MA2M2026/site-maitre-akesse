@@ -375,15 +375,15 @@ html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscrol
   .pc-fiche h2 { font-size: clamp(26px, 7.6vw, 32px); }
   .pc-fiche .pc-chapo { font-size: 13px; margin-bottom: 2px; line-height: 1.4; }
   .pc-fiche .pc-bloc { padding: 9px 14px; }
-  .pc-fiche .pc-bloc small { font-size: 9.5px; }
+  .pc-fiche .pc-bloc small { font-size: 11px; letter-spacing: 0.16em; }   /* (30/11/2026, visite : 9,5 px trop petit) */
   .pc-fiche .pc-bloc h3 { font-size: 21px; margin: 1px 0 2px; }
-  .pc-fiche .pc-bloc p { font-size: 12px; line-height: 1.38; }
+  .pc-fiche .pc-bloc p { font-size: 13px; line-height: 1.38; }
   .pc-fiche .pc-bloc .pc-prix { font-size: 17px; margin-top: 4px; }
   .pc-fiche .pc-doc { padding: 7px 12px 7px 8px; }
   .pc .pc-choix, .pc-form .ct-choix { min-height: 84px; }
 }
 @media (max-width: 599px) and (max-height: 760px) {
-  .pc-fiche .pc-bloc p { font-size: 11.5px; }
+  .pc-fiche .pc-bloc p { font-size: 12.5px; }
   .pc-fiche .pc-bloc h3 { font-size: 19px; }
 }
 /* (les sections du site ont une grande marge en haut et en bas : pas dans les écrans des rubriques, qui sont fixes) */
@@ -426,7 +426,7 @@ body:has(main.pc) .whatsapp-flottant { display: none !important; }
   .pc .pc-continuer, .pc-form .lx-suivant, .pc-form #btn-envoyer, .pc-form #ct-suivant:not(.u-hidden), .pc-form #ct-envoyer:not(.u-hidden) { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
   .pc-fiche .pc-pied, .pc-form .ct-boutons { padding-top: 6px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .pc .pc-form .container, .pc .pc-form .ca-1 { padding-bottom: 76px; }
-  .pc-fiche .pc-dedans { padding-bottom: 70px; }
+  .pc-fiche .pc-dedans { padding-bottom: 80px; }   /* (30/11/2026 : « Télécharger » ne passe plus sous « Continuer » sur iPad Pro) */
 }
 
 /* ---------- écran vidéo, juste après la couverture (30/11/2026 : « il faut remettre les vidéos ») ---------- */
@@ -447,3 +447,20 @@ body:has(main.pc) .whatsapp-flottant { display: none !important; }
 .pc-video video, .pc-video .vp-horizontale { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; border-radius: 0; box-shadow: none; background: var(--pc-rouge); }
 @media (min-width: 600px) { .pc-video { --pc-video-bas: 100px; } }
 .pc > .pc-video { padding: 0 !important; }
+
+/* (30/11/2026, visite de 5 personnes) après « Félicitations ! » : plus de case d'accord, de jauges ni de boutons d'envoi au-dessus
+   du message (la case décochée faisait douter) ; l'encadré « réponses retrouvées » est plus discret */
+.pc-fini :is(.form-champ, .ct-envoi-jauges, #ct-envoi-jauges, .lx-boutons, .ct-boutons, .pc-reste, .lx-etape, .ct-etape, .brouillon-bandeau, .pc-progres):not(.pc-bravo, .pc-bravo *, :has(.pc-bravo)) { display: none !important; }
+.pc .brouillon-bandeau { margin: 0 0 10px; padding: 8px 12px; font-size: 12.5px; line-height: 1.4; gap: 6px 10px; }
+.pc .brouillon-bandeau .brouillon-effacer { min-height: 32px; padding: 4px 10px; font-size: 11.5px; }
+
+/* (30/11/2026) casting fermé : l'avis dès la fiche, et de vrais boutons au lieu d'une impasse */
+.pc-ferme-avis { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.14); border: 1.5px solid rgba(255,255,255,0.6); color: #fff; font: 600 14px/1.4 'Montserrat', sans-serif; }
+.pc-ferme-boutons { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.pc-ferme-boutons .pc-continuer { width: 100%; text-align: center; }
+.pc-ferme-lien { color: #fff; text-align: center; font: 700 14px 'Montserrat', sans-serif; text-decoration: underline; }
+/* (30/11/2026, visite sur tablette debout : la vidéo plein écran coupait le haut et le bas, titres compris) quand la forme de
+   l'écran est loin de celle de la vidéo verticale (tablette debout), la vidéo est montrée ENTIÈRE, sur toute la largeur */
+@media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) { .pc-video video { object-fit: contain; } }
+/* (30/11/2026, visite sur un petit téléphone de 320 px : « FÉLICITATIONS ! » coupé, le « ! » seul à la ligne) */
+.pc-bravo h2 { font-size: clamp(26px, 9vw, 42px); overflow-wrap: anywhere; }

@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
     bandeau.className = 'bandeau-integrer';
     bandeau.setAttribute('aria-label', en ? 'Join the agency' : 'Intégrer l\'agence');
     const question = document.createElement('p');
-    question.textContent = en ? 'You are a model?' : 'Vous êtes mannequin ?';
+    question.textContent = en ? 'Are you a model?' : 'Vous êtes mannequin ?';
     const lien = document.createElement('a');
     lien.href = cible.getAttribute('href');
     lien.textContent = en ? 'Join the agency' : 'Intégrer l\'agence';

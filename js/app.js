@@ -2906,7 +2906,9 @@ async function envoyerFormulairePublic(table, ligne, dejaRedemande) {
   return { error: { code: rep.status === 429 ? '42501' : String(rep.status), message: r.error || 'Envoi refusé.', pasPret: !!r.pasPret, creneauPris: !!r.creneauPris, parentIdentique: !!r.parentIdentique, retires: Array.isArray(r.retires) ? r.retires : null } };
 }
 async function insererAvecPatience(table, ligne, surAttente) {
-  const attentes = [15, 25, 35];
+  // (30/11/2026, simulation de 400 envois à la même minute avec les limites de la base : avec 3 nouveaux essais, 60 % des
+  // personnes voyaient une erreur ; avec 6, la page attend jusqu'à ~4 min 30 et la plupart des envois passent)
+  const attentes = [15, 25, 35, 45, 60, 90];
   for (let essai = 0; ; essai++) {
     const { error } = TABLES_ANTI_ROBOTS.includes(table) ? await envoyerFormulairePublic(table, ligne) : await sb.from(table).insert(ligne);
     if (!error) return { error: null };
@@ -3527,6 +3529,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     document.body.appendChild(b);
     document.body.classList.add('ma2m-installer-visible');
+    // (30/11/2026, visite de 5 personnes : la bande cachait encore des boutons et du texte en faisant défiler) sur le site
+    // public, elle ne se montre qu'en haut de la page et tout en bas ; pendant la lecture, elle se range
+    if (surLeSite) {
+      const placer = () => {
+        if (!b.isConnected) { removeEventListener('scroll', placer); return; }   // (bande fermée : plus rien à suivre)
+        const bas = innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
+        const range = scrollY > 80 && !bas;
+        b.classList.toggle('ma2m-installer--range', range);
+        b.inert = range;   // (rangée : ses boutons ne prennent pas le focus du clavier)
+      };
+      addEventListener('scroll', placer, { passive: true }); placer();
+    }
     if (surLeSite && !afficher.saisie) {
       afficher.saisie = true;
       const champ = (e) => e.target && e.target.matches && e.target.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select');

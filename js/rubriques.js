@@ -39,9 +39,69 @@
       main.style.setProperty('--pc-zoom', String(z));
     }
   }
+  // ---------- les étapes d'un formulaire dans l'historique (30/11/2026, visite de 5 personnes : « le bouton Retour du
+  // téléphone me fait sortir du formulaire ») : chaque question montrée est une entrée de l'historique ; Retour revient à
+  // la question d'avant, et une page rechargée rouvre la question où l'on était (l'historique garde son état).
+  // Un formulaire s'inscrit avec Rubriques.etapes(cfg) ou, s'il est chargé avant ce script, en ajoutant cfg à
+  // window.MA2M_ETAPES. cfg : { form, utiles() (les questions à montrer, dans l'ordre), courante(), montrer(n, defiler),
+  // occupe() (un envoi en cours) } ; à chaque question montrée, il appelle Rubriques.etapeVue(n, form, 1re question).
+  let cfgEtapes = null, enRetour = false, fini = null, etapeAffichee = null;
+  function etapeVue(n, form, premiere) {
+    const ec = form && form.closest('.pc-ecran');
+    if (enRetour || fini || !ec || ec.hidden) return;
+    const ici = ecrans.indexOf(ec), st = history.state || {};
+    etapeAffichee = n;
+    if (st.pcEtape === n) return;
+    // (1re fois : l'entrée de l'écran du formulaire devient celle de la 1re question, sans en ajouter une ; « avant » :
+    // la question d'où l'on vient, pour que « ← » sache si l'entrée d'avant est bien la question précédente)
+    if (typeof st.pcEtape !== 'number') {
+      history.replaceState({ pc: ici, pcEtape: premiere }, '', location.href);
+      if (n !== premiere) history.pushState({ pc: ici, pcEtape: n, avant: premiere }, '', location.href);
+    } else history.pushState({ pc: ici, pcEtape: n, avant: st.pcEtape }, '', location.href);
+    document.dispatchEvent(new CustomEvent('ma2m:etape', { detail: n }));
+  }
+  // la question où l'on était avant de recharger la page (seulement si le brouillon a gardé les réponses)
+  function etapeMemorisee(form) {
+    const st = history.state || {};
+    if (typeof st.pcEtape !== 'number' || !form) return null;
+    try { if (!localStorage.getItem('ma2m_brouillon_' + location.pathname.replace(/\.html$/, '') + '_' + form.id)) return null; } catch (e) { return null; }
+    return st.pcEtape;
+  }
+  // le bouton « ← » du formulaire : comme le Retour du téléphone si l'entrée d'avant est bien la question attendue
+  // (après « Modifier » depuis le résumé, l'entrée d'avant est le résumé : on montre alors la question précédente)
+  function etapePrecedente(sinon, attendue) {
+    const st = history.state || {};
+    if (typeof st.pcEtape === 'number' && st.avant === attendue) history.back(); else sinon();
+  }
+  function etapes(cfg) {
+    cfgEtapes = cfg;
+    const premiere = () => cfg.utiles()[0], ec = cfg.form.closest('.pc-ecran'), memo = etapeMemorisee(cfg.form);
+    if (memo && memo > premiere()) {
+      setTimeout(() => { if (cfg.courante() === premiere() && !(cfg.occupe && cfg.occupe())) cfg.montrer(cfg.utiles().includes(memo) ? memo : premiere(), false); }, 1000);
+    } else if (ec && !ec.hidden) {
+      // (pas de reprise : l'entrée actuelle devient celle de la question affichée, sans en ajouter une)
+      etapeAffichee = cfg.courante();
+      history.replaceState({ pc: ecrans.indexOf(ec), pcEtape: etapeAffichee }, '', location.href);
+    }
+  }
+  // une question qui n'est plus à montrer (réponse changée depuis) : la plus proche avant elle
+  function versEtape(n) {
+    const liste = cfgEtapes.utiles(), k = liste.includes(n) ? n : (liste.filter((x) => x < n).pop() || liste[0]);
+    cfgEtapes.montrer(k);
+  }
   function depuisAdresse(e) {
     // (une fenêtre fermée par le bouton Retour, js/verrou-defilement.js : l'écran ne change pas)
     if (e && e.state && e.state.ma2mFenetre) return;
+    // (envoi terminé, « Félicitations ! » : Retour ne rouvre pas le formulaire, il ramène à l'accueil ; une fenêtre
+    // fermée par ✕ ramène sur l'entrée « fini » elle-même : rien ne change)
+    if (e && fini) { if (!(e.state && e.state.pcFini)) location.replace(fini); return; }
+    if (e && e.state && typeof e.state.pcEtape === 'number' && cfgEtapes) {
+      const i = e.state.pc, cache = ecrans[i] && ecrans[i].hidden;
+      if (!cache && e.state.pcEtape === etapeAffichee) return;   // (déjà la question affichée : fenêtre fermée par ✕)
+      if (cache) montrer(i, false);
+      enRetour = true; try { versEtape(e.state.pcEtape); etapeAffichee = e.state.pcEtape; } finally { enRetour = false; }
+      return;
+    }
     // (une adresse abîmée, ex. « #%E9 », ne doit pas bloquer la page : on garde le texte tel quel)
     let h = (location.hash || '').slice(1);
     try { h = decodeURIComponent(h); } catch (err) { /* texte brut */ }
@@ -63,6 +123,12 @@
     window.addEventListener('resize', mesurerBandeau);
     window.addEventListener('resize', mesurerEntete);
     window.addEventListener('resize', ajusterZoom);
+    // (30/11/2026, visite sur tablette : en tournant la tablette pendant la saisie, le champ passait sous « Continuer ») le
+    // champ en cours de saisie revient au milieu de l'écran
+    window.addEventListener('resize', () => {
+      const c = document.activeElement;
+      if (c && c.matches && c.matches('input, textarea, select') && main.contains(c)) setTimeout(() => c.scrollIntoView({ block: 'center' }), 250);
+    });
     window.addEventListener('load', ajusterZoom);   // (les images de la fiche arrivées : sa vraie hauteur)
     if (document.fonts) document.fonts.ready.then(ajusterZoom, () => { /* polices indisponibles : la mesure du chargement suffit */ });
     main.addEventListener('click', (e) => {
@@ -76,6 +142,8 @@
     // (une page peut demander un écran de départ, ex. la reprise d'un envoi coupé : js/cours-talons.js)
     const depart = window.MA2M_ECRAN_DEPART ? ecrans.findIndex((s) => s.id === window.MA2M_ECRAN_DEPART) : -1;
     try { if (depart > 0) montrer(depart, false); else depuisAdresse(null); } catch (err) { montrer(0, false); }
+    // (formulaires chargés avant ce script : leurs étapes sont branchées maintenant)
+    (window.MA2M_ETAPES || []).forEach(etapes);
   }
 
   // ---------- félicitations : rond, titre en dégradé or, pluie de paillettes (or, blanc nacré, rouge mat)
@@ -102,6 +170,11 @@
   }
   function feliciter(boite, texte, lienAccueil) {
     if (!boite) return;
+    fini = lienAccueil || '/';
+    try { history.replaceState({ pc: ecrans.findIndex((s) => !s.hidden), pcFini: true }, '', location.href); } catch (e) { /* historique indisponible */ }
+    // (le brouillon est effacé : js/brouillon.js ; la case d'accord, les jauges et les boutons de l'envoi disparaissent : css/rubriques.css)
+    document.dispatchEvent(new CustomEvent('ma2m:envoye'));
+    const ec = boite.closest('.pc-ecran'); if (ec) ec.classList.add('pc-fini');
     boite.classList.add('pc-bravo');
     const rond = document.createElement('div'); rond.className = 'pc-rond'; rond.setAttribute('aria-hidden', 'true'); rond.textContent = '✓';
     const h = document.createElement('h2'); h.textContent = T('Félicitations !', 'Congratulations!');
@@ -141,5 +214,6 @@
   }
   // montrerId : sans nouvelle entrée d'historique (reprise d'un envoi…) ; aller : avec (le Retour du téléphone revient)
   const indexDe = (id) => ecrans.findIndex((s) => s.id === id);
-  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir, envoiCommence, envoiFini, envoiAnnule };
+  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir, envoiCommence, envoiFini, envoiAnnule,
+    etapes, etapeVue, etapePrecedente };
 })();
