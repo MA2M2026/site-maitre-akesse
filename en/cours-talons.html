@@ -60,8 +60,17 @@
   <p class="pc-lettres" aria-hidden="true">MA2M</p>
   <div class="pc-bas">
     <h1 class="pc-rubrique"><small>MA2M Academy</small>Heels<br>&amp; Elegance Workshop</h1>
-    <a class="pc-continuer" href="#fiche" data-pc-continuer>Continue →</a>
+    <a class="pc-continuer" href="#video" data-pc-continuer>Continue →</a>
   </div>
+</section>
+
+<!-- (30/11/2026, propriétaire : « il faut remettre les vidéos ») la vidéo, juste après la couverture -->
+<section class="pc-ecran pc-video" id="video" hidden aria-label="Introduction video of the Heels &amp; Elegance Workshop">
+  <div class="pc-video-cadre">
+    <video class="vp-verticale" controls playsinline preload="none" poster="../assets/cours-talons/affiche.jpg?v=7" width="720" height="1280"><source src="../assets/cours-talons/atelier-talons-elegance.mp4?v=7" type="video/mp4"></video>
+    <video class="vp-horizontale" controls playsinline preload="none" poster="../assets/cours-talons/affiche-large.jpg?v=7" width="1280" height="720"><source src="../assets/cours-talons/atelier-talons-elegance-large.mp4?v=7" type="video/mp4"></video>
+  </div>
+  <div class="pc-pied"><a class="pc-continuer" href="#fiche" data-pc-continuer>Continue →</a></div>
 </section>
 
 <section class="pc-ecran pc-fiche" id="fiche" hidden>
@@ -213,9 +222,9 @@
       <fieldset class="ct-etape u-hidden" data-etape="10" data-nom="photos">
         <legend class="u-lecteur-ecran">Step 10: photos and video</legend>
         <div class="ct-etape-titre"><span>10</span><h3>2 to 5 photos and a video of your walk</h3></div>
-        <p class="ct-aide">They are only used to assess your level, so we can prepare your lessons. A full-length photo and a face photo are enough; for the video, simply walk towards the camera, in heels if you have some, 3 minutes maximum.</p>
+        <p class="ct-aide">They are only used to assess your level, so we can prepare your lessons. A full-length photo and a face photo are enough; for the video, simply walk towards the camera, in heels if you have some, 1 minute maximum.</p>
         <div class="form-champ"><label for="ct-photos">Photos (2 to 5) *</label><input type="file" id="ct-photos" accept="image/*" multiple><div id="ct-photos-apercu" class="ct-vignettes"></div><p class="ct-info" id="ct-photos-info"></p></div>
-        <div class="form-champ"><label for="ct-video">Video of your walk (3 minutes maximum) *</label><input type="file" id="ct-video" accept="video/*"><p class="ct-info" id="ct-video-info"></p>
+        <div class="form-champ"><label for="ct-video">Video of your walk (1 minute maximum) *</label><input type="file" id="ct-video" accept="video/*"><p class="ct-info" id="ct-video-info"></p>
           <div id="ct-video-jauge" class="jauge u-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="jauge-haut"><span class="jauge-titre"></span><span class="jauge-pc">0 %</span></div><div class="jauge-barre"><span class="jauge-remplie"></span></div></div>
         </div>
       </fieldset>

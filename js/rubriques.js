@@ -16,6 +16,8 @@
   function montrer(i, ajouterHistorique) {
     if (!ecrans[i]) return;
     ecrans.forEach((s, k) => { s.hidden = k !== i; });
+    // (une vidéo s'arrête quand on quitte son écran)
+    ecrans.forEach((s, k) => { if (k !== i) s.querySelectorAll('video').forEach((v) => { if (!v.paused) v.pause(); }); });
     window.scrollTo(0, 0); ecrans[i].scrollTop = 0;   // (l'écran défile en lui-même : css/rubriques.css)
     const id = ecrans[i].id;
     if (ajouterHistorique) history.pushState({ pc: i }, '', i ? '#' + id : location.pathname + location.search);
@@ -93,7 +95,28 @@
     pleuvoir();
     if (typeof boite.scrollIntoView === 'function') boite.scrollIntoView({ block: 'start' });
   }
+  // ---------- l'envoi (30/11/2026, propriétaire) : pendant l'envoi, « Restez sur cet écran » et le bouton rouge reste
+  // inactif ; quand tout est arrivé (jauges vertes), un bouton VERT « Terminer ✓ » ; le toucher ouvre « Félicitations ! »
+  function envoiCommence(avant) {
+    let a = document.querySelector('.pc-reste');
+    if (!a && avant) {
+      a = document.createElement('p'); a.className = 'pc-reste'; a.setAttribute('role', 'status');
+      a.textContent = T('📱 Restez sur cet écran pendant l’envoi : votre confirmation s’affichera ici dans un instant.', '📱 Please stay on this screen while sending: your confirmation will appear here in a moment.');
+      avant.before(a);
+    }
+    return a;
+  }
+  function envoiFini(nav, action) {
+    const r = document.querySelector('.pc-reste'); if (r) r.remove();
+    if (!nav) { action(); return; }
+    nav.hidden = false;
+    nav.querySelectorAll('button, a').forEach((b) => b.classList.add('u-hidden'));
+    const v = document.createElement('button'); v.type = 'button'; v.className = 'pc-continuer pc-vert'; v.dataset.boutonLibre = '';
+    v.textContent = T('C’est envoyé ✓ Terminer', 'All sent ✓ Finish');
+    v.addEventListener('click', () => { v.remove(); action(); }, { once: true });
+    nav.appendChild(v); v.focus({ preventScroll: true });
+  }
   // montrerId : sans nouvelle entrée d'historique (reprise d'un envoi…) ; aller : avec (le Retour du téléphone revient)
   const indexDe = (id) => ecrans.findIndex((s) => s.id === id);
-  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir };
+  window.Rubriques = { montrer: (i) => montrer(i, true), montrerId: (id) => montrer(indexDe(id), false), aller: (id) => montrer(indexDe(id), true), feliciter, pleuvoir, envoiCommence, envoiFini };
 })();

@@ -79,6 +79,8 @@ async function navigateur() {
       n + 'couverture : « MA2M », le titre, « Continuer » ; aucun lien vers une autre rubrique');
     const refus = p.locator('#bandeau-cookies button', { hasText: /Refuser|Decline|Refuse/ }); if (await refus.count() && await refus.first().isVisible()) await refus.first().click();
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
+    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     const prix = await p.textContent('#fiche');
     ok(await p.isVisible('#fiche') && prix.includes(en ? '30,000' : '30 000') && prix.includes(en ? '25,000' : '25 000') && /4 (dimanches|Sundays)/.test(prix)
       && await p.locator('#fiche a.pc-doc[href="/assets/documents/MA2M-Atelier-Talons-Documentation.pdf"]').count() === 1, n + 'fiche : les deux formules avec leurs prix, « Télécharger la documentation »');
@@ -248,7 +250,7 @@ async function navigateur() {
     await p.click('.pc-cases .pc-case:nth-child(2) .pc-case-retirer');
     ok(await pleines() === 1 && await p.locator('.pc-cases .pc-case:nth-child(2) img').count() === 0 && await p.textContent('.pc-cases .pc-case:nth-child(2) .pc-case-signe') === '+', n + '✕ retire la photo : la case redevient vide, avec « + »');
     await remplirCase(2, chemin.join(MEDIAS, 'photo2.jpg'));
-    ok(/3 minutes/.test(await p.textContent('.ct-etape[data-nom="photos"]')), n + 'vidéo : « 3 minutes » annoncé');
+    ok(/1 minute/.test(await p.textContent('.ct-etape[data-nom="photos"]')), n + 'vidéo : « 1 minute » annoncé');
     { const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('.pc-case--video .pc-case-choisir')]); await fc.setFiles(chemin.join(MEDIAS, 'video.mp4')); }
     await p.waitForFunction(() => /✓/.test(document.getElementById('ct-video-info').textContent), null, { timeout: 30000 }).catch(() => {});
     ok(await pleines() === 2 && /✓/.test(await p.textContent('#ct-video-info')) && await p.locator('.pc-case--video.pc-case--pleine').count() === 1, n + '2 photos, case vidéo remplie (vidéo prête)');
@@ -304,6 +306,11 @@ async function navigateur() {
       ok(/WhatsApp/.test(await p.textContent('#ct-msg')) && await p.isEnabled('#ct-envoyer'), n + '1er envoi refusé : message d’erreur, lien WhatsApp, on peut réessayer');
       await p.click('#ct-envoyer');
     }
+    // (30/11/2026) tout est arrivé : bouton VERT « Terminer », puis l'écran de fin
+    await p.waitForSelector('.pc-vert', { timeout: 40000 }).catch(() => {});
+    const vert = await p.evaluate(() => { const b = document.querySelector('.pc-vert'); return !!b && getComputedStyle(b).backgroundColor === 'rgb(31, 138, 76)'; });
+    if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');
+    ok(!(await p.locator('.pc-vert').count()) || vert, n + 'fin de l’envoi : le bouton passe au vert');
     await p.waitForSelector('#ct-merci:not(.u-hidden)', { timeout: 30000 }).catch(() => {});
     if (pasPret === 'coupure') {
       const ids = journal.filter((j) => j[0] === 'ANTI-ROBOT').length;

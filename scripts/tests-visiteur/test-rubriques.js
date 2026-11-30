@@ -28,6 +28,8 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     ok(/talons-photo\.webp/.test(couv.photo) && /talons-masque\.webp/.test(couv.masque) && couv.blanc && !couv.decoupe && couv.lettresDansEcran && Math.abs(couv.haut - couv.ecran) <= 2,
       n + 'couverture plein écran : photo entière, « MA2M » blanc derrière la mannequin, lettres entières');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
+    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     const largeur = await p.evaluate(() => { const a = document.querySelector('#fiche .pc-continuer').getBoundingClientRect(), dd = document.querySelector('#fiche .pc-dedans'), c = getComputedStyle(dd);
       return a.width >= dd.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 10; });   // (la largeur du texte de la fiche)
     ok(await p.isVisible('#fiche') && largeur, n + 'fiche : « Continuer » sur toute la largeur');
@@ -63,6 +65,10 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     // envoi complet sans vidéo (base et Drive simulés) : « Félicitations ! » avec des paillettes, barre et retour cachés
     await p.click('label.ct-choix:has(input[value="plus_tard"])'); await suiv();
     await p.check('#ct-consentement'); await p.click('#ct-envoyer');
+    await p.waitForSelector('.pc-vert', { timeout: 40000 }).catch(() => {});
+    const vert = await p.evaluate(() => { const b = document.querySelector('.pc-vert'); return !!b && getComputedStyle(b).backgroundColor === 'rgb(31, 138, 76)'; });
+    if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');
+    ok(vert && await p.isVisible('.pc-reste') === false, n + 'tout est arrivé : bouton VERT « Terminer » (et plus de « Restez sur cet écran »)');
     await p.waitForSelector('#ct-merci h2', { timeout: 30000 }).catch(() => {});
     await p.waitForTimeout(400);
     const ligne = JSON.parse((journal.find((j) => j[0] === 'POST' && j[1] === 'cours_talons') || [])[3] || '{}');
@@ -97,6 +103,8 @@ const PORT = String(9960 + Math.floor(Math.random() * 30)), MEDIAS = chemin.join
     ok(fixe.page <= 1 && !fixe.pied, n + 'écran fixe : la page ne défile pas, ni bas de page ni bouton « Appli » (' + JSON.stringify(fixe) + ')');
     if (await p.isVisible('#bandeau-cookies [data-cookies="non"]')) await p.click('#bandeau-cookies [data-cookies="non"]');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
+    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     const doc = await p.getAttribute('#fiche .pc-doc', 'href');
     const pdf = await p.evaluate((u) => fetch(u, { method: 'HEAD' }).then((r) => r.status), doc);
     { const deb = await p.evaluate(() => { const e = document.getElementById('fiche'); return e.scrollHeight - e.clientHeight; });

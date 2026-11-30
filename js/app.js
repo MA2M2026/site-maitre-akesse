@@ -3010,7 +3010,8 @@ function avancerDoucement(ids, depart, plafond, dureeEstimeeMs, titre) {
 // Envoi rapide des candidatures et des cours de talons (10/11/2026, l'envoi décourageait) : vidéo de 3 minutes au plus,
 // allégée en 480p (~6 Mo la minute, son compris) ; photos réduites à 1600 px. Le programme Google Drive refuse plus
 // de 60 Mo par vidéo (VIDEO_MAX_OCTETS des pages).
-const VIDEO_DUREE_MAX_SECONDES = 185;
+// (30/11/2026, propriétaire : « une vidéo d'1 minute maximum, allégée au maximum ») 1 minute annoncée, petite marge
+const VIDEO_DUREE_MAX_SECONDES = 65;
 const VIDEO_ENVOI_MAX_OCTETS = 60 * 1024 * 1024;           // limite du programme Google Drive
 const VIDEO_ORIGINALE_MAX_OCTETS = 4 * 1024 * 1024 * 1024; // vidéo choisie, avant allègement (3 min en 4K)
 // Durée lisible : « 45 s », « 2 min 05 ».
@@ -3029,7 +3030,8 @@ function jaugesPhotosArrivees(ids, rangs, recues, nomPhoto) {
   });
   return ids.length - Math.min(recues, rangs.length);
 }
-const VIDEO_ALLEGEMENT_RAPIDE = { coteLong: 854, debit: 700000, audioDebit: 64000, dejaLegere: 5 * 1024 * 1024 };
+// (30/11/2026) allègement au maximum pour un envoi rapide : 640 px, ~3,5 Mo la minute son compris
+const VIDEO_ALLEGEMENT_RAPIDE = { coteLong: 640, debit: 420000, audioDebit: 48000, dejaLegere: 3 * 1024 * 1024 };
 const PHOTO_COTE_ENVOI = 1600, PHOTO_QUALITE_ENVOI = 0.82;
 
 const enMo = (octets) => EN ? (octets / 1048576).toFixed(1) + ' MB' : (octets / 1048576).toFixed(1).replace('.', ',') + ' Mo';

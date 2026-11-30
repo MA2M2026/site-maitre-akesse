@@ -288,6 +288,14 @@ Academy, Agence de représentation, Postuler à un casting et Intégrer l'agence
   (≥ 1100 px) : fiche et formulaire en plein écran (largeur `--pc-largeur`, textes et cartes agrandis, blocs de la fiche
   côte à côte, grandes cartes sur deux colonnes). Cases photos vides : seulement « + » et le nom (pas de photo d'exemple). Fond des écrans : la photo de
   la couverture de la page, floutée (9 px) ; photos à fond clair assombries d'abord (`--pc-fond-lumiere`), sinon rose.
+- **Vidéo** (30/11/2026) : écran `#video` juste après la couverture (talons, Academy, Intégrer l'agence) ; la vidéo
+  s'arrête quand on quitte l'écran. Vidéo des candidatures et des talons : **1 minute au plus**
+  (`VIDEO_DUREE_MAX_SECONDES = 65`), allégée au maximum (`VIDEO_ALLEGEMENT_RAPIDE` : 640 px, ~3,5 Mo la minute).
+- **Résumé « comme son application »** (candidatures) : photos en grand, vidéo lisible, nom, âge, ville, WhatsApp,
+  e-mail, parent, mensurations, projet ou casting, message ; « Modifier » sur chaque partie ; plus de textes d'information.
+- **Fin de l'envoi** (talons et candidatures) : « Restez sur cet écran » (`Rubriques.envoiCommence`), bouton rouge
+  inactif pendant l'envoi, puis bouton VERT « C'est envoyé ✓ Terminer » quand tout est arrivé (`Rubriques.envoiFini`) ;
+  le toucher ouvre « Félicitations ! ». Pas de bulle WhatsApp sur les écrans des rubriques (elle cachait la case et le bouton).
 - **Félicitations** : `Rubriques.feliciter(boite)` : rond, titre, pluie de paillettes (blanc, or, rouge mat).
 - Retour du téléphone : écran précédent ; une adresse directe (`#inscription`, `#candidature`, `#porte-equipe`) ouvre
   le bon écran. L'ancien système des « pages en écrans » (`js/pages-ecrans.js`) et le diaporama (`js/diaporama-luxe.js`)

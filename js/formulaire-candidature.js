@@ -143,14 +143,14 @@ function majParcours() {
 }
 if (PARCOURS === 'agence') document.getElementById('ca-experience').addEventListener('change', majParcours);
 
-// --- Vidéo de présentation : obligatoire, 3 minutes maximum (décision de la propriétaire, 10/11/2026 ; 1 minute avant).
+// --- Vidéo de présentation : obligatoire, 1 minute maximum (décision de la propriétaire, 10/11/2026 ; 1 minute avant).
 // Allégée en 480p pour un envoi rapide (VIDEO_ALLEGEMENT_RAPIDE, js/app.js). Une vidéo lourde
 // (4K, 60 images/s…) est d'abord ALLÉGÉE par l'appareil du candidat (js/video-allegee.js,
 // 30/09) ; si l'appareil ne sait pas le faire, la vidéo d'origine part telle quelle,
 // à condition de ne pas dépasser 60 Mo (au-delà, l'envoi échoue sur mobile). ---
 const VIDEO_MAX_OCTETS = VIDEO_ENVOI_MAX_OCTETS;          // (js/app.js : limite du programme Google Drive)
 const VIDEO_MAX_ORIGINAL = VIDEO_ORIGINALE_MAX_OCTETS;    // avant allègement (js/app.js)
-const VIDEO_MAX_SECONDES = VIDEO_DUREE_MAX_SECONDES; // 3 minutes annoncées (js/app.js), petite marge
+const VIDEO_MAX_SECONDES = VIDEO_DUREE_MAX_SECONDES; // 1 minute annoncée (js/app.js), petite marge
 let videoChoisie = null;
 let videoEnPreparation = null; // promesse tant que l'allègement n'est pas fini
 let numeroVideo = 0;           // pour ignorer une ancienne vidéo remplacée entre-temps
@@ -184,7 +184,7 @@ document.getElementById('ca-video').addEventListener('change', async (e) => {
   if (!fichier) { info.textContent = ''; return; }
   if (!/^video\//.test(fichier.type || '') && !/\.(mp4|mov|m4v|3gp|webm)$/i.test(fichier.name || '')) { info.textContent = T("Ce fichier n'est pas une vidéo.", 'This file is not a video.'); e.target.value = ''; return; }
   if (fichier.size > VIDEO_MAX_ORIGINAL) {
-    info.textContent = T(`Vidéo beaucoup trop lourde (${enMo(fichier.size)}). Filmez 3 minutes maximum.`, `Video far too large (${enMo(fichier.size)}). Please film 3 minutes maximum.`);
+    info.textContent = T(`Vidéo beaucoup trop lourde (${enMo(fichier.size)}). Filmez 1 minute maximum.`, `Video far too large (${enMo(fichier.size)}). Please film 1 minute maximum.`);
     e.target.value = ''; return;
   }
   info.style.color = 'var(--gris)';
@@ -195,14 +195,14 @@ document.getElementById('ca-video').addEventListener('change', async (e) => {
   if (numero !== numeroVideo) return;
   if (duree && isFinite(duree) && duree > VIDEO_MAX_SECONDES) {
     info.style.color = 'var(--rouge)';
-    info.textContent = T(`Vidéo trop longue (${dureeLisible(duree)}) : 3 minutes maximum.`, `Video too long (${dureeLisible(duree)}): 3 minutes maximum.`);
+    info.textContent = T(`Vidéo trop longue (${dureeLisible(duree)}) : 1 minute maximum.`, `Video too long (${dureeLisible(duree)}): 1 minute maximum.`);
     e.target.value = ''; return;
   }
   montrerApercuVideo(examen.apercu, examen.apercu ? T('Votre vidéo : vérifiez que c\'est bien la bonne.', 'Your video: please check it is the right one.') : '');
 
   const refuserTropLourde = () => {
     info.style.color = 'var(--rouge)';
-    info.textContent = T(`Vidéo trop lourde (${enMo(fichier.size)}) et cet appareil ne peut pas l'alléger : 60 Mo maximum. Filmez 3 minutes maximum, ou baissez la qualité de la caméra (720p au lieu de 1080p ou 4K).`, `Video too large (${enMo(fichier.size)}) and this device cannot reduce it: 60 MB maximum. Film 3 minutes maximum, or lower the camera quality (720p instead of 1080p or 4K).`);
+    info.textContent = T(`Vidéo trop lourde (${enMo(fichier.size)}) et cet appareil ne peut pas l'alléger : 60 Mo maximum. Filmez 1 minute maximum, ou baissez la qualité de la caméra (720p au lieu de 1080p ou 4K).`, `Video too large (${enMo(fichier.size)}) and this device cannot reduce it: 60 MB maximum. Film 1 minute maximum, or lower the camera quality (720p instead of 1080p or 4K).`);
     e.target.value = '';
   };
   info.textContent = '';
@@ -592,7 +592,7 @@ async function soumettreCandidature() {
     document.getElementById('btn-envoyer').disabled = false;
   }
   if (!videoChoisie) {
-    afficherMsg(msg, T('Merci d\'ajouter votre vidéo de présentation (3 minutes maximum).', 'Please add your introduction video (3 minutes maximum).'), 'err');
+    afficherMsg(msg, T('Merci d\'ajouter votre vidéo de présentation (1 minute maximum).', 'Please add your introduction video (1 minute maximum).'), 'err');
     return;
   }
   if (fichiersPhotos.length > 12) {

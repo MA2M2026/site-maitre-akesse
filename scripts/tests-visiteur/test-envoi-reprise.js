@@ -66,6 +66,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
   await p.waitForFunction(() => /terminons l’envoi|finishing it|Merci/.test(document.getElementById('ct-msg').textContent + document.getElementById('ct-merci').textContent), null, { timeout: 15000 }).catch(() => {});
   const pendant = await p.evaluate(() => ({ nom: ([...document.querySelectorAll('.ct-etape')].find((x) => !x.classList.contains('u-hidden')) || { dataset: {} }).dataset.nom, merci: !document.getElementById('ct-merci').classList.contains('u-hidden'), suivant: !document.getElementById('ct-suivant').classList.contains('u-hidden') }));
   ok(pendant.merci || (pendant.nom === 'envoi' && !pendant.suivant), 'cours de talons, reprise : la page ouvre la dernière étape, sans « Suivant » ' + JSON.stringify(pendant));
+  await p.waitForSelector('.pc-vert', { timeout: 30000 }).catch(() => {}); if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');   // (30/11/2026 : bouton vert, puis la fin)
   await p.waitForFunction(() => !document.getElementById('ct-merci').classList.contains('u-hidden'), null, { timeout: 30000 }).catch(() => {});
   const t = await p.evaluate(async () => ({ merci: document.getElementById('ct-merci').innerText, garde: await EnvoiFiable.lire('cours-talons') }));
   const inscrits = journal.slice(avantTalons).filter((j) => j[0] === 'POST' && j[1] === 'cours_talons');

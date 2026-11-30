@@ -32,6 +32,8 @@ const PORT = String(9930 + Math.floor(Math.random() * 30));
     const texte = await p.evaluate(() => document.querySelector('main').textContent);
     ok(!/FCFA/.test(texte) && !(await p.locator('#form-casting').count()), n('integrer-agence.html') + 'aucun prix, pas de formulaire');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
+    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     ok(await p.locator('#fiche a.pc-choix[href="academie.html"]').isVisible() && await p.locator('#fiche a.pc-choix[href="representation.html"]').isVisible(), n('integrer-agence.html') + 'deux grandes cartes : MA2M Academy et Agence de représentation');
     ok(/(entrée à l.agence est gratuite|Joining the agency is free)/.test(texte), n('integrer-agence.html') + 'la gratuité de l’entrée est annoncée');
     ok(/MA2M-Integrer-Agence-Documentation\.pdf$/.test(await p.getAttribute('#fiche .pc-doc', 'href')), n('integrer-agence.html') + 'documentation PDF à télécharger (critères, chemins, questions)');
@@ -41,6 +43,8 @@ const PORT = String(9930 + Math.floor(Math.random() * 30));
     ({ p, errs } = await ouvrir(pre + 'representation.html', ecran));
     ok(!/FCFA/.test(await p.evaluate(() => document.querySelector('main').textContent)), n('representation.html') + 'aucun prix');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
+    if (await p.isVisible('#video')) { ok(await p.locator('#video video').count() >= 1, 'écran vidéo après la couverture'); await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     const fiche = await p.textContent('#fiche');
     ok(/Talent Network/.test(fiche) && /MA2M Academy/.test(fiche) && !(await p.locator('#fiche a[href*="academie"]').count()), n('representation.html') + 'fiche : simple représentation, et l’équipe de l’agence passe par l’Académie (sans bouton vers une autre rubrique)');
     await p.click('#fiche [data-pc-continuer]'); await p.waitForTimeout(500);
