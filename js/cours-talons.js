@@ -3,7 +3,7 @@
 // maintenant ou plus tard. Les photos et la vidéo partent vers Google Drive (sous-dossier « Cours de
 // talons », même programme que les candidatures) au clic sur « Envoyer », sous les yeux de la personne (jauges),
 // ALLÉGÉES (10/11/2026 : l'envoi faisait attendre plusieurs minutes et décourageait les élèves ; photos 1600 px,
-// vidéo 480p, 3 minutes au plus), avec une jauge par photo et une pour la vidéo, qui passent au vert une fois
+// vidéo 480p, 1 minute au plus), avec une jauge par photo et une pour la vidéo, qui passent au vert une fois
 // arrivées ; puis la ligne est enregistrée par le serveur du site
 // (anti-robots, table cours_talons, supabase-cours-talons.sql) : le statut et le montant sont décidés par la base.
 // Si le SQL n'est pas encore installé, l'inscription est proposée par WhatsApp (rien n'est perdu).
@@ -20,7 +20,7 @@
   // déclencheur cours_talons_avant_inscription de supabase-programme-talons.sql).
   const PRIX = { groupe: window.TalonsCommun.PRIX_MOIS, prive_salle: 25000, prive_exterieur: 30000 };
   const WHATSAPP_AGENCE = window.TalonsCommun.NUMERO_AGENCE;  // js/talons-commun.js
-  // 2 à 5 photos ; vidéo de 3 minutes au plus (décisions de la propriétaire, 10/11/2026). Le programme Google Drive
+  // 2 à 5 photos ; vidéo de 1 minute au plus (décisions de la propriétaire, 10/11/2026). Le programme Google Drive
   // refuse plus de 60 Mo : la vidéo est allégée en 480p (environ 6 Mo la minute) et son poids final est vérifié.
   // (29/11/2026, décision de la propriétaire) concours de Miss ou de beauté : 5 photos et la vidéo de la marche,
   // obligatoires ; pour les autres (élégance, événement… les mamans) : 1 photo suffit, la vidéo est facultative.
@@ -210,7 +210,7 @@
     const titre = ecran.querySelector('.ct-etape-titre h3'), lPhotos = form.querySelector('label[for="ct-photos"]'), lVideo = form.querySelector('label[for="ct-video"]');
     if (titre) titre.textContent = concours() ? T('5 photos et une vidéo de votre marche', '5 photos and a video of your walk') : T('Une photo de vous', 'A photo of you');
     if (lPhotos) lPhotos.textContent = concours() ? T('Vos 5 photos *', 'Your 5 photos *') : T('Votre photo en pied, de la tête aux pieds *', 'Your full-length photo, head to toe *');
-    if (lVideo) lVideo.textContent = concours() ? T('Vidéo de votre marche (3 minutes maximum) *', 'Video of your walk (3 minutes maximum) *') : T('Vidéo de votre marche (facultative, 3 minutes maximum)', 'Video of your walk (optional, 3 minutes maximum)');
+    if (lVideo) lVideo.textContent = concours() ? T('Vidéo de votre marche (1 minute maximum) *', 'Video of your walk (1 minute maximum) *') : T('Vidéo de votre marche (facultative, 1 minute maximum)', 'Video of your walk (optional, 1 minute maximum)');
     const aide = ecran.querySelector('.ct-aide');
     if (aide) aide.textContent = concours() ? T('Elles servent à évaluer votre niveau pour préparer votre concours : visage, en pied, profil, de dos, et une photo de votre choix ; la vidéo : marchez face à la caméra, en talons.', 'They help us assess your level to prepare your competition: face, full length, profile, from behind and one photo of your choice; the video: walk towards the camera, in heels.')
       : T('Une photo en pied suffit : elle aide la formatrice à voir votre silhouette et votre posture avant le premier cours.', 'One full-length photo is enough: it helps the trainer see your figure and posture before the first class.');
@@ -332,10 +332,10 @@
   caseVideo = window.CasesPhotos.monterVideo($('ct-video'), {
     etat: $('ct-video-info'), prete: () => !!video,
     titre: () => (videoRequise() ? T('Votre vidéo de marche', 'Your walking video') : T('Votre vidéo de marche (facultative)', 'Your walking video (optional)')),
-    aide: T('Marchez face à la caméra, en talons · 3 minutes au plus', 'Walk towards the camera, in heels · 3 minutes at most'),
+    aide: T('Marchez face à la caméra, en talons · 1 minute au plus', 'Walk towards the camera, in heels · 1 minute at most'),
   });
 
-  // ---------- vidéo (3 minutes au plus, allégée sur l'appareil si elle est lourde)
+  // ---------- vidéo (1 minute au plus, allégée sur l'appareil si elle est lourde)
   $('ct-video').addEventListener('change', async (e) => {
     const info = $('ct-video-info');
     const fichier = e.target.files && e.target.files[0];
@@ -352,7 +352,7 @@
     if (numero !== numeroVideo) return;
     const duree = examen.duree || (fichier.size <= 300 * 1048576 ? await dureeVideo(fichier) : null);
     if (numero !== numeroVideo) return;
-    if (duree && isFinite(duree) && duree > VIDEO_MAX_SECONDES) return refuser(T(`Vidéo trop longue (${dureeLisible(duree)}) : 3 minutes maximum.`, `Video too long (${dureeLisible(duree)}): 3 minutes maximum.`));
+    if (duree && isFinite(duree) && duree > VIDEO_MAX_SECONDES) return refuser(T(`Vidéo trop longue (${dureeLisible(duree)}) : 1 minute maximum.`, `Video too long (${dureeLisible(duree)}): 1 minute maximum.`));
     info.textContent = '';
     videoEnPreparation = (async () => {
       let allegee = null;
@@ -547,10 +547,16 @@
       p2.textContent = T('Vos photos ou votre vidéo n’ont pas pu partir (connexion instable ?) : envoyez-les sur WhatsApp au +225 05 45 65 66 87 avec votre nom.', 'Your photos or video could not be sent (unstable connection?): please send them on WhatsApp to +225 05 45 65 66 87 with your name.');
       merci.appendChild(p2);
     }
-    form.querySelectorAll('.ct-etape, .ct-boutons').forEach((el) => el.classList.add('u-hidden'));
-    document.querySelectorAll('.pc-progres').forEach((el) => el.classList.add('u-hidden'));
-    if (window.Rubriques && !error) window.Rubriques.feliciter(merci, '', document.documentElement.lang === 'en' ? '/en/' : '/');
-    else if (typeof merci.scrollIntoView === 'function') merci.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // (30/11/2026, propriétaire) tout est arrivé : le bouton passe au VERT ; le toucher ouvre « Félicitations ! »
+    const finir = () => {
+      merci.classList.remove('u-hidden');
+      form.querySelectorAll('.ct-etape, .ct-boutons').forEach((el) => el.classList.add('u-hidden'));
+      document.querySelectorAll('.pc-progres').forEach((el) => el.classList.add('u-hidden'));
+      if (window.Rubriques && !error) window.Rubriques.feliciter(merci, '', document.documentElement.lang === 'en' ? '/en/' : '/');
+      else if (typeof merci.scrollIntoView === 'function') merci.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+    if (window.Rubriques && !error) { merci.classList.add('u-hidden'); window.Rubriques.envoiFini(form.querySelector('.ct-boutons'), finir); }
+    else { if (window.Rubriques) window.Rubriques.envoiAnnule(); finir(); }
   }
 
   form.addEventListener('submit', async (e) => {
@@ -566,9 +572,10 @@
       if (videoRequise() && !video && !videoEnPreparation) { montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       // (le message et les jauges d'abord : la préparation de la vidéo peut prendre un moment)
       envoiEnCours = true; $('ct-envoi-jauges').classList.remove('u-hidden');
+      if (window.Rubriques) window.Rubriques.envoiCommence($('ct-envoi-jauges'), msg);   // (« Restez sur cet écran pendant l'envoi »)
       afficherMsg(msg, T('Préparation de votre vidéo…', 'Preparing your video…'), 'ok');
       if (videoEnPreparation) await videoEnPreparation;
-      if (!video && $('ct-video').files && $('ct-video').files.length) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Votre vidéo n’a pas pu être préparée : retirez-la ou choisissez-en une autre (3 minutes au plus).', 'Your video could not be prepared: remove it or choose another one (3 minutes at most).'), $('ct-video')); return; }
+      if (!video && $('ct-video').files && $('ct-video').files.length) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Votre vidéo n’a pas pu être préparée : retirez-la ou choisissez-en une autre (1 minute au plus).', 'Your video could not be prepared: remove it or choose another one (1 minute at most).'), $('ct-video')); return; }
       await casesPhotos.attendre();
       if (videoRequise() && !video) { envoiEnCours = false; montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       const etat = { ligne: Object.assign({ id: idInscription }, ligneInscription([], null)), montant: fcfa(montant()), photos, video, d: dejaEnvoye, page: location.pathname };

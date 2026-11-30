@@ -26,6 +26,8 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
     // couverture « MA2M », puis la fiche (documentation à télécharger), puis le formulaire
     const couvOk = await p.isVisible('#couverture .pc-lettres') && await p.isHidden('#form-casting');
     await p.click('#couverture [data-pc-continuer]'); await p.waitForTimeout(400);
+    // (30/11/2026) l'écran vidéo, juste après la couverture (talons, Academy, Intégrer l'agence)
+    if (await p.isVisible('#video')) { await p.click('#video [data-pc-continuer]'); await p.waitForTimeout(400); }
     const ficheOk = await p.isVisible('#fiche') && /\.pdf$/.test(await p.getAttribute('#fiche .pc-doc', 'href'));
     await p.click('#fiche [data-pc-continuer]'); await p.waitForTimeout(500);
     if (!couvOk || !ficheOk || !(await p.isVisible('#form-casting'))) { console.log('❌ ÉCHEC couverture / fiche / formulaire sur', page, couvOk, ficheOk); process.exitCode = 1; }
@@ -113,11 +115,12 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
     await p.check('#ca-consentement').catch(async () => { await p.evaluate(() => { const c = document.getElementById('ca-consentement'); c.disabled = false; c.checked = true; }); });
     // le résumé « Vérifions votre dossier » : chaque ligne, avec « Changer »
     const resume = await p.textContent('.lx-recap');
-    const resumeOk = /(Madame|Mrs) Awa Koné/.test(resume) && /Abidjan/.test(resume) && /1,60 m|1\.60 m/.test(resume) && new RegExp(nbCases + ' photos').test(resume) && await p.locator('.lx-recap .lx-changer').count() === 4
+    const resumeOk = /(Madame|Mrs) Awa Koné/.test(resume) && /Abidjan/.test(resume) && /1,60 m|1\.60 m/.test(resume) && new RegExp(nbCases + ' photos').test(resume) && await p.locator('.lx-recap .lx-changer').count() >= 5 && await p.locator('.lx-recap video').count() === 1
       && (page.includes('candidature') ? /Défilé X/.test(resume) : true) && await p.locator('.lx-recap .lx-vignettes i').count() === nbCases;
     await p.click('.lx-recap .lx-recap-ligne:nth-child(2) .lx-changer'); await p.waitForTimeout(300);
     const changerOk = await etape() === 'vous';
     for (let k = 0; k < 5 && await etape() !== 'resume'; k++) await suivant();
+    if (process.env.CAPTURES) { await p.screenshot({ path: process.env.CAPTURES + '/resume-' + page.replace('/', '-') + '.png', fullPage: false }); await p.evaluate(() => { const e = document.querySelector('.pc-ecran:not([hidden])'); if (e) e.scrollTop = 99999; }); await p.screenshot({ path: process.env.CAPTURES + '/resume-bas-' + page.replace('/', '-') + '.png' }); }
     const deborde = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1 ? document.documentElement.scrollWidth + ' > ' + innerWidth : false);
     const attendu = page.includes('candidature') ? 'casting,vous,profil,parent,mesures,medias,resume' : 'projet,experience,vous,profil,parent,mesures,medias,resume';
     if (etapesVues.join(',') !== attendu || !sansPhotos || !resumeOk || !changerOk || deborde || await etape() !== 'resume') { console.log('❌ ÉCHEC étapes sur', page, etapesVues, sansPhotos, resumeOk, changerOk, deborde, resume); process.exitCode = 1; }
@@ -126,6 +129,14 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
     // une jauge par photo (4) et une pour la vidéo, toutes vertes à l'arrivée (10/11/2026)
     const jaugesVertes = await p.locator('#ca-jauges-photos .jauge.terminee').count(), videoVerte = await p.locator('#ca-jauge-video.terminee').count();
     if (process.env.DEBUG_BRAVO) console.log('BRAVO', await p.evaluate(() => JSON.stringify(window.__ev) + ' merci:' + !!document.querySelector('.ct-merci') + ' rub:' + !!window.Rubriques + ' msg:' + document.getElementById('ca-msg').textContent.slice(0, 80)));
+    // (30/11/2026) tout est arrivé : bouton VERT « Terminer » ; le toucher ouvre « Félicitations ! »
+    await p.waitForSelector('.pc-vert', { timeout: 40000 }).catch(() => {});
+    const vert = await p.evaluate(() => { const b = document.querySelector('.pc-vert'); return !!b && getComputedStyle(b).backgroundColor === 'rgb(31, 138, 76)'; });
+    if (!vert) { console.log('❌ ÉCHEC bouton vert à la fin de l’envoi sur', page); process.exitCode = 1; } else console.log('✓ ' + page + ' : fin de l’envoi, bouton VERT « Terminer »');
+    if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/vert-' + page.replace('/', '-') + '.png' });
+    if (await p.locator('.pc-vert').count()) await p.click('.pc-vert');
+    await p.waitForTimeout(500);
+    if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + '/bravo-' + page.replace('/', '-') + '.png' });
     const bravo = /(Félicitations|Congratulations)/.test(await p.textContent('.ct-merci h2').catch(() => '')) && await p.locator('.ct-merci.pc-bravo .pc-rond').count() === 1 && await p.locator('.ct-merci a.pc-continuer').count() === 1 && await p.isHidden('#form-casting');  // (les paillettes, elles, s'arrêtent après 7 s : essayées par test-rubriques.js)
     const aideVideo = await p.textContent('.ca-video-aide');
     const inserts = journal.filter(j => j[0] === 'POST' && j[1] === 'casting_applications').map(j => JSON.parse(j[3]));
@@ -138,10 +149,10 @@ const choisir = async (p, sel, pref) => { const v = await p.$eval(sel, (s, pref)
     console.log('Parcours :', c.type_candidature, '| projet :', c.projet_nom, '| expérience :', c.experience_mannequin, '| e-mail agence :', journal.filter(j => j[0] === 'EMAIL').map(j => String(JSON.parse(j[1]).template_params.message).split('\n').slice(0, 2).join(' / ')));
     console.log('Message affiché :', (await p.textContent('#ca-msg').catch(() => '')).trim().slice(0, 160));
     console.log('Erreurs :', errs);
-    console.log('Jauges vertes : photos', jaugesVertes, '/', nbCases, ', vidéo', videoVerte, '| « 3 minutes maximum » annoncé :', /3 minutes/.test(aideVideo));
+    console.log('Jauges vertes : photos', jaugesVertes, '/', nbCases, ', vidéo', videoVerte, '| « 1 minute maximum » annoncé :', /1 minute/.test(aideVideo));
     // Échec bloquant (relecture du 11/10/2026) : la candidature doit être enregistrée avec le bon parcours.
     if (!bravo) { console.log('❌ ÉCHEC « Félicitations ! » après l’envoi sur', page); process.exitCode = 1; } else console.log('✓ ' + page + ' : « Félicitations ! » et « Retour à l’accueil » après l’envoi');
-    if (jaugesVertes !== nbCases || videoVerte !== 1 || !/3 minutes/.test(aideVideo)) { console.log('❌ ÉCHEC jauges ou durée sur', page); process.exitCode = 1; }
+    if (jaugesVertes !== nbCases || videoVerte !== 1 || !/1 minute/.test(aideVideo)) { console.log('❌ ÉCHEC jauges ou durée sur', page); process.exitCode = 1; }
     if (!inserts.length || 'situation_scolaire' in c || 'niveau_etudes' in c || 'quartier' in c || 'date_naissance' in c || c.weight_kg !== null || c.mineur !== true) { console.log('❌ ÉCHEC données envoyées sur', page, JSON.stringify(c).slice(0, 300)); process.exitCode = 1; }
     else console.log('✓ ' + page + ' : candidature envoyée avec « mineur », sans date de naissance, quartier, scolarité, niveau d’études ni poids');
     if (!refus12ans || !inserts.length || c.type_candidature !== (page.includes('candidature') ? 'projet' : 'agence') || errs.length) { console.log('❌ ÉCHEC sur', page); process.exitCode = 1; }

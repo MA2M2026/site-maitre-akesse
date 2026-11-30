@@ -83,7 +83,8 @@
   resume.appendChild(consigneResume);
   const recap = el('div', 'lx-recap'); resume.appendChild(recap);
   // (pages des rubriques : l'accord de confidentialité et l'information de l'agence sont sur l'écran d'envoi)
-  if (PC) [$('ca-bloc-agence-info'), $('ca-consentement') && $('ca-consentement').closest('.form-champ')].filter(Boolean).forEach((e) => resume.appendChild(e));
+  // (30/11/2026, propriétaire : « tous les textes en bas, pas nécessaire ») seulement l'accord de confidentialité
+  if (PC) { if ($('ca-consentement')) resume.appendChild($('ca-consentement').closest('.form-champ')); if ($('ca-bloc-agence-info')) $('ca-bloc-agence-info').classList.add('u-hidden'); }
   const navResume = el('div', 'lx-boutons lx-etape-boutons' + (PC ? ' ct-boutons' : ''));
   const retourResume = el('button', 'btn lx-retour', T('← Retour', '← Back')); retourResume.type = 'button';
   if (!PC) navResume.appendChild(retourResume);
@@ -155,7 +156,7 @@
       if (cases && cases.enPreparation()) return erreur(i, T('Vos photos sont en cours de préparation : un instant, puis appuyez à nouveau.', 'Your photos are being prepared: wait a moment, then tap again.'), cases.premiereVide());
       if (n < min) return erreur(i, cases ? T(`Ajoutez vos ${min} photos : touchez chaque case (${n} pour l’instant).`, `Please add your ${min} photos: tap each box (${n} so far).`) : T(`Ajoutez au moins ${min} photos (${n} pour l’instant).`, `Please add at least ${min} photos (${n} so far).`), cases ? cases.premiereVide() : $('ca-photos'));
       if (n > 12) return erreur(i, T('12 photos au plus : retirez-en quelques-unes.', '12 photos at most: please remove a few.'), $('ca-photos'));
-      if (!(typeof videoChoisie !== 'undefined' && videoChoisie) && !(typeof videoEnPreparation !== 'undefined' && videoEnPreparation)) return erreur(i, T('Ajoutez votre vidéo de présentation (3 minutes au plus).', 'Please add your introduction video (3 minutes at most).'), document.querySelector('.pc-case--video .pc-case-choisir') || $('ca-video'));
+      if (!(typeof videoChoisie !== 'undefined' && videoChoisie) && !(typeof videoEnPreparation !== 'undefined' && videoEnPreparation)) return erreur(i, T('Ajoutez votre vidéo de présentation (1 minute au plus).', 'Please add your introduction video (1 minute at most).'), document.querySelector('.pc-case--video .pc-case-choisir') || $('ca-video'));
     }
     for (const c of f.querySelectorAll('input, select, textarea')) {
       if (cache(c) || c.disabled || c.type === 'file') continue;
@@ -189,7 +190,57 @@
     const c = el('button', 'lx-changer', T('Changer', 'Change')); c.type = 'button'; c.dataset.boutonLibre = ''; c.addEventListener('click', () => montrer(etape)); d.appendChild(c);
     recap.appendChild(d);
   }
+  // (30/11/2026, propriétaire) pages des rubriques : le résumé COMPLET, comme son application dans la main : ses photos
+  // en grand, sa vidéo, son nom et toutes ses informations ; « Modifier » sur chaque partie
+  function partie(titre, etape, contenu) {
+    const d = el('section', 'lx-recap-ligne pc-recap-partie');
+    const h = el('div', 'pc-recap-tete'); h.appendChild(el('h4', '', titre));
+    const c = el('button', 'lx-changer', T('Modifier', 'Edit')); c.type = 'button'; c.dataset.boutonLibre = ''; c.addEventListener('click', () => montrer(etape)); h.appendChild(c);
+    d.appendChild(h); d.appendChild(contenu); recap.appendChild(d);
+  }
+  function infos(lignes) {
+    const dl = el('dl', 'pc-recap-infos');
+    lignes.filter((l) => l[1]).forEach(([t, v]) => { dl.appendChild(el('dt', '', t)); dl.appendChild(el('dd', '', v)); });
+    return dl;
+  }
+  let adresseVideo = null;
+  function dessinerResumeApplication() {
+    recap.textContent = '';
+    const premiere = projet ? numeroDe('casting') : utile(numeroDe('projet')) ? numeroDe('projet') : utile(numeroDe('experience')) ? numeroDe('experience') : 0;
+    // photos et vidéo, en grand
+    const medias = el('div', 'pc-recap-medias');
+    const vign = el('span', 'lx-vignettes');
+    document.querySelectorAll('.pc-cases .pc-case--pleine img').forEach((img) => { const i = el('i'); i.style.backgroundImage = 'url("' + img.src + '")'; vign.appendChild(i); });
+    medias.appendChild(vign);
+    const v = typeof videoChoisie !== 'undefined' ? videoChoisie : null;
+    if (v) {
+      if (adresseVideo) URL.revokeObjectURL(adresseVideo);
+      adresseVideo = URL.createObjectURL(v);
+      const vid = el('video', 'pc-recap-video'); vid.src = adresseVideo; vid.controls = true; vid.playsInline = true; vid.preload = 'metadata'; vid.muted = true;
+      medias.appendChild(vid);
+    } else medias.appendChild(el('p', 'pc-recap-attente', T('Votre vidéo est en préparation…', 'Your video is being prepared…')));
+    const n = typeof photosSelectionnees !== 'undefined' ? photosSelectionnees.length : 0;
+    medias.appendChild(el('p', 'pc-recap-compte', (n + ' photo' + (n > 1 ? 's' : '')) + ' · ' + (v ? T('vidéo ajoutée', 'video added') : T('vidéo en préparation', 'video being prepared'))));
+    partie(T('Mes photos et ma vidéo', 'My photos and video'), numeroDe('medias'), medias);
+    // vous
+    const civ = val('ca-genre') === 'homme' ? T('Monsieur', 'Mr') : texteOption('ca-civilite');
+    const ville = [val('ca-ville') === '__autre__' ? val('ca-ville-autre') : val('ca-ville'), val('ca-commune') === '__autre__' ? val('ca-commune-autre') : val('ca-commune')].filter(Boolean).join(', ');
+    const vous = el('div'); vous.appendChild(el('p', 'pc-recap-nom', [civ, val('ca-nom')].filter(Boolean).join(' ')));
+    vous.appendChild(infos([[T('Âge', 'Age'), $('ca-majorite') && $('ca-majorite').value ? texteOption('ca-majorite') : ''], [T('Ville', 'City'), ville],
+      ['WhatsApp', [val('ca-indicatif'), val('ca-telephone-numero')].filter(Boolean).join(' ')], [T('E-mail', 'Email'), val('ca-email')], [T('Genre', 'Gender'), texteOption('ca-genre')]]));
+    partie(T('Moi', 'Me'), numeroDe('vous'), vous);
+    if (mineur()) partie(T('Mon parent ou tuteur', 'My parent or guardian'), numeroDe('parent'), infos([[T('Nom', 'Name'), [texteOption('ca-parent-civilite'), val('ca-parent-nom')].filter(Boolean).join(' ')],
+      ['WhatsApp', [val('ca-parent-indicatif'), val('ca-parent-telephone-numero')].filter(Boolean).join(' ')], [T('E-mail', 'Email'), val('ca-parent-email')]]));
+    const m = (id, u) => (val(id) ? val(id) + (u || '') : '');
+    partie(T('Mes mensurations', 'My measurements'), numeroDe('mesures'), infos([[T('Taille', 'Height'), val('ca-taille') ? (Number(val('ca-taille')) / 100).toFixed(2).replace('.', EN ? '.' : ',') + ' m' : ''],
+      [T('Poids', 'Weight'), m('ca-poids', ' kg')], [T('Vêtements', 'Clothing'), val('ca-vetements')], [T('Pointure', 'Shoe size'), val('ca-pointure')],
+      [T('Poitrine', 'Chest'), m('ca-poitrine', ' cm')], [T('Tour de taille', 'Waist'), m('ca-tourtaille', ' cm')], [T('Bassin', 'Hips'), m('ca-hanches', ' cm')]]));
+    if (projet) { const p = val('ca-projet') === '__autre__' ? val('ca-projet-autre') : val('ca-projet'); const info = (window.CASTINGS_INFOS || {})[p] || {}; partie(T('Le casting', 'The casting'), premiere, infos([[T('Casting', 'Casting'), p], [T('Date', 'Date'), info.date], [T('Lieu', 'Place'), info.lieu]])); }
+    else if (premiere) partie(T('Mon projet', 'My plan'), premiere, infos([[T('Projet', 'Plan'), $('ca-porte') && val('ca-porte') ? texteOption('ca-porte') : ''], [T('Expérience', 'Experience'), texteOption('ca-experience')]]));
+    partie(T('Mon message', 'My message'), numeroDe('profil'), infos([[T('Message', 'Message'), val('ca-message')], [T('Mon travail', 'My work'), val('ca-lien-travail')]]));
+  }
   function dessinerResume() {
+    if (PC) { dessinerResumeApplication(); return; }
     recap.textContent = '';
     const premiere = PC ? (projet ? numeroDe('casting') : utile(numeroDe('projet')) ? numeroDe('projet') : utile(numeroDe('experience')) ? numeroDe('experience') : 0) : 1;
     if (projet) { const p = val('ca-projet') === '__autre__' ? val('ca-projet-autre') : val('ca-projet'); const info = (window.CASTINGS_INFOS || {})[p] || {}; ligne('🎫', p, [info.date, info.lieu].filter(Boolean).join(' · '), premiere); }
@@ -257,16 +308,20 @@
       const lab = document.querySelector('label[for="ca-photos"]'); if (lab) lab.textContent = T('Vos photos *', 'Your photos *');
     }
     if (window.CasesPhotos && $('ca-video')) window.CasesPhotos.monterVideo($('ca-video'), {
-      etat: $('ca-video-info'), prete: () => typeof videoChoisie !== 'undefined' && !!videoChoisie, titre: T('Votre vidéo de présentation', 'Your introduction video'), aide: T('Seule ou seul, face à la caméra · 3 minutes au plus', 'Alone, facing the camera · 3 minutes at most'),
+      etat: $('ca-video-info'), prete: () => typeof videoChoisie !== 'undefined' && !!videoChoisie, titre: T('Votre vidéo de présentation', 'Your introduction video'), aide: T('Seule ou seul, face à la caméra · 1 minute au plus', 'Alone, facing the camera · 1 minute at most'),
     });
     // envoi réussi (js/formulaire-candidature.js) : « Félicitations ! » avec des paillettes (js/rubriques.js)
+    form.addEventListener('submit', () => { if (window.Rubriques) window.Rubriques.envoiCommence($('ca-msg'), $('ca-msg')); }, true);
     document.addEventListener('ma2m:candidature-envoyee', (e) => {
       if (!e.detail || !e.detail.complet || !window.Rubriques) return;
       const ecran = form.closest('.pc-ecran'); if (ecran && ecran.hidden) window.Rubriques.montrerId(ecran.id);
-      const merci = el('div', 'ct-merci');
-      [$('ca-msg'), $('ca-fiche-inscription')].filter(Boolean).forEach((x) => merci.appendChild(x));
-      form.after(merci); form.classList.add('u-hidden');
-      window.Rubriques.feliciter(merci, '', EN ? '/en/' : '/');
+      // (30/11/2026, propriétaire) tout est arrivé (jauges vertes) : bouton VERT ; le toucher ouvre « Félicitations ! »
+      window.Rubriques.envoiFini(navResume, () => {
+        const merci = el('div', 'ct-merci');
+        [$('ca-msg'), $('ca-fiche-inscription')].filter(Boolean).forEach((x) => merci.appendChild(x));
+        form.after(merci); form.classList.add('u-hidden'); barre.hidden = true;
+        window.Rubriques.feliciter(merci, '', EN ? '/en/' : '/');
+      });
     });
   }
 
@@ -318,7 +373,8 @@
 
   // ---------- après l'envoi (le formulaire est vidé) et reprise d'un envoi coupé : on reste sur le message
   form.addEventListener('reset', () => setTimeout(() => {
-    recap.textContent = ''; consigneResume.hidden = true; navResume.hidden = true; if (!PC) autre.classList.remove('u-hidden');
+    consigneResume.hidden = true;
+    if (!PC) { recap.textContent = ''; navResume.hidden = true; autre.classList.remove('u-hidden'); }
     if (projet) majCartes();
   }, 0));
   autre.addEventListener('click', () => { consigneResume.hidden = false; navResume.hidden = false; autre.classList.add('u-hidden'); const m = $('ca-msg'); if (m) { m.className = 'form-msg'; m.textContent = ''; } montrer(1); });

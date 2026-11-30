@@ -39,7 +39,7 @@
 <link rel="stylesheet" href="../css/paiements-premium.css?v=3119677c">
 <link rel="stylesheet" href="../css/talons-creneaux.css?v=c73161e5">
 <link rel="stylesheet" href="../css/cours-talons.css?v=523beefd">
-<link rel="stylesheet" href="../css/rubriques.css?v=d8a46149">
+<link rel="stylesheet" href="../css/rubriques.css?v=1fb23e5b">
 <script src="../js/bouton-appui.js?v=bedca56e" defer></script>
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#7C2128">
@@ -60,8 +60,17 @@
   <p class="pc-lettres" aria-hidden="true">MA2M</p>
   <div class="pc-bas">
     <h1 class="pc-rubrique"><small>MA2M Academy</small>Heels<br>&amp; Elegance Workshop</h1>
-    <a class="pc-continuer" href="#fiche" data-pc-continuer>Continue →</a>
+    <a class="pc-continuer" href="#video" data-pc-continuer>Continue →</a>
   </div>
+</section>
+
+<!-- (30/11/2026, propriétaire : « il faut remettre les vidéos ») la vidéo, juste après la couverture -->
+<section class="pc-ecran pc-video" id="video" hidden aria-label="Introduction video of the Heels &amp; Elegance Workshop">
+  <div class="pc-video-cadre">
+    <video class="vp-verticale" controls playsinline preload="none" poster="../assets/cours-talons/affiche.jpg?v=7" width="720" height="1280"><source src="../assets/cours-talons/atelier-talons-elegance.mp4?v=7" type="video/mp4"></video>
+    <video class="vp-horizontale" controls playsinline preload="none" poster="../assets/cours-talons/affiche-large.jpg?v=7" width="1280" height="720"><source src="../assets/cours-talons/atelier-talons-elegance-large.mp4?v=7" type="video/mp4"></video>
+  </div>
+  <div class="pc-pied"><a class="pc-continuer" href="#fiche" data-pc-continuer>Continue →</a></div>
 </section>
 
 <section class="pc-ecran pc-fiche" id="fiche" hidden>
@@ -213,9 +222,9 @@
       <fieldset class="ct-etape u-hidden" data-etape="10" data-nom="photos">
         <legend class="u-lecteur-ecran">Step 10: photos and video</legend>
         <div class="ct-etape-titre"><span>10</span><h3>2 to 5 photos and a video of your walk</h3></div>
-        <p class="ct-aide">They are only used to assess your level, so we can prepare your lessons. A full-length photo and a face photo are enough; for the video, simply walk towards the camera, in heels if you have some, 3 minutes maximum.</p>
+        <p class="ct-aide">They are only used to assess your level, so we can prepare your lessons. A full-length photo and a face photo are enough; for the video, simply walk towards the camera, in heels if you have some, 1 minute maximum.</p>
         <div class="form-champ"><label for="ct-photos">Photos (2 to 5) *</label><input type="file" id="ct-photos" accept="image/*" multiple><div id="ct-photos-apercu" class="ct-vignettes"></div><p class="ct-info" id="ct-photos-info"></p></div>
-        <div class="form-champ"><label for="ct-video">Video of your walk (3 minutes maximum) *</label><input type="file" id="ct-video" accept="video/*"><p class="ct-info" id="ct-video-info"></p>
+        <div class="form-champ"><label for="ct-video">Video of your walk (1 minute maximum) *</label><input type="file" id="ct-video" accept="video/*"><p class="ct-info" id="ct-video-info"></p>
           <div id="ct-video-jauge" class="jauge u-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="jauge-haut"><span class="jauge-titre"></span><span class="jauge-pc">0 %</span></div><div class="jauge-barre"><span class="jauge-remplie"></span></div></div>
         </div>
       </fieldset>
@@ -270,7 +279,7 @@
 <script src="../js/conversion-heic.js?v=82dc3921"></script>
 <script src="../js/photos.js?v=c819e38b"></script>
 <script src="../js/partage.js?v=19eb1c88"></script>
-<script src="../js/app.js?v=b0918d70"></script>
+<script src="../js/app.js?v=043fa06d"></script>
 <script src="../js/confort.js?v=cad83e86"></script>
 <script src="../js/video-allegee.js?v=c3f34d58"></script>
 <script src="../js/menu.js?v=8382bd5a"></script>
@@ -278,7 +287,7 @@
 <script src="../js/talons-commun.js?v=d635b7c1"></script>
 <script src="../js/talons-creneaux.js?v=86fa3741"></script>
 <script src="../js/cases-photos.js?v=379be622"></script>
-<script src="../js/cours-talons.js?v=e2b1c729"></script>
-<script src="../js/rubriques.js?v=5b5cd7de"></script>
+<script src="../js/cours-talons.js?v=9eac021d"></script>
+<script src="../js/rubriques.js?v=1bf39f5f"></script>
 </body>
 </html>
