@@ -986,7 +986,7 @@
     if (!liste) return '<div class="carte"><h2>Moyens de paiement</h2><div class="note info">Wave seul pour l’instant. Orange Money, MTN Money, Moov Money, carte bancaire et virement sont prêts : ils s’activent après l’étape d’installation « supabase-moyens-paiement.sql ».</div></div>';
     P.etat.moyensPaiement = liste;
     // (13/11/2026, maquette premium validée) carte façon carte bancaire, puis deux relevés : allumés, prêts à allumer
-    const MP = window.MoyensPaiement, ou = (m) => m.en_ligne ? 'Paiement en ligne GeniusPay' : m.code === 'wave' ? 'Liens Wave Business' : m.code === 'carte' ? (m.lien || 'Lien de paiement à indiquer') : m.code === 'virement' ? (m.rib || 'RIB à indiquer') : (m.numero || 'Numéro à indiquer');
+    const MP = window.MoyensPaiement, ou = (m) => m.en_ligne ? (m.actif ? 'Paiement en ligne GeniusPay' : 'En ligne GeniusPay, à allumer') + (m.code === 'wave' ? ' · liens Wave Business pour l’avance' : '') : m.code === 'wave' ? 'Liens Wave Business' : m.code === 'carte' ? (m.lien || 'Lien de paiement à indiquer') : m.code === 'virement' ? (m.rib || 'RIB à indiquer') : (m.numero || 'Numéro à indiquer');
     const allumes = liste.filter((m) => m.actif), eteints = liste.filter((m) => !m.actif);
     const ligne = (m) => '<' + (principal ? 'button type="button" data-bouton-libre data-action="moyen-modifier" data-code="' + P.esc(m.code) + '"' : 'div') + ' class="pp-op">' +
       '<em aria-hidden="true">' + ((MP && MP.ABR[m.code]) || '•') + '</em><span>' + P.esc(m.nom) + '<small>' + P.esc(ou(m) + (m.titulaire ? ' · au nom de ' + m.titulaire : '')) + '</small></span>' +
@@ -997,7 +997,7 @@
         bas: [['Mobile money', famille(['wave', 'orange_money', 'mtn_money', 'moov_money'])], ['Banque', famille(['carte', 'virement'])]] }) +
       (allumes.length ? '<div class="pp-titre">Allumés</div><div class="pp-releve">' + allumes.map(ligne).join('') + '</div>' : '') +
       (eteints.length ? '<div class="pp-titre">Prêts, à allumer</div><div class="pp-releve">' + eteints.map(ligne).join('') + '</div>' : '') +
-      '<p class="pp-legende">' + (principal ? 'Un toucher sur un moyen : son numéro (ou lien, ou RIB) et « Allumé », le jour où l’agence a le compte.' : 'Seul l’administrateur principal peut modifier les moyens de paiement.') + '</p></section>';
+      '<p class="pp-legende">' + (principal ? 'Un toucher sur un moyen : son numéro (ou lien, ou RIB) et « Allumé », le jour où l’agence a le compte. « En ligne (GeniusPay) » : dès qu’un moyen allumé est en ligne, les paiements des cours de talons et de l’inscription passent tous par la page de paiement sécurisée.' : 'Seul l’administrateur principal peut modifier les moyens de paiement.') + '</p></section>';
   }
   const EN_LIGNE_POSSIBLE = ['wave', 'orange_money', 'mtn_money', 'moov_money', 'carte'];
   P.actions['moyen-modifier'] = (el) => {
@@ -1008,7 +1008,7 @@
       '<label class="fl large case"><input type="checkbox" name="actif"' + (m.actif ? ' checked' : '') + '> Allumé : proposé aux mannequins</label>' +
       // (01/12/2026) paiement en ligne GeniusPay : page de paiement sécurisée, paiement vérifié et rangé tout seul (plus de
       // numéro à recopier ni de « J'ai payé ») ; vaut pour les mensualités, les cours de talons et l'inscription
-      (EN_LIGNE_POSSIBLE.indexOf(m.code) >= 0 ? '<label class="fl large case"><input type="checkbox" name="en_ligne"' + (m.en_ligne ? ' checked' : '') + '> En ligne (GeniusPay) : payé sur la page de paiement sécurisée, vérifié tout seul</label>' : '') +
+      (EN_LIGNE_POSSIBLE.indexOf(m.code) >= 0 ? '<label class="fl large case"><input type="checkbox" name="en_ligne"' + (m.en_ligne ? ' checked' : '') + '> En ligne (GeniusPay) : payé sur la page de paiement sécurisée, vérifié tout seul</label><p class="doux large">Attention : dès qu’un moyen allumé est en ligne, les cours de talons et l’inscription se paient seulement en ligne, pour tout le monde (plus de numéro ni de « J’ai payé » sur ces pages).</p>' : '') +
       (window.MoyensPaiement && window.MoyensPaiement.MOBILE.indexOf(m.code) >= 0 ? champ('numero', 'Numéro qui reçoit les paiements', m.numero, 'type="tel" inputmode="tel" maxlength="20" placeholder="07 00 00 00 00"') : '') +
       (m.code === 'carte' ? champ('lien', 'Lien de paiement par carte (https://…)', m.lien, 'type="url" placeholder="https://…"') : '') +
       (m.code === 'virement' ? '<label class="fl large" for="mo-rib">Banque et RIB / IBAN<textarea id="mo-rib" name="rib" rows="3" maxlength="300">' + P.esc(m.rib || '') + '</textarea></label>' : '') +

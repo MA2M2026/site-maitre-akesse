@@ -5894,6 +5894,11 @@ mode test (« Sandbox ») ; contrat (CGU) pas encore signé : il ne sert qu'aux 
 paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de GeniusPay (GET /payments/{réf}) avec la clé secrète. Un avis
 (webhook) authentique ne fait que déclencher cette vérification : même un faux avis parfaitement imité ne valide rien.
 
+- **Administration** (01/12/2026) : Paiements → Paramètres → carte « Encaissements » → toucher un moyen → case « En ligne
+  (GeniusPay) » (Wave, Orange Money, MTN Money, Moov Money, Carte ; pas virement, chèque ni espèces). Réservée à
+  l'administratrice principale avec un code récent (garde-fou de la base). Effet sur tout le site : dès qu'UN moyen allumé est en
+  ligne, les cours de talons et l'inscription se paient seulement en ligne, pour tout le monde (texte d'avertissement affiché sous
+  la case). Pastille « Allumé · en ligne » dans la liste ; Wave en ligne garde ses liens Wave Business pour le paiement à l'avance.
 - **Base** : `supabase-paiements-en-ligne.sql` (à coller une fois). `moyens_paiement.en_ligne` (interrupteur par moyen : allumé
   « en ligne » = GeniusPay, sans numéro ni lien de l'agence) ; `pay_transactions` (référence `MA2M-AAMM-XXXXXXXXXX`, référence
   GeniusPay, montant, frais, net, statut, `a_verifier`) ; `pay_evenements` (journal de chaque création, avis, vérification ; un
