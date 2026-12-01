@@ -38,6 +38,7 @@
     { "source": "/admin/:chemin*", "has": [{ "type": "host", "value": "www.maitreakessemodelmanagement.com" }], "destination": "https://admin.maitreakessemodelmanagement.com/admin/:chemin*", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/api/paiement", "destination": "/api/portail?service=paiement" },
     {
       "source": "/book-photos/:path*",
       "destination": "https://pub-bd96e72b6ed2444cab7b06f170bfe206.r2.dev/:path*"

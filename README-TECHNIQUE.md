@@ -5883,3 +5883,92 @@ champ d'un écran du milieu = « Suivant » (plus d'envoi ni de saut d'écran) ;
 le programme (`ecransPrets`) ; la légende pour les lecteurs d'écran reprend « Étape X sur Y » ; un message d'erreur disparaît
 dès qu'on corrige un choix ; les listes longues (thèmes, séances choisies) défilent dans leur cadre au lieu d'être coupées ;
 zones à toucher d'au moins 40 px et listes en 16 px (pas de zoom de l'iPhone).
+
+## MA2M Payment System : paiement en ligne par GeniusPay (30/11/2026, plan validé par la propriétaire)
+
+Plan, audit du prestataire et décisions : **`PLAN-PAIEMENTS-GENIUSPAY.md`**. Prestataire : GeniusPay (geniuspay.ci, GENIUS GROUPS
+SAS / GeniusPay, Inc. ; **geniuspay.me est une autre société**). Compte « Startup » approuvé le 30/11/2026 (dossier GP-2026-06173),
+mode test (« Sandbox ») ; contrat (CGU) pas encore signé : il ne sert qu'aux paiements réels.
+
+**Règle d'or : le navigateur ne valide jamais un paiement.** Le prix vient de la base ; seule la base (`pay_confirmer`) passe un
+paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de GeniusPay (GET /payments/{réf}) avec la clé secrète. Un avis
+(webhook) authentique ne fait que déclencher cette vérification : même un faux avis parfaitement imité ne valide rien.
+
+- **Administration** (01/12/2026) : Paiements → Paramètres → carte « Encaissements » → toucher un moyen → case « En ligne
+  (GeniusPay) » (Wave, Orange Money, MTN Money, Moov Money, Carte ; pas virement, chèque ni espèces). Réservée à
+  l'administratrice principale avec un code récent (garde-fou de la base). Effet sur tout le site : dès qu'UN moyen allumé est en
+  ligne, les cours de talons et l'inscription se paient seulement en ligne, pour tout le monde (texte d'avertissement affiché sous
+  la case). Pastille « Allumé · en ligne » dans la liste ; Wave en ligne garde ses liens Wave Business pour le paiement à l'avance.
+- **Base** : `supabase-paiements-en-ligne.sql` (à coller une fois). `moyens_paiement.en_ligne` (interrupteur par moyen : allumé
+  « en ligne » = GeniusPay, sans numéro ni lien de l'agence) ; `pay_transactions` (référence `MA2M-AAMM-XXXXXXXXXX`, référence
+  GeniusPay, montant, frais, net, statut, `a_verifier`) ; `pay_evenements` (journal de chaque création, avis, vérification ; un
+  avis authentique rejoué n'est traité qu'une fois). Fonctions `pay_*` réservées au serveur (service_role) : `pay_mensualite_preparer`
+  (contrôle commun `mensualite_controle`, aussi utilisé par `mensualite_declarer` ; une seule tentative ouverte par mois, reprise du
+  même lien, 10 tentatives/heure au plus), `pay_lien_enregistrer`, `pay_creation_echouee`, `pay_confirmer` (montant, devise XOF,
+  environnement test/réel et référence GeniusPay doivent correspondre ; jamais de retour en arrière ; payé deux fois → `a_verifier`
+  « à rembourser », mensualité comptée une fois), `pay_etat`, `pay_a_verifier`. Un paiement réussi suit le chemin habituel :
+  ligne `paiements_mannequins` déclarée puis validée → reçu numéroté, comptabilité et message de l'application par les déclencheurs
+  existants. RLS : lecture pour les rôles Paiements et Compta, aucune écriture hors des fonctions.
+- **Serveur** : `api/_paiement.js`, appelé par `api/portail.js` (01/12/2026 : une fonction à part était la 13e, refusée par l'offre gratuite Vercel ; `vercel.json` renvoie `/api/paiement` vers `/api/portail?service=paiement`) : `{action:'creer', mois, moyen}`,
+  `{action:'etat', reference}` (revérifie auprès de GeniusPay un paiement « en attente »), `?avis=geniuspay` (webhook : signature
+  HMAC-SHA256 de « horodatage.contenu », brut ou réécrit comme PHP json_encode, moins de 5 min). **`api/_geniuspay.js`** = le
+  SEUL fichier propre à GeniusPay (`creerPaiement`, `lirePaiement`, `avisAuthentique`) : changer de prestataire = un autre fichier
+  de même forme. `lireCorpsBrut` est désormais dans `api/_commun.js` (partagé avec `whatsapp-webhook.js`).
+- **Variables Vercel** (jamais dans le code) : `GENIUSPAY_API_KEY` (clé publique), `GENIUSPAY_API_SECRET` (clé secrète),
+  `GENIUSPAY_WEBHOOK_SECRET` (secret `whsec_…` donné à la création du webhook), `GENIUSPAY_ENV` (`sandbox` ou `live`). Clés de test
+  sur les aperçus (Preview), clés réelles seulement en Production après accord de la propriétaire. Sans clés : « pas encore ouvert ».
+- **Écran** : `js/mes-paiements.js` : moyen « en ligne » → tuile + un seul bouton « Payer 10 000 FCFA » → page GeniusPay ; retour
+  `…/app/mes-paiements.html?paiement=MA2M-…` → « Nous vérifions… » puis « Paiement reçu, reçu n° … » ou « n'a pas abouti ».
+  « Payer à l'avance » reste à la main (seuls les moyens non « en ligne » y sont proposés).
+- **Essais** : `scripts/essais-sql/lancer.sh` (le fichier SQL sur une vraie base PostgreSQL locale jetable, avec les vrais
+  garde-fous et reçus : 47 cas), `test-paiement-serveur.js` (36 cas, GeniusPay et base simulés), `test-paiement-en-ligne.js`
+  (parcours de la mannequin, téléphone et ordinateur). Retour en arrière : éteindre « en ligne » sur un moyen (Paramètres) suffit.
+- **À faire** : webhook à créer dans le tableau de bord GeniusPay (`https://mannequin.maitreakessemodelmanagement.com/api/paiement?avis=geniuspay`),
+  rubrique « Finances & Paiements », inscription et cours de talons, revérification quotidienne (`pay_a_verifier`), compte de
+  comptabilité « GeniusPay » (aujourd'hui la recette va sur le compte du moyen), réponse de GeniusPay sur les retraits sans RCCM.
+
+### Étape B : paiement en ligne des COURS DE TALONS (01/12/2026, décision de la propriétaire, « choix A »)
+- **Besoin** : avec « Je paie maintenant », la personne pouvait envoyer son dossier sans payer. Désormais (paiement en ligne
+  ouvert = au moins un moyen allumé « en ligne »), le dernier écran montre le récapitulatif, les logos du paiement sécurisé et
+  un bouton « Payer 30 000 FCFA en ligne » ; plus de tuiles Wave ni de référence à recopier.
+- **Choix A** : au toucher de « Payer », le dossier est enregistré (photos, vidéo) avec le statut **`paiement_en_cours`**
+  (déclencheur `cours_talons_paiement_en_ligne`), INVISIBLE dans l'Administration (`.neq('statut','paiement_en_cours')`) et
+  non annoncé (api/notifications-webhook.js) ; puis la page de paiement GeniusPay s'ouvre (`action: 'talons_payer'`, sans
+  moyen imposé : la personne choisit Wave, Orange Money, MTN, Moov ou la carte chez GeniusPay). Payé : `pay_confirmer` passe
+  par **`cours_talons_paiement_enregistrer`** (LE chemin unique, aussi utilisé par `cours_talons_valider` de l'agence) :
+  statut « inscrite », recette « Cours de talons … — payé en ligne (GeniusPay MTX-…) » sur le compte Wave en attendant un
+  compte « GeniusPay », référence notée. Jamais d'argent reçu sans dossier.
+- **Non abouti** (refusé, annulé, expiré, GeniusPay en panne, page fermée) : le dossier passe « Paiera plus tard » avec une
+  note (`cours_talons_paiement_abandonne`) : l'agence le voit dans « À traiter » et la notification le dit.
+- **Retour** : `…/cours-talons.html?paiement=MA2M-…` → « Vérification de votre paiement… » (le serveur revérifie lui-même
+  auprès de GeniusPay, `action: 'talons_etat'`) → « Paiement reçu : … » puis « Félicitations ! » ; non abouti → « Réessayer le
+  paiement » (par la référence).
+- **« Paiera plus tard »** : la tuile « Lien de paiement » de l'Administration envoie son lien personnel du site
+  `https://www.maitreakessemodelmanagement.com/cours-talons?payer=<jeton>` (paiement en ligne ouvert ; sinon le lien Wave).
+- **Le matin** (`/api/portail`, cron) : `verifierLeMatin` (api/_paiement.js) revérifie les paiements « en attente »
+  (`pay_a_verifier`) et rend visibles les dossiers abandonnés (`pay_talons_nettoyer`).
+- **Fonction serveur** : le code du paiement est `api/_paiement.js`, appelé par `api/portail.js` ; `vercel.json` renvoie
+  `/api/paiement` vers `/api/portail?service=paiement` (une fonction séparée était la 13e : l'offre gratuite en accepte 12,
+  `middleware.js` compris ; aperçus refusés le 30/11).
+- **SQL** : `supabase-paiement-talons.sql` (après supabase-paiements-en-ligne.sql), à coller par la propriétaire. Essais :
+  `scripts/base-essai/essais-paiement-talons.sql` (36 cas sur la base locale), `test-paiement-serveur.js` (talons compris),
+  `test-paiement-talons.js` (parcours de l'élève, téléphone FR et ordinateur EN), `test-admin-cours-talons.js` (dossier caché,
+  lien du site).
+- **Vidéo de la marche** : reste FACULTATIVE (sauf concours de Miss ou de beauté), décision de la propriétaire.
+
+### Étape C : paiement en ligne de l'INSCRIPTION des nouvelles mannequins (01/12/2026, demande de la propriétaire)
+- Paiement en ligne ouvert : à l'étape « Paiement de l'inscription » (js/inscription-simplifiee.js : site FR/EN et
+  application), un seul bouton « Payer 25 000 FCFA en ligne » (plus de tuiles, de numéro ni de « J'ai payé »).
+- **Rien n'est enregistré ni consommé avant le paiement** : `api/code-protege.js` (type `inscription-payer-en-ligne`,
+  mêmes protections contre les essais de codes) appelle `inscriptionPreparer` (api/_paiement.js) ; la base vérifie tout
+  par un **essai à blanc** du chemin habituel (`inscription_simplifiee_payer`, aussitôt annulé : aucune règle recopiée,
+  montant donné par ce chemin) et garde les informations dans `pay_inscriptions_attente` (serveur seulement, 4 jours au plus).
+- **Payé** : `pay_confirmer` → `pay_inscription_enregistrer` : fiche au registre + inscription (15 000) et 1er mois
+  (10 000) créés par le chemin habituel puis **validés** (reçus, Comptabilité, message de l'application par les
+  déclencheurs en place). Code alors utilisé, informations en attente effacées. Paiement refusé : rien n'est créé, le code
+  reste valable (« Réessayer avec mon code »).
+- Retour : `…/inscription-mannequin.html?paiement=MA2M-…` (site, anglais ou application) → vérification
+  (`action: 'inscription_etat'`, le serveur revérifie auprès de GeniusPay) → « Merci ! Votre inscription est confirmée ».
+- SQL : même fichier `supabase-paiement-talons.sql` (étape C à la fin). Essais : `essais-paiement-talons.sql` (section 12),
+  `test-paiement-serveur.js`, `test-paiement-inscription.js` (site FR, site EN, application).
+- Reste : les **cachets versés aux mannequins** (argent qui sort) par les « Payouts » de GeniusPay, chantier suivant.

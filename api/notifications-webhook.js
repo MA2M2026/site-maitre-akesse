@@ -52,11 +52,17 @@ function construireNotification(table, record) {
   // (13/11/2026, demande de la propriétaire) inscription à l'Atelier Talons & Élégance
   // (déclencheur : supabase-notif-cours-talons.sql)
   if (table === 'cours_talons') {
-    const formules = { groupe: 'en groupe', prive_salle: 'privé en salle', prive_exterieur: 'privé à l’extérieur' };
+    // (01/12/2026, paiement en ligne, supabase-paiement-talons.sql) un dossier « paiement en cours » n'est pas encore
+    // une inscription : rien n'est annoncé ; il l'est quand il est payé (« inscrite ») ou abandonné (« Paiera plus tard »)
+    if (record.statut === 'paiement_en_cours') return null;
+    const formules = require('./_commun.js').FORMULES_TALONS;
+    let etat = record.decision === 'maintenant' ? ' · a payé, à vérifier' : '';
+    if (record.statut === 'inscrite' && record.valide_le) etat = ' · payé en ligne ✓';
+    else if (record.statut === 'plus_tard' && record.decision === 'maintenant') etat = ' · paiement en ligne non abouti, à relancer';
     return {
       cle: 'evenement_cours_talons',
       titre: '👠 Nouvelle inscription au cours de talons',
-      texte: (record.nom || 'Une élève') + (formules[record.formule] ? ' · ' + formules[record.formule] : '') + (record.decision === 'maintenant' ? ' · a payé, à vérifier' : ''),
+      texte: (record.nom || 'Une élève') + (formules[record.formule] ? ' · ' + formules[record.formule] : '') + etat,
       url: '/admin/#/site/b2-cours-talons'
     };
   }

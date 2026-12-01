@@ -37,13 +37,16 @@ const sansEspaces = (x) => x.replace(/[  ]/g, ' ');
   for (const [nomEcran, ecran] of [['téléphone', { width: 390, height: 844 }], ['ordinateur', { width: 1280, height: 900 }]]) {
     // 1. fichier de la base pas encore collé : Wave seul, comme avant
     let s = await mannequin(ecran, null);
-    ok(await s.p.$('[data-mp=wave]') && (await s.p.$$eval('.pp-moyen', (l) => l.map((x) => (x.disabled ? '-' : '+') + x.getAttribute('aria-label')).join('|'))) === '+Wave|-Orange Money (bientôt)|-MTN Money (bientôt)|-Moov Money (bientôt)|-Carte bancaire (bientôt)|-Virement bancaire (bientôt)', nomEcran + ' : sans la base, Wave seul, les 5 autres en tuiles « bientôt » (non cliquables), nom de chaque tuile pour les lecteurs d’écran');
+    ok(await s.p.$('[data-mp=wave]') && (await s.p.$$eval('.pp-moyen', (l) => l.map((x) => (x.classList.contains('bientot') ? '-' : '+') + x.getAttribute('aria-label')).join('|'))) === '+Wave|-Orange Money (bientôt)|-MTN Money (bientôt)|-Moov Money (bientôt)|-Carte bancaire (bientôt)|-Virement bancaire (bientôt)', nomEcran + ' : sans la base, Wave seul, les 5 autres en tuiles « bientôt » (non cliquables), nom de chaque tuile pour les lecteurs d’écran');
     // (30/11/2026, « juste les logos ») chaque tuile montre le vrai logo (virement : la banque dessinée + « Virement »), aucun texte à part « Bientôt »
     ok((await s.p.$$eval('.pp-moyen-logo', (l) => l.map((x) => (x.querySelector('img') ? x.querySelector('img').getAttribute('src') : 'svg') + ':' + x.innerText.replace(/\s+/g, ' ').trim()).join('|'))) === '/assets/paiement/wave.png:|/assets/paiement/orange-money.png:Bientôt|/assets/paiement/mtn-momo.png:Bientôt|/assets/paiement/moov-money.png:Bientôt|/assets/paiement/visa.png:Bientôt|svg:Virement Bientôt' && await s.p.$$eval('.pp-moyen-logo img', (l) => l.every((i) => i.complete && i.naturalWidth === 96)), nomEcran + ' : logos seuls dans les tuiles, images bien chargées');
+    // (30/11/2026, vu sur le site en ligne) « Bientôt » lisible : la tuile n'est pas un bouton désactivé (estompé à 45 %)
+    ok(await s.p.$$eval('.pp-moyen.bientot', (l) => l.length === 5 && l.every((x) => x.tagName === 'DIV' && getComputedStyle(x).opacity === '1'
+      && getComputedStyle(x.querySelector('.pp-bientot')).opacity === '1' && Number(getComputedStyle(x.querySelector('i')).opacity) < 0.6)), nomEcran + ' : « Bientôt » bien lisible, seul le logo est estompé');
     await s.ctx.close();
     // 2. moyens allumés
     s = await mannequin(ecran, ALLUMES); const p = s.p;
-    ok(await p.$$eval('.pp-moyen:not([disabled])', (l) => l.map((x) => x.getAttribute('aria-label')).join('|')) === 'Wave|Orange Money|Carte bancaire (Visa)|Virement bancaire' && (await p.$$eval('.pp-moyen[disabled]', (l) => l.length)) === 2, nomEcran + ' : les 4 moyens allumés au choix, les 2 autres « bientôt »');
+    ok(await p.$$eval('.pp-moyen:not(.bientot)', (l) => l.map((x) => x.getAttribute('aria-label')).join('|')) === 'Wave|Orange Money|Carte bancaire (Visa)|Virement bancaire' && (await p.$$eval('.pp-moyen.bientot', (l) => l.filter((x) => x.tagName === 'DIV' && !x.matches('button')).length)) === 2, nomEcran + ' : les 4 moyens allumés au choix, les 2 autres « bientôt »');
     await p.click('.pp-moyen[data-moyen="orange_money"]'); await p.waitForTimeout(200);
     ok(/Envoyez 10 000 FCFA par Orange Money au numéro de l’agence \(au nom de MA2M\) :\s*07 11 22 33 44\s*Copier/.test(await s.t()) && !(await p.$('[data-mp=wave]')), nomEcran + ' : Orange Money → numéro de l’agence et montant affichés');
     ok(await p.isDisabled('[data-mp=paye]'), nomEcran + ' : « J’ai payé » attend le numéro du payeur');
@@ -106,6 +109,12 @@ const sansEspaces = (x) => x.replace(/[  ]/g, ' ');
     await p.click('form[data-form="moyen-enregistrer"] [type=submit]'); await p.waitForTimeout(1200);
     const patch = journal.filter((j) => j[0] === 'PATCH' && j[1] === 'moyens_paiement').map((j) => JSON.parse(j[3] || '{}')).pop() || {};
     ok(patch.actif === true && patch.numero === '07 11 22 33 44' && patch.titulaire === 'MA2M', n + 'Orange Money allumé avec son numéro ' + JSON.stringify(patch));
+    // (01/12/2026) paiement en ligne GeniusPay : la case « En ligne » s'allume et part avec l'enregistrement
+    await p.click('[data-action="moyen-modifier"][data-code="mtn_money"]'); await p.waitForSelector('form[data-form="moyen-enregistrer"] [name=en_ligne]');
+    await p.check('form[data-form="moyen-enregistrer"] [name=actif]'); await p.check('form[data-form="moyen-enregistrer"] [name=en_ligne]');
+    await p.click('form[data-form="moyen-enregistrer"] [type=submit]'); await p.waitForTimeout(1200);
+    const patchEnLigne = journal.filter((j) => j[0] === 'PATCH' && j[1] === 'moyens_paiement').map((j) => JSON.parse(j[3] || '{}')).pop() || {};
+    ok(patchEnLigne.actif === true && patchEnLigne.en_ligne === true, n + 'case « En ligne (GeniusPay) » : MTN allumé en ligne ' + JSON.stringify(patchEnLigne));
     ok(!errs.length, n + 'aucune erreur de page ' + errs.join(' | '));
     await ctx.close();
   }

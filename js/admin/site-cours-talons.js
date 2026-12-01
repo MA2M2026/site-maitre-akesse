@@ -12,7 +12,9 @@
   const nomMoyen = (k) => (window.MoyensPaiement ? window.MoyensPaiement.nom(k || 'wave') : 'Wave');
   const FORMULES = { groupe: 'En groupe (4 dimanches)', prive_salle: 'Privé, dans la salle', prive_exterieur: 'Privé, à l’extérieur' };
   const STATUTS = { nouvelle: ['Nouvelle', 'neutre'], plus_tard: ['Paiera plus tard', 'orange'], paiement_envoye: ['Paiement envoyé, à vérifier', 'orange'],
-    inscrite: ['Inscrite (payé)', 'vert'], terminee: ['Terminée', 'neutre'], annulee: ['Annulée', 'rouge'] };
+    inscrite: ['Inscrite (payé)', 'vert'], terminee: ['Terminée', 'neutre'], annulee: ['Annulée', 'rouge'],
+    // (01/12/2026) dossier enregistré juste avant la page de paiement en ligne : pas montré (lu sans lui, plus bas)
+    paiement_en_cours: ['Paiement en ligne en cours', 'neutre'] };
   const OBJECTIFS = { miss: 'Concours de Miss', beaute: 'Concours de beauté', elegance: 'Élégance, prestance', evenement: 'Événement', autre: 'Autre' };
   const NIVEAUX = { debutante: 'Débutante', un_peu: 'Marche un peu en talons', a_l_aise: 'Déjà à l’aise' };
   // (15/11/2026, maquette validée : maquettes/planning-talons.html) « Planning » : les cours des 4 prochaines semaines, jour par jour
@@ -33,6 +35,16 @@
   // (14/11/2026) « Mon programme » : les séances de chaque élève (supabase-programme-talons.sql) et son lien personnel
   const programmePasInstalle = P.pasActivee('cours_talons_seances');
   const LIEN_PROGRAMME = 'https://www.maitreakessemodelmanagement.com/programme-talons?c=';
+  // (01/12/2026, décision de la propriétaire) paiement en ligne ouvert (un moyen allumé « en ligne ») : le lien de paiement
+  // envoyé à « Paiera plus tard » est son lien personnel DU SITE (page de paiement sécurisée GeniusPay) ; le paiement s'y
+  // range tout seul (inscription, Comptabilité : supabase-paiement-talons.sql). Fermé : le lien Wave, comme avant.
+  const LIEN_PAYER = 'https://www.maitreakessemodelmanagement.com/cours-talons?payer=';
+  let enLigneAdmin = false;
+  // (relecture) seulement à qui n'a pas encore payé : « Paiera plus tard » ou « Nouvelle » (jamais « paiement envoyé, à vérifier »)
+  const lienDuSite = (d) => enLigneAdmin && d.jeton && ['plus_tard', 'nouvelle'].includes(d.statut);
+  const commentPayer = (d) => lienDuSite(d)
+    ? 'Vous pouvez régler en ligne (Wave, Orange Money, MTN, Moov ou carte) avec ce lien sécurisé :\n' + LIEN_PAYER + d.jeton
+    : 'Vous pouvez régler par Wave avec ce lien :\n' + LIEN_WAVE_AGENCE + (d.montant || 0);
   const T = window.TalonsCommun;   // js/talons-commun.js (heures, mois, lieu de la salle, vouvoiement)
   const LIEU_SALLE = T.LIEU_SALLE;
   let seancesDe = {}, programmeAbsent = false;
@@ -61,8 +73,10 @@
   const bonjour = (d, parent) => 'Bonjour' + (parent ? (d.parent_nom ? ' ' + String(d.parent_nom).trim() : '') : ' ' + civilite(d)) + ',\n\n';
   const SIGNATURE = 'Maître Akesse Model Management';
   // (14/11/2026, « messages prêts à envoyer ») l'inscription bien reçue : l'agence revient vers elle
+  // (01/12/2026) paiement en ligne choisi à l'inscription : abouti (« inscrite », référence GeniusPay) ou non (« Paiera plus tard »)
+  const enLigneNonPaye = (d) => !!d.paiement_en_ligne && !d.valide_le;
   function messageInscription(d, parent) {
-    const paye = d.decision === 'maintenant';
+    const paye = d.decision === 'maintenant' && !enLigneNonPaye(d);
     return bonjour(d, parent) + (parent ? 'Nous avons bien reçu l’inscription de ' + civilite(d) : 'Nous avons bien reçu votre inscription') +
       ' à l’Atelier Talons & Élégance (' + FORMULES[d.formule] + ', ' + seances(d) + '), merci !\n' +
       (paye ? 'Nous vérifions le paiement et revenons vers vous très vite avec ' + (parent ? 'son' : 'votre') + ' programme.'
@@ -88,7 +102,7 @@
     const s = payee ? prochaineSeance(d) : null;
     const tuiles = [
       ouverte && !payee ? ['inscription', '📩', 'Inscription reçue', 'Pour la remercier et dire que l’agence revient vers elle.', (p) => messageInscription(d, p)] : null,
-      ouverte && !payee ? ['paiement', '💳', 'Lien de paiement', P.fcfa(d.montant) + ' par Wave' + (d.formule === 'groupe' && d.paiement === 'mensuel' && nbMois(d) > 1 ? ' (le premier mois)' : '') + '.', (p) => messagePaiement(d, p)] : null,
+      ouverte && !payee ? ['paiement', '💳', 'Lien de paiement', P.fcfa(d.montant) + (lienDuSite(d) ? ' en ligne (lien sécurisé du site)' : ' par Wave') + (d.formule === 'groupe' && d.paiement === 'mensuel' && nbMois(d) > 1 ? ' (le premier mois)' : '') + '.', (p) => messagePaiement(d, p)] : null,
       payee && d.jeton && !programmeAbsent ? ['programme', '📅', 'Son programme', 'Son lien personnel : séances, lieu, calendrier.', (p) => messageProgramme(d, p)] : null,
       s ? ['rappel', '⏰', 'Rappel de la prochaine séance', quandSeance(s) + (s.theme ? ' · « ' + s.theme + ' »' : '') + '. À envoyer la veille.', (p) => messageRappel(d, s, p)] : null
     ].filter(Boolean);
@@ -101,10 +115,10 @@
   function messagePaiement(d, parent) {
     // (14/11/2026) vouvoiement : « Bonjour Madame … » / « Mademoiselle … » (civilité choisie à l'inscription)
     if (parent) return bonjour(d, true) + 'Merci pour l’inscription de ' + civilite(d) + ' à l’Atelier Talons & Élégance de ' + SIGNATURE + ' (' + FORMULES[d.formule] + ', ' + seances(d) + ').\n' +
-      'Montant : ' + P.fcfa(d.montant) + (d.formule === 'groupe' && d.paiement === 'mensuel' && nbMois(d) > 1 ? ' (le premier mois ; puis ' + P.fcfa(T.PRIX_MOIS) + ' chaque mois)' : '') + '.\nVous pouvez régler par Wave avec ce lien :\n' + LIEN_WAVE_AGENCE + (d.montant || 0) + '\n\n' +
+      'Montant : ' + P.fcfa(d.montant) + (d.formule === 'groupe' && d.paiement === 'mensuel' && nbMois(d) > 1 ? ' (le premier mois ; puis ' + P.fcfa(T.PRIX_MOIS) + ' chaque mois)' : '') + '.\n' + commentPayer(d) + '\n\n' +
       (d.date_seance ? 'Sa première séance : le ' + P.date(d.date_seance) + '.\n\n' : '') + 'À très bientôt !\n' + SIGNATURE;
     return 'Bonjour ' + civilite(d) + ',\n\nMerci pour votre inscription à l’Atelier Talons & Élégance de Maître Akesse Model Management (' + FORMULES[d.formule] + ', ' + seances(d) + ').\n' +
-      'Montant : ' + P.fcfa(d.montant) + (d.formule === 'groupe' && d.paiement === 'mensuel' && nbMois(d) > 1 ? ' (le premier mois ; puis ' + P.fcfa(T.PRIX_MOIS) + ' chaque mois)' : '') + '.\nVous pouvez régler par Wave avec ce lien :\n' + LIEN_WAVE_AGENCE + (d.montant || 0) + '\n\n' +
+      'Montant : ' + P.fcfa(d.montant) + (d.formule === 'groupe' && d.paiement === 'mensuel' && nbMois(d) > 1 ? ' (le premier mois ; puis ' + P.fcfa(T.PRIX_MOIS) + ' chaque mois)' : '') + '.\n' + commentPayer(d) + '\n\n' +
       (d.date_seance ? 'Votre première séance : le ' + P.date(d.date_seance) + '.\n\n' : '') + 'À très bientôt !\nMaître Akesse Model Management';
   }
 
@@ -113,7 +127,10 @@
     // la notification de la veille ouvre …/b2-cours-talons/planning : le planning, une fois (l'adresse redevient normale)
     if (args && args[0] === 'planning') { filtre = 'planning'; history.replaceState(null, '', '#/site/b2-cours-talons'); }
     try {
-      lignes = await P.bd(sb.from('cours_talons').select('*').order('cree_le', { ascending: false }).limit(500));
+      enLigneAdmin = window.MoyensPaiement ? (await window.MoyensPaiement.charger(sb)).some((m) => m.en_ligne) : false;
+      // (01/12/2026) « paiement en cours » : pas encore une inscription (payée, elle devient « Inscrite » ; abandonnée,
+      // « Paiera plus tard ») — jamais montrée ni comptée ici
+      lignes = await P.bd(sb.from('cours_talons').select('*').neq('statut', 'paiement_en_cours').order('cree_le', { ascending: false }).limit(500));
       signeesR2 = await P.photosR2.adresses(lignes.flatMap((d) => (Array.isArray(d.photos) ? d.photos : [])));
       // (15/11/2026) inscriptions sans photo : leur dossier Drive, s'il est connu (P.drive, js/admin/coque.js)
       dossiersDrive = await P.drive.dossiers(lignes.filter((d) => !photosDe(d).length).map((d) => d.id)).catch(() => ({}));
@@ -227,7 +244,8 @@
         (d.valide_le && resteAChoisir(d) ? (d.choix_creneaux ? ' · ' : '') + resteAChoisir(d) + ' à placer' : '')],
       ['Mois payés', d.formule === 'groupe' && d.valide_le ? (d.mois_payes || 0) + ' / ' + nbMois(d) : ''],
       // (13/11/2026) le moyen choisi par la personne (Orange Money, carte…), Wave sinon
-      ['Paiement', d.decision === 'maintenant' ? 'Payé par ' + nomMoyen(d.moyen) + ' à l’inscription' + (d.reference_wave ? ' (réf. ' + d.reference_wave + ')' : '') + ', à vérifier' : 'Paiera plus tard'],
+      ['Paiement', d.paiement_en_ligne ? (d.valide_le ? 'Payé en ligne (GeniusPay' + (d.reference_wave ? ' ' + d.reference_wave : '') + ')' : 'Paiement en ligne non abouti : à relancer avec le lien de paiement')
+        : d.decision === 'maintenant' ? 'Payé par ' + nomMoyen(d.moyen) + ' à l’inscription' + (d.reference_wave ? ' (réf. ' + d.reference_wave + ')' : '') + ', à vérifier' : 'Paiera plus tard'],
       ['Téléphone', d.telephone], ['Âge', d.age ? d.age + ' ans' : d.mineure === true ? 'Moins de 18 ans' : d.mineure === false ? '18 ans ou plus' : ''], ['Quartier', d.quartier],
       ['Objectif', [OBJECTIFS[d.objectif], d.concours, d.concours_date ? 'le ' + P.date(d.concours_date) : ''].filter(Boolean).join(' · ')],
       ['Niveau', NIVEAUX[d.niveau]], ['Lieu des cours', d.adresse], ['Disponibilités', d.disponibilites],
@@ -267,7 +285,7 @@
           (!payee && !encaisse() ? '<span class="doux petit-texte">Paiement : validé par les encaissements ou l’administrateur principal.</span>' : '') +
           '<button class="btn" type="button" data-action="talons-statut" data-id="' + id + '" data-valeur="annulee">Annuler l’inscription</button>' +
         '</div></form>'
-        : (d.notes ? '<p class="doux">' + P.esc(d.notes) + '</p>' : '') + '<div class="ligne"><button class="btn petit" type="button" data-action="talons-statut" data-id="' + id + '" data-valeur="' + (d.valide_le ? 'inscrite' : d.decision === 'maintenant' ? 'paiement_envoye' : 'plus_tard') + '">Rouvrir</button></div>') +
+        : (d.notes ? '<p class="doux">' + P.esc(d.notes) + '</p>' : '') + '<div class="ligne"><button class="btn petit" type="button" data-action="talons-statut" data-id="' + id + '" data-valeur="' + (d.valide_le ? 'inscrite' : d.decision === 'maintenant' && !d.paiement_en_ligne ? 'paiement_envoye' : 'plus_tard') + '">Rouvrir</button></div>') +
       '</article>';
   }
 
