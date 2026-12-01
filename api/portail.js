@@ -563,6 +563,9 @@ async function demandeAcces(corps, res) {
 }
 
 module.exports = async function handler(req, res) {
+  // (01/12/2026) /api/paiement (bouton « Payer » et avis de GeniusPay) arrive ici par vercel.json : traité AVANT toute
+  // lecture du corps (l'avis de GeniusPay a besoin du corps brut pour vérifier sa signature) ; code : api/_paiement.js
+  if (req.query && req.query.service === 'paiement') return require('./_paiement.js')(req, res);
   if (req.method === 'GET' && req.query && req.query.tache === 'convocations') return envoisConvocations(req, res);
   if (req.method === 'GET') return relancesDuJour(req, res);
   const debut = debutRequete(req, res, false);

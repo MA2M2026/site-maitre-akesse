@@ -5904,7 +5904,7 @@ paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de G
   « à rembourser », mensualité comptée une fois), `pay_etat`, `pay_a_verifier`. Un paiement réussi suit le chemin habituel :
   ligne `paiements_mannequins` déclarée puis validée → reçu numéroté, comptabilité et message de l'application par les déclencheurs
   existants. RLS : lecture pour les rôles Paiements et Compta, aucune écriture hors des fonctions.
-- **Serveur** : `api/paiement.js` (12e et dernière fonction de l'offre gratuite Vercel) : `{action:'creer', mois, moyen}`,
+- **Serveur** : `api/_paiement.js`, appelé par `api/portail.js` (01/12/2026 : une fonction à part était la 13e, refusée par l'offre gratuite Vercel ; `vercel.json` renvoie `/api/paiement` vers `/api/portail?service=paiement`) : `{action:'creer', mois, moyen}`,
   `{action:'etat', reference}` (revérifie auprès de GeniusPay un paiement « en attente »), `?avis=geniuspay` (webhook : signature
   HMAC-SHA256 de « horodatage.contenu », brut ou réécrit comme PHP json_encode, moins de 5 min). **`api/_geniuspay.js`** = le
   SEUL fichier propre à GeniusPay (`creerPaiement`, `lirePaiement`, `avisAuthentique`) : changer de prestataire = un autre fichier

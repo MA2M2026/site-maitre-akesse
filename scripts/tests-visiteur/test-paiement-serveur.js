@@ -46,7 +46,7 @@ const appelsGp = () => journal.filter((j) => j[0].startsWith('https://geniuspay.
 const signer = (texte, t) => crypto.createHmac('sha256', SECRET_AVIS).update(t + '.' + texte).digest('hex');
 
 (async () => {
-  const paiement = require('../../api/paiement.js');
+  const paiement = require('../../api/_paiement.js');
   const lancer = async (req) => { const res = reponse(); await paiement(req, res); return res; };
 
   // 0. pas encore configuré (aucune clé GeniusPay) : rien ne part, message clair
@@ -54,6 +54,15 @@ const signer = (texte, t) => crypto.createHmac('sha256', SECRET_AVIS).update(t +
   let res = await lancer(requete({ action: 'creer', mois: '2026-11-01', moyen: 'orange_money' }, { authorization: 'Bearer jeton-awa' }));
   ok(res.code === 503 && /pas encore ouvert/.test(res.corps.error) && !appelsGp().length, 'clés absentes : « pas encore ouvert », rien n’est envoyé à GeniusPay');
 
+  // 0 bis (01/12/2026) l'adresse /api/paiement passe par api/portail.js (offre gratuite Vercel : 12 fonctions au plus,
+  // le middleware compris) : la réécriture existe dans vercel.json et le portail confie bien la demande au paiement
+  { const regles = JSON.parse(require('fs').readFileSync(require('path').resolve(__dirname, '../../vercel.json'), 'utf8')).rewrites || [];
+    ok(regles.some((r) => r.source === '/api/paiement' && r.destination === '/api/portail?service=paiement'), 'vercel.json : /api/paiement renvoyé vers /api/portail?service=paiement');
+    const fonctions = require('fs').readdirSync(require('path').resolve(__dirname, '../../api')).filter((f) => f.endsWith('.js') && !f.startsWith('_')).length + 1;
+    ok(fonctions <= 12, 'offre gratuite Vercel : ' + fonctions + ' fonctions serveur (middleware compris), 12 au plus');
+    monde(); const portail = require('../../api/portail.js'); const r = reponse();
+    await portail(requete({ action: 'creer', mois: '2026-11-01', moyen: 'orange_money' }, { authorization: 'Bearer jeton-awa' }, { service: 'paiement' }), r);
+    ok(r.code === 503 && /pas encore ouvert/.test(r.corps.error), 'le portail confie /api/paiement au code du paiement (même réponse)'); }
   process.env.GENIUSPAY_API_KEY = 'pk_sandbox_essai'; process.env.GENIUSPAY_API_SECRET = 'sk_sandbox_essai';
   process.env.GENIUSPAY_WEBHOOK_SECRET = SECRET_AVIS; process.env.GENIUSPAY_ENV = 'sandbox';
 

@@ -35,11 +35,11 @@ Documents à lire d'abord : `PLAN-PAIEMENTS-GENIUSPAY.md` (audit du prestataire,
 | « Bientôt » trop pâle (règle commune `bouton-ma2m.css` sur les boutons désactivés) | corrigé + testé sur la branche, **pas en ligne** |
 | 2 remarques de lisibilité SonarCloud (`moyens-paiement.js`) | corrigées sur la branche, pas en ligne |
 | Base : `supabase-paiements-en-ligne.sql` | **INSTALLÉE dans Supabase** le 30/11 (migration `paiements_en_ligne_geniuspay`), droits vérifiés, 11 fonctions identiques au fichier. Ne change rien tant qu'aucun moyen n'a `en_ligne = true` |
-| Serveur : `api/paiement.js` + `api/_geniuspay.js` | sur la branche, **pas en ligne** |
+| Serveur : `api/_paiement.js` (appelé par `api/portail.js`) + `api/_geniuspay.js` | sur la branche, **pas en ligne** |
 | Bouton « Payer » dans « Mes paiements » (`js/mes-paiements.js`) | sur la branche, pas en ligne |
 | Essais | `bash scripts/essais-sql/lancer.sh` (47/47, vraie PostgreSQL locale), `test-paiement-serveur.js` (36/36), `test-paiement-en-ligne.js` (OK tél. + ordi), batterie complète passée sur les logos (146 essais) |
 
-**Attention : `api/paiement.js` est la 12e fonction serveur = la limite de l'offre gratuite Vercel.** Toute future
+**Corrigé le 01/12/2026 : `api/paiement.js` était en fait la 13e fonction (le `middleware.js` compte aussi) : aperçus refusés par Vercel (« No more than 12 Serverless Functions »). Le code est désormais `api/_paiement.js`, appelé par `api/portail.js` ; l'adresse `/api/paiement` est renvoyée par `vercel.json` (rewrites) vers `/api/portail?service=paiement`. On reste à 12 fonctions, la limite.** Toute future
 fonction devra être regroupée.
 
 ## 4. Ce qu'il reste à faire (dans l'ordre, une chose à la fois avec la propriétaire)
@@ -66,7 +66,7 @@ fonction devra être regroupée.
 5. Même bouton pour **l'inscription** (`js/inscription-simplifiee.js`, 25 000 F) et les **cours de talons**
    (`js/cours-talons.js`) : il faudra une autre « prestation » côté base (aujourd'hui `pay_transactions.objet` =
    `mensualite` seulement) et un parcours sans compte pour les talons.
-6. Revérification quotidienne : appeler `pay_a_verifier` + `require('./paiement.js').reverifier` depuis la tâche
+6. Revérification quotidienne : appeler `pay_a_verifier` + `require('./_paiement.js').reverifier` depuis la tâche
    du matin (`/api/portail`, cron de vercel.json).
 7. Comptabilité : la recette arrive aujourd'hui sur le compte du moyen (mobile money) ; prévoir un compte
    « GeniusPay » et les frais.

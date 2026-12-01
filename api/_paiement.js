@@ -1,5 +1,8 @@
-// Fonction serveur Vercel — paiement en ligne (30/11/2026, MA2M Payment System, PLAN-PAIEMENTS-GENIUSPAY.md).
-// UNE seule fonction (offre gratuite Vercel : 12 au plus) pour trois usages :
+// Paiement en ligne (30/11/2026, MA2M Payment System, PLAN-PAIEMENTS-GENIUSPAY.md).
+// (01/12/2026) PAS une fonction Vercel à part : l'offre gratuite en refuse une 13e (12 au plus, le middleware compris ;
+// aperçus bloqués le 30/11). Le « _ » la sort du compte ; l'adresse /api/paiement est renvoyée vers api/portail.js
+// (vercel.json, « rewrites » : /api/portail?service=paiement), qui appelle ce fichier. Même adresse pour tous.
+// Trois usages :
 //   POST /api/paiement            { action: 'creer', mois, moyen }   mannequin connectée → lien de paiement sécurisé
 //   POST /api/paiement            { action: 'etat', reference }       page de retour : où en est mon paiement ?
 //   POST /api/paiement?avis=geniuspay                                  avis (webhook) de GeniusPay
