@@ -125,7 +125,8 @@
     const l = (moyens || []).filter((m) => m.en_ligne);
     if (!l.length) return '';
     return '<div class="pp-en-ligne"><p class="pp-en-ligne-titre">🔒 ' + T('Paiement en ligne sécurisé', 'Secure online payment') + '</p>' +
-      '<div class="pp-en-ligne-logos" role="list">' + l.map((m) => '<span role="listitem" title="' + esc(nom(m.code)) + '" aria-label="' + esc(nom(m.code)) + '">' + pastille(m.code) + '</span>').join('') + '</div>' +
+      '<div class="pp-en-ligne-logos" role="list">' + l.map((m) => '<span role="listitem" title="' + esc(m.code === 'carte' ? T('Carte bancaire (Visa, Mastercard)', 'Bank card (Visa, Mastercard)') : nom(m.code)) + '" aria-label="' + esc(m.code === 'carte' ? T('Carte bancaire (Visa, Mastercard)', 'Bank card (Visa, Mastercard)') : nom(m.code)) + '">' +
+        (m.code === 'carte' ? '<i class="pp-logo" aria-hidden="true"><img src="/assets/paiement/carte.png" alt="" width="30" height="30" decoding="async"></i>' : pastille(m.code)) + '</span>').join('') + '</div>' +
       '<p class="pp-legende">' + T('Touchez « Payer » : la page de paiement sécurisée s’ouvre. Choisissez-y votre moyen et payez ', 'Tap “Pay”: the secure payment page opens. Choose your method there and pay ') +
       '<b>' + fcfa(montant) + '</b>' + T('. Votre inscription est confirmée dès que le paiement est reçu.', '. Your sign-up is confirmed as soon as the payment is received.') + '</p></div>';
   }
