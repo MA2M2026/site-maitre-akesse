@@ -245,7 +245,7 @@
       ['Mois payés', d.formule === 'groupe' && d.valide_le ? (d.mois_payes || 0) + ' / ' + nbMois(d) : ''],
       // (13/11/2026) le moyen choisi par la personne (Orange Money, carte…), Wave sinon
       ['Paiement', d.paiement_en_ligne ? (d.valide_le ? 'Payé en ligne (GeniusPay' + (d.reference_wave ? ' ' + d.reference_wave : '') + ')' : 'Paiement en ligne non abouti : à relancer avec le lien de paiement')
-        : d.decision === 'maintenant' ? 'Payé par ' + nomMoyen(d.moyen) + ' à l’inscription' + (d.reference_wave ? ' (réf. ' + d.reference_wave + ')' : '') + ', à vérifier' : 'Paiera plus tard'],
+        : d.decision === 'maintenant' ? 'Payé par ' + nomMoyen(d.moyen) + ' à l’inscription' + (d.reference_wave ? (window.MoyensPaiement && window.MoyensPaiement.numeroValide(d.reference_wave) && /^[+0(]/.test(d.reference_wave) ? ' depuis le ' + d.reference_wave : ' (réf. ' + d.reference_wave + ')') : '') + ', à vérifier' : 'Paiera plus tard'],
       ['Téléphone', d.telephone], ['Âge', d.age ? d.age + ' ans' : d.mineure === true ? 'Moins de 18 ans' : d.mineure === false ? '18 ans ou plus' : ''], ['Quartier', d.quartier],
       ['Objectif', [OBJECTIFS[d.objectif], d.concours, d.concours_date ? 'le ' + P.date(d.concours_date) : ''].filter(Boolean).join(' · ')],
       ['Niveau', NIVEAUX[d.niveau]], ['Lieu des cours', d.adresse], ['Disponibilités', d.disponibilites],

@@ -280,7 +280,16 @@ async function navigateur() {
     // (page anglaise) inscription envoyée avec Orange Money : le moyen part avec la ligne, noms en anglais
     const parOrange = page.startsWith('en/');
     if (parOrange) { await p.click('#ct-moyens [data-moyen="orange_money"]'); await p.waitForTimeout(200); ok(/Copy/.test(await p.textContent('#ct-consigne')), n + 'page anglaise : consigne en anglais (« Copy »)'); }
-    await p.fill('#ct-ref-wave', 'T_ESSAI1');
+    // (01/12/2026, propriétaire) paiement à la main : 1. payer, 2. revenir, numéro qui a payé, « J'ai payé, envoyer mon dossier »
+    { const etat = async () => p.evaluate(() => ({ bouton: document.getElementById('ct-envoyer').textContent, grise: document.getElementById('ct-envoyer').getAttribute('aria-disabled'),
+        etapes: document.getElementById('ct-etapes-paiement').innerText, label: document.querySelector('label[for="ct-ref-wave"]').textContent }));
+      const e1 = await etat();
+      ok(/(J’ai payé, envoyer mon dossier|I have paid, send my file)/.test(e1.bouton) && e1.grise === 'true' && /(Revenez sur cette page|Come back to this page)/.test(e1.etapes) && /(qui a payé|that paid) \*/.test(e1.label),
+        n + 'paiement à la main : 2 étapes expliquées, bouton « J’ai payé, envoyer mon dossier » grisé, numéro qui a payé demandé ' + JSON.stringify(e1));
+      await p.fill('#ct-ref-wave', '07 01'); ok((await etat()).grise === 'true', n + 'numéro incomplet (« 07 01 ») : bouton toujours grisé');
+      await p.fill('#ct-ref-wave', '07.01.02.03.04'); ok((await etat()).grise === 'false', n + 'numéro écrit avec des points (« 07.01.02.03.04 ») : accepté');
+      await p.fill('#ct-ref-wave', '07 01 02 03 04');
+      ok((await etat()).grise === 'false', n + 'paiement fait et numéro écrit : le bouton « J’ai payé » s’allume'); }
     // (30/11/2026, propriétaire) le récapitulatif avant « Envoyer » : tout ce qui a été choisi, les photos en grand,
     // la vidéo qui se lit, « Modifier » ramène à la bonne étape puis on revient au récapitulatif
     { const r = await p.evaluate(() => { const b = document.getElementById('ct-recap'); const v = b && b.querySelector('video.pc-recap-video');
@@ -291,7 +300,7 @@ async function navigateur() {
       await p.click('#ct-recap .pc-recap-partie:nth-child(2) .lx-changer'); await p.waitForTimeout(250);
       ok(await nomCourant() === 'vous', n + 'récapitulatif : « Modifier » sur « Moi » ramène à l’étape « vous »');
       await avancerA('envoi');
-      ok(await p.locator('#ct-recap .pc-recap-partie').count() === 6 && (await p.inputValue('#ct-ref-wave')) === 'T_ESSAI1', n + 'retour au récapitulatif, rien n’est perdu'); }
+      ok(await p.locator('#ct-recap .pc-recap-partie').count() === 6 && (await p.inputValue('#ct-ref-wave')) === '07 01 02 03 04', n + 'retour au récapitulatif, rien n’est perdu'); }
     await noter();
     if (ecran.width < 700) ok(!tropHauts.length, n + 'chaque écran du formulaire tient sur le téléphone ' + tropHauts.join(', '));
     await p.click('#ct-envoyer');
@@ -346,7 +355,7 @@ async function navigateur() {
       if (en) ok(l.choix_creneaux === 'apres' && !l.creneaux && /lien personnel|personal link/.test(merci), n + '« après mon paiement » envoyé, sans créneau ; merci : « vous recevrez votre lien personnel »');
       else ok(l.choix_creneaux === 'maintenant' && Array.isArray(l.creneaux) && l.creneaux.length === 10 && l.creneaux.every((c, i) => !i || c > l.creneaux[i - 1]) && /^Créneaux choisis : (jeu|ven)\. /.test(l.disponibilites || ''), n + 'ses 10 créneaux envoyés (dans l’ordre), écrits aussi pour l’agence');
       if (!en) ok(/confirme vos créneaux|confirms your slots/.test(merci), n + 'merci : « elle vous confirme vos créneaux »');
-      ok(l.formule === 'prive_salle' && l.nb_seances === 10 && l.decision === 'maintenant' && l.reference_wave === 'T_ESSAI1' && (parOrange ? l.moyen === 'orange_money' : !('moyen' in l)) && l.mineure === true && !('age' in l) && !('quartier' in l) && /^\+225/.test(l.parent_telephone || '') && l.objectif === 'miss' && l.niveau === 'un_peu',
+      ok(l.formule === 'prive_salle' && l.nb_seances === 10 && l.decision === 'maintenant' && l.reference_wave === '07 01 02 03 04' && (parOrange ? l.moyen === 'orange_money' : !('moyen' in l)) && l.mineure === true && !('age' in l) && !('quartier' in l) && /^\+225/.test(l.parent_telephone || '') && l.objectif === 'miss' && l.niveau === 'un_peu',
         n + 'contenu : formule, 10 séances, ' + (parOrange ? 'Orange Money' : 'Wave') + ' maintenant (référence), mineure avec le téléphone du parent, objectif, niveau');
       ok(Array.isArray(l.photos) && l.photos.length === 5 && l.video === 'https://drive.google.com/video-marche' && !('statut' in l) && !('montant' in l), n + 'liens Drive des 5 photos et de la vidéo ; ni statut ni montant envoyés (la base décide)');
       ok(/Merci|Thank you/.test(merci) && journal.some((j) => j[0] === 'EMAIL'), n + 'message de remerciement, e-mail de notification à l’agence');

@@ -13,6 +13,9 @@ const PORT = String(9700 + Math.floor(Math.random() * 90));
 const MEDIAS = chemin.join(__dirname, 'medias');
 let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m); if (!c) ko++; };
 const MOYENS = [{ code: 'wave', nom: 'Wave', en_ligne: true }, { code: 'orange_money', nom: 'Orange Money', en_ligne: true }, { code: 'carte', nom: 'Carte bancaire (Visa)', en_ligne: true }];
+// (01/12/2026) « bascule » : l'agence repasse au paiement à la main pendant que la page est ouverte
+let bascule = false;
+const MOYENS_MAIN = [{ code: 'wave', nom: 'Wave', en_ligne: false }, { code: 'orange_money', nom: 'Orange Money', numero: '0711250320', en_ligne: false }];
 const REF = 'MA2M-2612-ABCDEF0123', JETON = 'a'.repeat(36);
 const sansEspaces = (x) => String(x || '').replace(/[  ]/g, ' ');
 
@@ -24,7 +27,7 @@ const sansEspaces = (x) => String(x || '').replace(/[  ]/g, ' ');
     const ctx = await b.newContext({ viewport: ecran }); const p = await ctx.newPage(); const errs = [], journal = [], demandes = [];
     p.on('pageerror', (e) => errs.push(e.message));
     await p.addInitScript(() => { try { localStorage.setItem('ma2m_cookies', 'non'); sessionStorage.setItem('ma2m_entree_vue', '1'); } catch (e) { /* */ } });
-    await brancher(p, { tables: {}, rpc: { moyens_paiement_publics: MOYENS, cours_talons_creneaux_libres: [] },
+    await brancher(p, { tables: {}, rpc: { moyens_paiement_publics: () => (bascule ? MOYENS_MAIN : MOYENS), cours_talons_creneaux_libres: [] },
       api: { '/api/paiement': (corps) => { demandes.push(corps); return api(corps); } } }, journal);
     await p.route(/script\.google\.com/, (route) => {
       const c = JSON.parse(route.request().postData() || '{}');
@@ -68,6 +71,16 @@ const sansEspaces = (x) => String(x || '').replace(/[  ]/g, ' ');
     ok(/^(Payer|Pay) 30 000 FCFA (en ligne|online)$/.test(sansEspaces(bloc.bouton)), n + 'bouton « ' + sansEspaces(bloc.bouton) + ' »');
     ok(await p.locator('#ct-recap .pc-recap-partie').count() >= 4, n + 'le récapitulatif est là avant de payer');
     await p.check('#ct-consentement');
+    if (!en) {
+      // (01/12/2026, essai de la propriétaire) page ouverte quand le paiement était en ligne, puis l'agence repasse à la main :
+      // au moment d'envoyer, la page revérifie, montre le paiement à la main et n'envoie rien
+      bascule = true; await p.click('#ct-envoyer'); await p.waitForTimeout(1200);
+      const r = await p.evaluate(() => ({ msg: document.getElementById('ct-msg').textContent, bouton: document.getElementById('ct-envoyer').textContent, tuiles: document.querySelectorAll('#ct-moyens .pp-moyen').length }));
+      ok(/vient de changer/.test(r.msg) && /J’ai payé, envoyer mon dossier/.test(r.bouton) && r.tuiles >= 2 && !s.journal.some((j) => j[0] === 'POST' && j[1] === 'cours_talons'),
+        n + 'page restée ouverte, paiement repassé à la main : message « la façon de payer vient de changer », tuiles et « J’ai payé », rien n’est envoyé ' + JSON.stringify({ ...r, msg: r.msg.slice(0, 60) }));
+      bascule = false; await p.click('#ct-envoyer', { force: true }); await p.waitForTimeout(1200);   // (bouton grisé : on touche quand même)
+      ok(/vient de changer/.test(await p.textContent('#ct-msg')) && /Payer 30/.test(sansEspaces(await p.textContent('#ct-envoyer'))), n + 'et inversement : de nouveau en ligne, la page se remet à jour avant d’envoyer');
+    }
     await Promise.all([p.waitForURL(/geniuspay\.ci\/checkout\/MTX-TAL0001/, { timeout: 30000 }).catch(() => {}), p.click('#ct-envoyer')]);
     const envoi = s.journal.filter((j) => j[0] === 'POST' && j[1] === 'cours_talons');
     const l = envoi.length ? JSON.parse(envoi[0][3]) : {};

@@ -194,8 +194,20 @@
   let enLigne = false;
   const payerEnLigne = () => enLigne && decision() === 'maintenant';
   const texteEnvoyer = $('ct-envoyer').textContent;
+  // (01/12/2026, propriétaire après son essai : « la personne peut cliquer sur Envoyer sans avoir payé ») paiement à la
+  // main : 1. elle paie (lien Wave, ou numéro Orange / MTN), 2. elle revient, écrit le numéro qui a payé et touche
+  // « J'ai payé, envoyer mon dossier » ; le bouton reste grisé avant. L'agence vérifie ensuite avec ce numéro.
+  // (relecture) le numéro écrit suffit à allumer le bouton (pas de « Payer avec Wave » à retoucher après un rechargement :
+  // jamais de second paiement) ; carte ou virement : la référence du paiement à la place du numéro.
+  const payerMain = () => !enLigne && decision() === 'maintenant';
+  const parTelephone = () => ['carte', 'virement'].indexOf(moyenActuel().code) < 0;
+  const numeroPayeur = () => $('ct-ref-wave').value.trim();
+  const numeroPayeurValide = () => (parTelephone() ? MP.numeroValide(numeroPayeur()) : numeroPayeur().length >= 3);
+  const paiementPret = () => !payerMain() || numeroPayeurValide();
   function majBoutonEnvoyer() {
-    $('ct-envoyer').textContent = payerEnLigne() ? T('Payer ', 'Pay ') + fcfa(montant()) + T(' en ligne', ' online') : texteEnvoyer;
+    $('ct-envoyer').textContent = payerEnLigne() ? T('Payer ', 'Pay ') + fcfa(montant()) + T(' en ligne', ' online')
+      : payerMain() ? T('J’ai payé, envoyer mon dossier', 'I have paid, send my file') : texteEnvoyer;
+    $('ct-envoyer').setAttribute('aria-disabled', paiementPret() ? 'false' : 'true');
   }
   function dessinerMoyens() {
     if (!MP) return;
@@ -204,10 +216,22 @@
     $('ct-lien-wave').classList.toggle('u-hidden', enLigne || m.code !== 'wave');
     $('ct-consigne').innerHTML = enLigne ? '' : MP.consigne(m, montant(), 'talons');
     $('ct-ref-wave').closest('.form-champ').classList.toggle('u-hidden', enLigne);
+    const tel = parTelephone(), champ = $('ct-ref-wave');
+    form.querySelector('label[for="ct-ref-wave"]').textContent = tel ? T('Numéro de téléphone qui a payé *', 'Phone number that paid *') : T('Référence du paiement *', 'Payment reference *');
+    champ.type = tel ? 'tel' : 'text'; champ.inputMode = tel ? 'tel' : 'text'; champ.maxLength = tel ? 20 : 120; champ.placeholder = tel ? '07 00 00 00 00' : T('Ex. : T_ABC123…', 'E.g. T_ABC123…');
+    const nomM = MP.nom(m.code);
+    $('ct-etapes-paiement').innerHTML = enLigne ? '' : '<ol class="ct-etapes-liste"><li>' + (m.code === 'wave'
+      ? T('Payez <b>' + fcfa(montant()) + '</b> avec Wave : touchez « Payer avec Wave ».', 'Pay <b>' + fcfa(montant()) + '</b> with Wave: tap “Pay with Wave”.')
+      : tel ? T('Payez <b>' + fcfa(montant()) + '</b> par ' + nomM + ' au numéro de l’agence ci-dessous.', 'Pay <b>' + fcfa(montant()) + '</b> by ' + nomM + ' to the agency number below.')
+      : T('Payez <b>' + fcfa(montant()) + '</b> par ' + nomM + ' avec les informations ci-dessous.', 'Pay <b>' + fcfa(montant()) + '</b> by ' + nomM + ' using the details below.')) +
+      '</li><li>' + (tel ? T('Revenez sur cette page, écrivez le numéro qui a payé, puis touchez « J’ai payé, envoyer mon dossier ».', 'Come back to this page, enter the number that paid, then tap “I have paid, send my file”.')
+        : T('Revenez sur cette page, écrivez la référence du paiement, puis touchez « J’ai payé, envoyer mon dossier ».', 'Come back to this page, enter the payment reference, then tap “I have paid, send my file”.')) + '</li></ol>';
     majBoutonEnvoyer();
   }
   const moyensCharges = MP && typeof sb !== 'undefined' && sb
     ? MP.charger(sb).then((l) => { moyens = l; enLigne = l.some((m) => m.en_ligne); dessinerMoyens(); }) : Promise.resolve();
+  $('ct-ref-wave').addEventListener('input', majBoutonEnvoyer);
+  $('ct-ref-wave').addEventListener('change', majBoutonEnvoyer);   // (remplissage automatique du téléphone)
   $('ct-bloc-wave').addEventListener('click', (e) => {
     const t = e.target.closest('[data-moyen]');
     if (t) { moyenChoisi = t.getAttribute('data-moyen'); dessinerMoyens(); }
@@ -467,7 +491,8 @@
       photos: liensPhotos, video: lienVideo || null,
       decision: decision(),
       // (paiement en ligne : ni référence ni moyen, la personne les choisit sur la page de paiement sécurisée)
-      reference_wave: decision() === 'maintenant' && !enLigne ? ($('ct-ref-wave').value.trim() || null) : null,
+      // (01/12/2026) paiement à la main : le numéro de téléphone qui a payé, pour que l'agence vérifie
+      reference_wave: decision() === 'maintenant' && !enLigne ? (numeroPayeur() || null) : null,
       ...(decision() === 'maintenant' && !enLigne && moyenActuel().code !== 'wave' ? { moyen: moyenActuel().code } : {}),
       // (relecture) le signal explicite : seule une page qui ouvre la page de paiement fait passer le dossier « paiement en cours »
       paiement_en_ligne: payerEnLigne()
@@ -611,10 +636,10 @@
       ? T('Merci ! Les inscriptions en ligne ouvrent très bientôt : touchez le bouton ci-dessous pour envoyer votre inscription à l’agence sur WhatsApp.', 'Thank you! Online sign-ups open very soon: tap the button below to send your sign-up to the agency on WhatsApp.')
       : (ligne.decision === 'maintenant'
         ? (ligne.choix_creneaux === 'apres'
-          ? T('Merci ! Votre inscription est bien reçue. Dès que l’agence voit votre paiement, vous recevrez votre lien personnel pour choisir vos créneaux.', 'Thank you! Your sign-up has been received. As soon as the agency sees your payment, you will receive your personal link to choose your slots.')
+          ? T('Merci ! Votre dossier est envoyé. L’agence vérifie votre paiement et valide votre inscription : vous recevrez ensuite votre lien personnel pour choisir vos créneaux.', 'Thank you! Your file has been sent. The agency checks your payment and confirms your sign-up: you will then receive your personal link to choose your slots.')
           : ligne.creneaux && ligne.creneaux.length
-          ? T('Merci ! Votre inscription est bien reçue. Dès que l’agence voit votre paiement, elle vous confirme vos créneaux sur WhatsApp.', 'Thank you! Your sign-up has been received. As soon as the agency sees your payment, it confirms your slots on WhatsApp.')
-          : T('Merci ! Votre inscription est bien reçue. Dès que l’agence voit votre paiement, elle vous confirme votre place sur WhatsApp.', 'Thank you! Your sign-up has been received. As soon as the agency sees your payment, it confirms your place on WhatsApp.'))
+          ? T('Merci ! Votre dossier est envoyé. L’agence vérifie votre paiement, valide votre inscription et vous confirme vos créneaux sur WhatsApp.', 'Thank you! Your file has been sent. The agency checks your payment, confirms your sign-up and your slots on WhatsApp.')
+          : T('Merci ! Votre dossier est envoyé. L’agence vérifie votre paiement et valide votre inscription. Vous recevrez une confirmation sur WhatsApp.', 'Thank you! Your file has been sent. The agency checks your payment and confirms your sign-up. You will receive a confirmation on WhatsApp.'))
         : ligne.choix_creneaux === 'apres'
           ? T('Merci ! Votre inscription est bien reçue. Dès votre paiement validé, vous recevrez votre lien personnel pour choisir vos créneaux.', 'Thank you! Your sign-up has been received. Once your payment is confirmed, you will receive your personal link to choose your slots.')
           : ligne.creneaux && ligne.creneaux.length
@@ -659,6 +684,23 @@
     EnvoiFiable.demanderNotifications();  // (12/11/2026 : « Inscription envoyée ✓ » si elle passe sur une autre application)
     const btn = $('ct-envoyer'); btn.disabled = true; $('ct-retour').disabled = true;
     try {
+      // (01/12/2026) la page a pu rester ouverte pendant que l'agence changeait la façon de payer : on revérifie juste avant
+      // (bouton déjà désactivé : un double appui n'envoie rien deux fois). Seul le passage en ligne / à la main compte.
+      if (decision() === 'maintenant' && MP && typeof sb !== 'undefined' && sb) {
+        const l = await MP.chargerOuNull(sb);   // (null : pas de réseau, on garde ce qui est affiché)
+        const enLigneBase = !!(l && l.some((x) => x.en_ligne));
+        if (l && enLigneBase !== enLigne) {
+          // déjà payé à la main (numéro ou référence écrits) : on envoie comme à la main, jamais de second paiement
+          if (enLigne || !numeroPayeurValide()) {
+            moyens = l; enLigne = enLigneBase; dessinerMoyens();
+            return erreur(T('La façon de payer vient de changer : regardez le paiement ci-dessus, puis touchez à nouveau le bouton.', 'The way to pay has just changed: check the payment above, then tap the button again.'), $('ct-bloc-wave'));
+          }
+        }
+      }
+      if (!paiementPret()) {
+        return erreur(numeroPayeur() ? (parTelephone() ? T('Ce numéro ne semble pas complet : écrivez le numéro de téléphone qui a payé (ex. 07 00 00 00 00).', 'This number looks incomplete: enter the phone number that paid (e.g. 07 00 00 00 00).') : T('Écrivez la référence du paiement.', 'Please enter the payment reference.'))
+          : (parTelephone() ? T('Payez d’abord, puis écrivez le numéro de téléphone qui a payé, pour que l’agence vérifie votre paiement.', 'Pay first, then enter the phone number that paid, so the agency can check your payment.') : T('Payez d’abord, puis écrivez la référence du paiement.', 'Pay first, then enter the payment reference.')), $('ct-ref-wave'));
+      }
       if (videoRequise() && !video && !videoEnPreparation) { montrer(numeroDe('photos')); erreur(T('Ajoutez la vidéo de votre marche.', 'Please add the video of your walk.'), $('ct-video')); return; }
       // (le message et les jauges d'abord : la préparation de la vidéo peut prendre un moment)
       envoiEnCours = true; $('ct-envoi-jauges').classList.remove('u-hidden');

@@ -239,3 +239,6 @@ body.ecrans-actif .ct-inscription .form-consentement label { font-size: 0.8rem; 
 .ct-paiement-suivi { display: flex; flex-direction: column; gap: 12px; }
 .ct-paiement-suivi .ct-paiement-titre, .ct-paiement-suivi .ct-paiement-ok { margin: 0; font: 700 17px/1.35 'Montserrat', sans-serif; }
 .ct-paiement-suivi .btn { align-self: flex-start; }
+/* (01/12/2026) paiement à la main : les 2 étapes (payer, puis revenir et toucher « J'ai payé ») */
+.ct-etapes-liste { margin: 0 0 14px; padding-left: 1.4em; font-weight: 600; line-height: 1.5; }
+.ct-etapes-liste li { margin-bottom: 6px; }

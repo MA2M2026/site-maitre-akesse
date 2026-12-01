@@ -5894,6 +5894,15 @@ mode test (« Sandbox ») ; contrat (CGU) pas encore signé : il ne sert qu'aux 
 paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de GeniusPay (GET /payments/{réf}) avec la clé secrète. Un avis
 (webhook) authentique ne fait que déclencher cette vérification : même un faux avis parfaitement imité ne valide rien.
 
+- **Retour au paiement à la main** (01/12/2026, décision de la propriétaire : page GeniusPay mal affichée sur téléphone) : tous
+  les moyens sont repassés « à la main » (Wave, Orange Money, MTN allumés ; Moov, Carte, Virement éteints). Cours de talons,
+  « Je paie maintenant » à la main (`js/cours-talons.js`) : 2 étapes écrites (1. payer, 2. revenir), bouton « J'ai payé,
+  envoyer mon dossier » grisé (`aria-disabled`) tant que le numéro de téléphone qui a payé n'est pas écrit (carte / virement :
+  la référence) ; ce numéro part dans `reference_wave` et l'Administration affiche « Payé par … depuis le 07… , à vérifier ».
+  Juste avant l'envoi, la page revérifie les moyens (`MoyensPaiement.chargerOuNull`) : si l'agence a changé entre-temps le
+  mode (en ligne / à la main), la page se met à jour et redemande de toucher le bouton, sauf si la personne a déjà payé à la
+  main (numéro écrit) : son dossier part alors à la main (jamais de second paiement). Numéro accepté : `MoyensPaiement.numeroValide`.
+  Dans la fenêtre d'un moyen, le numéro et le lien de carte sont cachés quand « En ligne » est coché (règle CSS `.si-manuel`).
 - **Administration** (01/12/2026) : Paiements → Paramètres → carte « Encaissements » → toucher un moyen → case « En ligne
   (GeniusPay) » (Wave, Orange Money, MTN Money, Moov Money, Carte ; pas virement, chèque ni espèces). Réservée à
   l'administratrice principale avec un code récent (garde-fou de la base). Effet sur tout le site : dès qu'UN moyen allumé est en

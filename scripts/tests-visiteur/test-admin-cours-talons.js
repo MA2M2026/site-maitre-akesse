@@ -27,7 +27,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
         objectif: 'miss', concours: 'Miss Côte d’Ivoire', niveau: 'un_peu', parent_nom: 'Mme Kouassi', parent_telephone: '+2250501020304',
         photos: ['https://drive.google.com/p1', 'https://drive.google.com/p2'], video: 'https://drive.google.com/v1', decision: 'plus_tard', statut: 'plus_tard', montant: 250000 },
       { id: 't2', cree_le: '2026-11-07T10:00:00Z', formule: 'groupe', nb_seances: 4, nom: 'AWA DIALLO', telephone: '+2250700000002', age: 24, photos: [], video: 'https://drive.google.com/file/d/vid456/view', decision: 'maintenant',
-        reference_wave: 'T_123', statut: 'paiement_envoye', montant: 30000, moyen: 'orange_money', jeton: 'f'.repeat(36) },
+        reference_wave: '07 11 22 33 44', statut: 'paiement_envoye', montant: 30000, moyen: 'orange_money', jeton: 'f'.repeat(36) },
       { id: 't4', cree_le: '2026-10-05T10:00:00Z', formule: 'groupe', nb_seances: 4, nom: 'JEUNE AYA', telephone: '+2250700000004', age: 15, parent_nom: 'M. Yao', parent_telephone: '+2250500000004',
         photos: [], decision: 'maintenant', statut: 'inscrite', montant: 30000, valide_le: '2026-10-06T10:00:00Z', mois_payes: 1, jeton: 'e'.repeat(36) },
       { id: 't5', cree_le: '2026-10-04T10:00:00Z', formule: 'groupe', nb_seances: 4, nb_mois: 3, paiement: 'mensuel', mois_payes: 1, civilite: 'madame', nom: 'FATOU TROIS MOIS', telephone: '+2250700000005', age: 31,
@@ -111,7 +111,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
       await ctx.close(); continue;
     }
     const wave = await p.getAttribute(m1 + '[data-msg="paiement"] a[data-pour="eleve"]', 'href');
-    ok(/^https:\/\/wa\.me\/2250701020304\?text=/.test(wave) && decodeURIComponent(wave).includes('?amount=250000') && /T_123/.test(t), n + 'lien Wave envoyé sur WhatsApp avec le bon montant ; référence Wave affichée');
+    ok(/^https:\/\/wa\.me\/2250701020304\?text=/.test(wave) && decodeURIComponent(wave).includes('?amount=250000') && /07 11 22 33 44/.test(t), n + 'lien Wave envoyé sur WhatsApp avec le bon montant ; référence Wave affichée');
     const waveParent = decodeURIComponent(await p.getAttribute(m1 + '[data-msg="paiement"] a[data-pour="parent"]', 'href'));
     ok(/^https:\/\/wa\.me\/2250501020304\?text=Bonjour Mme Kouassi,/.test(waveParent) && /l’inscription de Mademoiselle KOUASSI MARIE/.test(waveParent) && waveParent.includes('?amount=250000'), n + 'lien de paiement aussi au parent (« l’inscription de Mademoiselle … »)');
     const recue = decodeURIComponent(await p.getAttribute(m1 + '[data-msg="inscription"] a[data-pour="eleve"]', 'href'));
@@ -126,7 +126,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
     ok(d.tables.cours_talons[0].date_seance === '2026-11-15' && d.tables.cours_talons[0].notes === 'Rappeler samedi', n + 'date de séance et notes enregistrées');
     // paiement reçu (Wave)
     // (13/11/2026) payé par Orange Money : la fiche et le bouton le disent (plus « Wave » d'office)
-    ok(/Payé par Orange Money à l’inscription \(réf\. T_123\)/.test(await p.textContent('.ct-fiche[data-id="t2"]')) && /Paiement reçu \(Orange Money\)/.test(await p.textContent('.ct-fiche[data-id="t2"] [data-action="talons-valider"]:not([data-valeur])')),
+    ok(/Payé par Orange Money à l’inscription depuis le 07 11 22 33 44, à vérifier/.test(await p.textContent('.ct-fiche[data-id="t2"]')) && /Paiement reçu \(Orange Money\)/.test(await p.textContent('.ct-fiche[data-id="t2"] [data-action="talons-valider"]:not([data-valeur])')),
       n + 'fiche : « Payé par Orange Money », bouton « Paiement reçu (Orange Money) »');
     await p.click('.ct-fiche[data-id="t2"] [data-action="talons-valider"]:not([data-valeur])'); await p.waitForTimeout(900);
     const appel = journal.find((j) => j[0] === 'rpc' && j[1] === 'cours_talons_valider');
