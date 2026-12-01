@@ -176,6 +176,69 @@ reset role;
 select essai((select count(*) from compta_ecritures e join cours_talons c on c.ecriture_id = e.id where c.id = '00000000-0000-0000-0000-0000000e0001' and e.montant = 50000 and e.moyen = 'wave') = 1,
   'agence : une seule recette de 50 000 par Wave (comme avant)');
 
+-- 12. Inscription d’une nouvelle mannequin (étape C) : RIEN n’est enregistré ni consommé avant le paiement
+insert into casting_applications (id, full_name, email, phone, genre, mineur)
+values ('00000000-0000-0000-0000-0000000f0001', 'BINTA NOUVELLE', 'binta@test.ci', '+225 07 00 00 56 78', 'femme', false),
+       ('00000000-0000-0000-0000-0000000f0002', 'CARINE REFUS', 'carine@test.ci', '+225 07 00 00 99 11', 'femme', false);
+update casting_applications set status = 'retenue' where id in ('00000000-0000-0000-0000-0000000f0001', '00000000-0000-0000-0000-0000000f0002');
+set role authenticated;
+select essai_qui('00000000-0000-0000-0000-0000000000a1');
+select code_individuel_creer('00000000-0000-0000-0000-0000000f0001');
+select code_individuel_creer('00000000-0000-0000-0000-0000000f0002');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select set_config('essai.code1', (select code from codes_inscription where candidature_id = '00000000-0000-0000-0000-0000000f0001'), false);
+select set_config('essai.code2', (select code from codes_inscription where candidature_id = '00000000-0000-0000-0000-0000000f0002'), false);
+set session_replication_role = replica;
+update moyens_paiement set actif = true, en_ligne = true where code = 'wave';
+set session_replication_role = default;
+set role service_role;
+select essai_refuse($$select pay_inscription_preparer(current_setting('essai.code1'), '2000-01-01', '{"full_name":"Binta Nouvelle","telephone":"0700005678","reglement":"accepte","tel4":"0000"}', 'sandbox')$$,
+  'inscription : mauvais 4 chiffres → refusé (comme avant)');
+select essai_refuse($$select pay_inscription_preparer(current_setting('essai.code1'), '2000-01-01', '{"full_name":"Binta Nouvelle","telephone":"0700005678","tel4":"5678"}', 'sandbox')$$,
+  'inscription : règlement pas accepté → refusé (même règle qu’avant, sans copie)');
+create temp table ri as select pay_inscription_preparer(current_setting('essai.code1'), '2000-01-01', '{"full_name":"Binta Nouvelle","telephone":"0700005678","reglement":"accepte","tel4":"5678"}', 'sandbox') j;
+grant select on ri to service_role;
+select essai((select (j->>'montant')::int = 25000 and j->>'nom' = 'Binta Nouvelle' from ri), 'inscription : 25 000 (15 000 + 10 000), montant donné par le chemin habituel');
+reset role;
+select essai((select count(*) from agence_mannequins where full_name = 'BINTA NOUVELLE') = 0 and (select not utilise from codes_inscription where code = current_setting('essai.code1')),
+  'inscription : avant le paiement, aucune fiche au registre, le code reste valable');
+select essai_refuse($$set role authenticated; select * from pay_inscriptions_attente$$, 'personne connectée : les informations en attente ne sont pas lisibles');
+reset role;
+set role service_role;
+select pay_lien_enregistrer((select j->>'reference' from ri), 'MTX-INS0001', 'https://geniuspay.ci/checkout/MTX-INS0001', now() + interval '23 hours');
+select essai((pay_inscription_preparer(current_setting('essai.code1'), '2000-01-01', '{"full_name":"Binta Nouvelle","telephone":"0700005678","reglement":"accepte","tel4":"5678"}', 'sandbox')->>'lien') = 'https://geniuspay.ci/checkout/MTX-INS0001',
+  'inscription : nouvel appui → le même lien (aucun second paiement)');
+select essai((pay_inscription_etat((select j->>'reference' from ri))->>'statut') = 'en_attente', 'inscription : état en attente');
+select essai((pay_confirmer((select j->>'reference' from ri), 'MTX-INS0001', 'completed', 25000, 'XOF', 'sandbox', 900, 24100, 'webhook', 'payment.success', 'liv-ins-1', true)->>'statut') = 'reussi',
+  'inscription : avis authentique → réussi');
+select essai((pay_inscription_etat((select j->>'reference' from ri))->>'inscrite')::boolean, 'inscription : état « inscrite »');
+reset role;
+select essai((select count(*) from paiements_mannequins p join agence_mannequins a on a.id = p.mannequin_id where a.full_name = 'BINTA NOUVELLE' and p.statut = 'valide') = 2
+  and (select utilise from codes_inscription where code = current_setting('essai.code1'))
+  and (select count(*) from pay_inscriptions_attente where code = upper(current_setting('essai.code1'))) = 0,
+  'inscription payée : fiche au registre, inscription + 1er mois VALIDÉS, code utilisé, informations en attente effacées');
+select essai((select count(*) from compta_ecritures e join paiements_mannequins p on p.id = e.paiement_id join agence_mannequins a on a.id = p.mannequin_id where a.full_name = 'BINTA NOUVELLE' and not e.annule) = 2,
+  'inscription payée : 2 recettes en Comptabilité (déclencheurs habituels)');
+set role service_role;
+select essai(((pay_confirmer((select j->>'reference' from ri), 'MTX-INS0001', 'completed', 25000, 'XOF', 'sandbox', 900, 24100, 'webhook', 'payment.success', 'liv-ins-1', true))->>'deja')::boolean,
+  'inscription : même avis rejoué → rien de plus (une seule fiche)');
+select essai_refuse($$select pay_inscription_preparer(current_setting('essai.code1'), '2000-01-01', '{"full_name":"Binta Nouvelle","telephone":"0700005678","reglement":"accepte","tel4":"9911"}', 'sandbox')$$,
+  'inscription déjà payée : le code ne resservira plus');
+-- paiement refusé : rien n’est créé, le code reste valable, elle réessaie
+create temp table rr2 as select pay_inscription_preparer(current_setting('essai.code2'), '2000-01-01', '{"full_name":"Carine Refus","telephone":"0700009911","reglement":"accepte","tel4":"9911"}', 'sandbox') j;
+grant select on rr2 to service_role;
+select pay_lien_enregistrer((select j->>'reference' from rr2), 'MTX-INS0002', 'https://geniuspay.ci/checkout/MTX-INS0002', now() + interval '23 hours');
+select pay_confirmer((select j->>'reference' from rr2), 'MTX-INS0002', 'failed', 25000, 'XOF', 'sandbox', null, null, 'webhook', 'payment.failed', 'liv-ins-2', true);
+reset role;
+select essai((select count(*) from agence_mannequins where full_name = 'CARINE REFUS') = 0 and (select not utilise from codes_inscription where code = current_setting('essai.code2')),
+  'inscription : paiement refusé → aucune fiche, le code reste valable');
+set role service_role;
+select essai((pay_inscription_preparer(current_setting('essai.code2'), '2000-01-01', '{"full_name":"Carine Refus","telephone":"0700009911","reglement":"accepte","tel4":"9911"}', 'sandbox')->>'reference') <> (select j->>'reference' from rr2),
+  'inscription : elle réessaie avec son code → nouvelle tentative');
+select essai(pay_inscriptions_nettoyer() >= 0, 'nettoyage du matin des inscriptions : passe');
+reset role;
+
 -- 11. Un moyen éteint « en ligne » : retour au fonctionnement d’avant
 set session_replication_role = replica;
 update moyens_paiement set en_ligne = false where code = 'wave';

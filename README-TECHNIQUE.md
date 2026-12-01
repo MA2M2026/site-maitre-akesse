@@ -5950,3 +5950,20 @@ paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de G
   `test-paiement-talons.js` (parcours de l'élève, téléphone FR et ordinateur EN), `test-admin-cours-talons.js` (dossier caché,
   lien du site).
 - **Vidéo de la marche** : reste FACULTATIVE (sauf concours de Miss ou de beauté), décision de la propriétaire.
+
+### Étape C : paiement en ligne de l'INSCRIPTION des nouvelles mannequins (01/12/2026, demande de la propriétaire)
+- Paiement en ligne ouvert : à l'étape « Paiement de l'inscription » (js/inscription-simplifiee.js : site FR/EN et
+  application), un seul bouton « Payer 25 000 FCFA en ligne » (plus de tuiles, de numéro ni de « J'ai payé »).
+- **Rien n'est enregistré ni consommé avant le paiement** : `api/code-protege.js` (type `inscription-payer-en-ligne`,
+  mêmes protections contre les essais de codes) appelle `inscriptionPreparer` (api/_paiement.js) ; la base vérifie tout
+  par un **essai à blanc** du chemin habituel (`inscription_simplifiee_payer`, aussitôt annulé : aucune règle recopiée,
+  montant donné par ce chemin) et garde les informations dans `pay_inscriptions_attente` (serveur seulement, 26 h au plus).
+- **Payé** : `pay_confirmer` → `pay_inscription_enregistrer` : fiche au registre + inscription (15 000) et 1er mois
+  (10 000) créés par le chemin habituel puis **validés** (reçus, Comptabilité, message de l'application par les
+  déclencheurs en place). Code alors utilisé, informations en attente effacées. Paiement refusé : rien n'est créé, le code
+  reste valable (« Réessayer avec mon code »).
+- Retour : `…/inscription-mannequin.html?paiement=MA2M-…` (site, anglais ou application) → vérification
+  (`action: 'inscription_etat'`, le serveur revérifie auprès de GeniusPay) → « Merci ! Votre inscription est confirmée ».
+- SQL : même fichier `supabase-paiement-talons.sql` (étape C à la fin). Essais : `essais-paiement-talons.sql` (section 12),
+  `test-paiement-serveur.js`, `test-paiement-inscription.js` (site FR, site EN, application).
+- Reste : les **cachets versés aux mannequins** (argent qui sort) par les « Payouts » de GeniusPay, chantier suivant.

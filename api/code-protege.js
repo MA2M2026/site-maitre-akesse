@@ -8,6 +8,8 @@
 //                                date de naissance → informations du casting à confirmer
 //   type 'inscription-payer'     « J'ai payé » : code consommé, mannequin au registre, paiement
 //                                en attente de validation (espace 2)
+//   type 'inscription-payer-en-ligne' (01/12/2026) paiement en ligne GeniusPay : mêmes protections du code, puis le
+//                                lien de la page de paiement (api/_paiement.js) ; RIEN n'est consommé avant le paiement
 //   type 'portail'               code de l'espace mannequin « Créer mon compte » (espace-mannequin.html) ;
 //                                depuis le 19/10/2026 (cahier v2.4, 5.4) : code PERSONNEL créé dans
 //                                l'Administration (espace 2), une fois, 7 jours — plus de code permanent
@@ -96,10 +98,11 @@ module.exports = async function handler(req, res) {
   const corps = corpsDe(req);
   const type = corps.type;
   const code = typeof corps.code === 'string' ? corps.code.trim() : '';
-  if (!code || code.length > 100 || !['inscription', 'inscription-soumettre', 'inscription-code', 'inscription-payer', 'portail', 'portail-creer-compte'].includes(type)) {
+  if (!code || code.length > 100 || !['inscription', 'inscription-soumettre', 'inscription-code', 'inscription-payer', 'inscription-payer-en-ligne', 'portail', 'portail-creer-compte'].includes(type)) {
     res.status(400).json({ error: 'Requête invalide.' }); return;
   }
-  const simplifiee = type === 'inscription-code' || type === 'inscription-payer';
+  const enLigne = type === 'inscription-payer-en-ligne';
+  const simplifiee = type === 'inscription-code' || type === 'inscription-payer' || enLigne;
   const naissance = typeof corps.naissance === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(corps.naissance) ? corps.naissance : '';
   if (simplifiee && !naissance) { res.status(400).json({ error: 'naissance' }); return; }
   // (22/11/2026, minimisation ARTCI) 4 derniers chiffres du WhatsApp de la candidature : ils protègent le code quand la
@@ -107,7 +110,7 @@ module.exports = async function handler(req, res) {
   const tel4 = typeof corps.tel4 === 'string' ? corps.tel4.replace(/\D/g, '').slice(-4) : '';
   // Informations confirmées ou corrigées par le mannequin : champs connus seulement, courts
   let infos = null;
-  if (type === 'inscription-payer') {
+  if (type === 'inscription-payer' || enLigne) {
     const d = corps.infos || {};
     infos = {};
     ['full_name', 'telephone', 'email', 'ville', 'parent_nom', 'parent_telephone', 'parent_email', 'accord_parent', 'reglement', 'moyen', 'numero_payeur'].forEach((k) => {
@@ -143,7 +146,7 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    let valide = false, idInscription = null, casting = null;
+    let valide = false, idInscription = null, casting = null, paiementEnLigne = null;
     if (type === 'inscription-code') {
       const r = await rpc('inscription_code_lire', { p_code: code, p_naissance: naissance, p_tel4: tel4 || null });
       casting = r.ok ? await r.json() : null;
@@ -160,6 +163,12 @@ module.exports = async function handler(req, res) {
         res.status(400).json({ error: 'dossier', message: resultat && resultat.message });
         return;
       }
+    } else if (enLigne) {
+      // (moyen et numéro du payeur : choisis sur la page de paiement, pas ici)
+      delete infos.moyen; delete infos.numero_payeur;
+      const prep = await require('./_paiement.js').inscriptionPreparer(req, { code, naissance, infos, page: String(corps.page || '') });
+      if (prep.ok) { valide = true; paiementEnLigne = prep; }
+      else if (!prep.codeInvalide) { res.status(prep.statut).json(prep.corps); return; }   // (pas comptée comme tentative)
     } else if (type === 'inscription') {
       const r = await rpc('verifier_code_inscription', { code_input: code });
       valide = r.ok && (await r.json()) === true;
@@ -218,6 +227,7 @@ module.exports = async function handler(req, res) {
     if (type === 'inscription') { res.status(200).json({ ok: true, note: await cheminNoteIntegration() }); return; }
     if (type === 'inscription-code') { res.status(200).json({ ok: true, casting, note: await cheminNoteIntegration() }); return; }
     if (type === 'inscription-payer') { res.status(200).json({ ok: true }); return; }
+    if (enLigne) { res.status(200).json({ ok: true, lien: paiementEnLigne.lien, reference: paiementEnLigne.reference }); return; }
     res.status(200).json(type === 'inscription-soumettre' ? { ok: true, id: idInscription } : { ok: true });
   } catch (e) {
     res.status(500).json({ error: 'Erreur serveur.' });

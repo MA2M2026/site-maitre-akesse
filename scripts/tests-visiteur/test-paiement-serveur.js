@@ -232,6 +232,42 @@ const signer = (texte, t) => crypto.createHmac('sha256', SECRET_AVIS).update(t +
   ok(sansCles.verifies === 0 && sansCles.abandonnes === 1 && !appelsGp().length, 'le matin, clés absentes : rien chez GeniusPay, mais les dossiers abandonnés sont rendus visibles');
   process.env.GENIUSPAY_API_KEY = 'pk_sandbox_essai';
 
+  // ---- (01/12/2026) inscription d'une nouvelle mannequin : par api/code-protege.js (protections du code), rien avant le paiement ----
+  const codeProtege = require('../../api/code-protege.js');
+  const inscription = () => { Object.assign(base, { connexion_verifier_blocage: () => [], connexion_enregistrer_succes: () => null,
+    connexion_enregistrer_echec: () => { base.echecs = (base.echecs || 0) + 1; return [{ bloque: false, essais_restants: 2 }]; },
+    pay_inscription_preparer: (c) => { base.prepInsc = c; return { reference: 'MA2M-2612-ABCDEF0888', montant: 25000, lien: null, nom: 'TRAORÉ BINTOU', telephone: '0909090909' }; } }); };
+  const demanderInsc = async (corps, entetes) => { const r = reponse(); await codeProtege(requete(Object.assign({ type: 'inscription-payer-en-ligne', code: 'MA2M-ADULTE', naissance: '2001-03-04', tel4: '0909',
+    infos: { full_name: 'Traoré Bintou', telephone: '0909090909', reglement: 'accepte', moyen: 'wave', numero_payeur: '0101' }, page: 'site', montant: 5 }, corps), entetes), r); return r; };
+  monde(); inscription();
+  res = await demanderInsc({}, { host: 'www.maitreakessemodelmanagement.com' });
+  let envoiI = appelsGp()[0];
+  ok(res.code === 200 && res.corps.lien === 'https://geniuspay.ci/checkout/MTX-ESSAI00001' && res.corps.reference === 'MA2M-2612-ABCDEF0888', 'inscription : lien GeniusPay renvoyé par le serveur du code');
+  ok(base.prepInsc && base.prepInsc.p_code === 'MA2M-ADULTE' && base.prepInsc.p_naissance === '2001-03-04' && base.prepInsc.p_infos.tel4 === '0909' && !('moyen' in base.prepInsc.p_infos) && !('numero_payeur' in base.prepInsc.p_infos),
+    'inscription : la base reçoit code, date, 4 chiffres et informations (sans moyen ni numéro)');
+  ok(envoiI && envoiI[1].amount === 25000 && !('payment_method' in envoiI[1]) && envoiI[1].success_url === 'https://www.maitreakessemodelmanagement.com/inscription-mannequin.html?paiement=MA2M-2612-ABCDEF0888',
+    'inscription : prix de la BASE (25 000, pas les 5 F envoyés), aucun moyen imposé, retour sur la page d’inscription du site');
+  monde(); inscription();
+  res = await demanderInsc({ page: 'app' }, { host: 'mannequin.maitreakessemodelmanagement.com' });
+  ok(res.code === 200 && appelsGp()[0][1].success_url === 'https://mannequin.maitreakessemodelmanagement.com/app/inscription-mannequin.html?paiement=MA2M-2612-ABCDEF0888', 'inscription depuis l’application : retour dans l’application');
+  monde(); inscription(); base.pay_inscription_preparer = () => { throw new Error('code_invalide_ou_deja_utilise'); };
+  res = await demanderInsc({});
+  ok(res.code === 401 && res.corps.error === 'refuse' && base.echecs === 1 && !appelsGp().length, 'inscription : mauvais code → refusé ET compté comme essai raté (protection contre les essais au hasard)');
+  monde(); inscription(); base.pay_inscription_preparer = () => { throw new Error('Le règlement doit être accepté.'); };
+  res = await demanderInsc({});
+  ok(res.code === 400 && res.corps.error === 'dossier' && /règlement/.test(res.corps.message) && !base.echecs, 'inscription : dossier incomplet → message, pas compté comme essai raté');
+  monde(); inscription(); geniusPay.creer = () => ({ success: false, message: 'panne' });
+  res = await demanderInsc({});
+  ok(res.code === 502 && appelsRpc('pay_creation_echouee').length === 1, 'inscription : GeniusPay en panne → tentative close, message « ne répond pas »');
+  monde(); base.pay_inscription_etat = () => ({ reference: 'MA2M-2612-ABCDEF0888', statut: 'reussi', montant: 25000, inscrite: true, ref_externe: 'MTX-ESSAI00001' });
+  res = await lancer(requete({ action: 'inscription_etat', reference: 'MA2M-2612-ABCDEF0888' }));
+  ok(res.code === 200 && res.corps.statut === 'reussi' && res.corps.inscrite === true && !('nom' in res.corps), 'inscription : état « réussi », rien de personnel renvoyé');
+  delete process.env.GENIUSPAY_API_KEY;
+  monde(); inscription();
+  res = await demanderInsc({});
+  ok(res.code === 503 && res.corps.error === 'ferme' && !base.prepInsc && !appelsGp().length, 'inscription : clés absentes → « pas encore ouvert », rien n’est préparé');
+  process.env.GENIUSPAY_API_KEY = 'pk_sandbox_essai';
+
   const wa = require('../../api/whatsapp-webhook.js');
   ok(typeof wa === 'function', 'webhook WhatsApp : se charge toujours (lecture brute désormais partagée)');
 

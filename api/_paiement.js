@@ -144,10 +144,61 @@ async function talonsEtat(req, res) {
   } catch (err) { res.status(502).json({ error: 'Service momentanément indisponible : réessayez dans un instant.' }); }
 }
 
+// ---------- (01/12/2026, demande de la propriétaire) paiement en ligne de l'INSCRIPTION des nouvelles mannequins ----------
+// Appelé par api/code-protege.js (type « inscription-payer-en-ligne »), APRÈS ses protections contre les essais de codes.
+// Rien n'est enregistré ni consommé avant le paiement : la base vérifie tout par un essai à blanc du chemin habituel, puis
+// garde les informations en attente (supabase-paiement-talons.sql, étape C). Renvoie { ok, lien, reference } ou
+// { codeInvalide } (compté comme essai raté) ou { statut, corps } (réponse à donner telle quelle).
+const PAGES_INSCRIPTION = { site: '/inscription-mannequin.html', en: '/en/inscription-mannequin.html', app: '/app/inscription-mannequin.html' };
+async function inscriptionPreparer(req, { code, naissance, infos, page }) {
+  const c = GP.config();
+  if (!c.pret) return { statut: 503, corps: { error: 'ferme', message: 'Le paiement en ligne n’est pas encore ouvert.' } };
+  let prep;
+  try { prep = await rpc('pay_inscription_preparer', { p_code: code, p_naissance: naissance, p_infos: infos, p_env: c.env }); }
+  catch (e) {
+    if (/code_invalide_ou_deja_utilise/.test(e.message)) return { codeInvalide: true };
+    return e.base ? { statut: 400, corps: { error: 'dossier', message: e.message } } : { statut: 502, corps: { error: 'Service momentanément indisponible : réessayez dans un instant.' } };
+  }
+  if (prep.lien) return { ok: true, lien: prep.lien, reference: prep.reference };
+  const chemin = PAGES_INSCRIPTION[page] || PAGES_INSCRIPTION.site;
+  const base = (page === 'app' ? baseRetour(req, c.env) : baseRetourSite(req, c.env)) + chemin + '?paiement=' + encodeURIComponent(prep.reference);
+  try {
+    const p = await GP.creerPaiement({
+      reference: prep.reference, montant: prep.montant, moyen: null,
+      description: 'MA2M Academy — inscription et 1er mois de formation',
+      client: { nom: prep.nom, telephone: prep.telephone }, retourSucces: base, retourEchec: base + '&retour=echec'
+    });
+    if (p.environnement && p.environnement !== c.env) throw new Error('GeniusPay : environnement ' + p.environnement + ' au lieu de ' + c.env);
+    if (Number.isFinite(p.montant) && p.montant !== prep.montant) throw new Error('GeniusPay : montant ' + p.montant + ' au lieu de ' + prep.montant);
+    await rpc('pay_lien_enregistrer', { p_reference: prep.reference, p_ref_externe: p.refExterne, p_lien: p.lien, p_expire: p.expire });
+    return { ok: true, lien: p.lien, reference: prep.reference };
+  } catch (e) {
+    await rpc('pay_creation_echouee', { p_reference: prep.reference, p_motif: String(e.message).slice(0, 200) }).catch(() => {});
+    await noterAuJournal('Paiement en ligne (inscription) : création GeniusPay refusée — ' + String(e.message).slice(0, 200), 'paiement', '/api/code-protege');
+    return { statut: 502, corps: { error: 'Le paiement en ligne ne répond pas pour l’instant : réessayez dans un instant.' } };
+  }
+}
+// Où en est le paiement de l'inscription ? (page de retour : la référence seule ; rien de personnel n'est renvoyé)
+async function inscriptionEtat(req, res) {
+  const debut = debutRequete(req, res, false); if (!debut) return;
+  if (await limiteDebit(res, 'paiement-inscription-etat', extraireIp(req) || 'ip', 30)) return;
+  const reference = String(debut.corps.reference || '');
+  if (!REF_MA2M.test(reference)) { res.status(400).json({ error: 'Référence invalide.' }); return; }
+  try {
+    let e = await rpc('pay_inscription_etat', { p_reference: reference });
+    if (!e) { res.status(404).json({ error: 'Paiement introuvable.' }); return; }
+    if (e.statut === 'en_attente' && e.ref_externe && GP.config().pret) {
+      await reverifier(e.ref_externe, reference).catch(() => null);
+      e = await rpc('pay_inscription_etat', { p_reference: reference });
+    }
+    res.status(200).json({ statut: e.statut, montant: e.montant, inscrite: !!e.inscrite, reference: e.reference });
+  } catch (err) { res.status(502).json({ error: 'Service momentanément indisponible : réessayez dans un instant.' }); }
+}
+
 // Le matin (tâche du serveur, api/portail.js) : paiements restés « en attente » revérifiés auprès de GeniusPay, puis
 // dossiers de talons abandonnés rendus visibles (« Paiera plus tard »). Jamais bloquant pour le reste de la tâche.
 async function verifierLeMatin() {
-  const bilan = { verifies: 0, abandonnes: 0 };
+  const bilan = { verifies: 0, abandonnes: 0, inscriptionsEffacees: 0 };
   // (relecture) au plus ~1 minute de vérifications : la tâche du matin a d'autres choses à faire
   const fin = Date.now() + 60000;
   const liste = GP.config().pret ? await rpc('pay_a_verifier', { p_limite: 30 }).catch(() => []) : [];
@@ -158,6 +209,8 @@ async function verifierLeMatin() {
   }
   // (même sans clés : un dossier « paiement en cours » ne reste jamais caché)
   bilan.abandonnes = await rpc('pay_talons_nettoyer', {}).catch(() => 0) || 0;
+  // (inscriptions : informations en attente effacées après 26 h)
+  bilan.inscriptionsEffacees = await rpc('pay_inscriptions_nettoyer', {}).catch(() => 0) || 0;
   return bilan;
 }
 
@@ -231,7 +284,9 @@ module.exports = async function handler(req, res) {
   if (action === 'etat') { await etat(req, res); return; }
   if (action === 'talons_payer') { await talonsPayer(req, res); return; }
   if (action === 'talons_etat') { await talonsEtat(req, res); return; }
+  if (action === 'inscription_etat') { await inscriptionEtat(req, res); return; }
   res.status(req.method === 'POST' ? 400 : 405).json({ error: req.method === 'POST' ? 'Action inconnue.' : 'Méthode non autorisée.' });
 };
 module.exports.reverifier = reverifier;
 module.exports.verifierLeMatin = verifierLeMatin;
+module.exports.inscriptionPreparer = inscriptionPreparer;

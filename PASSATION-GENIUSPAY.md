@@ -67,7 +67,8 @@ fonction devra être regroupée.
    export CSV/PDF, et la liste des `a_verifier` (paiement en double, montant différent, remboursé).
 5. **Cours de talons : FAIT le 01/12/2026** (choix A de la propriétaire, voir README-TECHNIQUE « Étape B ») :
    `supabase-paiement-talons.sql` (À COLLER par la propriétaire), page, serveur, Administration, essais.
-   Reste : même bouton pour **l'inscription** (`js/inscription-simplifiee.js`, 25 000 F).
+   **Inscription (25 000 F) : FAIT le 01/12/2026** (étape C, même fichier SQL).
+   Reste : **cachets versés aux mannequins** par les Payouts de GeniusPay (argent qui sort).
 6. Revérification quotidienne : **FAIT le 01/12/2026** (`verifierLeMatin`, appelée par la tâche du matin `/api/portail`).
 7. Comptabilité : la recette arrive aujourd'hui sur le compte du moyen (mobile money) ; prévoir un compte
    « GeniusPay » et les frais.

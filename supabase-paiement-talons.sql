@@ -57,7 +57,7 @@ alter table pay_transactions add column if not exists inscription_id uuid refere
 alter table pay_transactions alter column mannequin_id drop not null;
 alter table pay_transactions alter column moyen drop not null;
 alter table pay_transactions drop constraint if exists pay_transactions_objet_check;
-alter table pay_transactions add constraint pay_transactions_objet_check check (objet in ('mensualite', 'cours_talons'));
+alter table pay_transactions add constraint pay_transactions_objet_check check (objet in ('mensualite', 'cours_talons', 'inscription'));
 alter table pay_transactions drop constraint if exists pay_transactions_mensualite_complete;
 alter table pay_transactions add constraint pay_transactions_mensualite_complete
   check (objet <> 'mensualite' or (mannequin_id is not null and moyen is not null));
@@ -325,6 +325,16 @@ begin
       return json_build_object('ok', true, 'statut', 'reussi');
     end if;
 
+    if t.objet = 'inscription' then
+      -- (01/12/2026) inscription d’une nouvelle mannequin : fiche au registre et paiements validés seulement maintenant
+      perform pg_advisory_xact_lock(hashtext('pay:insc:' || t.id));
+      v_resultat := pay_inscription_enregistrer(t.id, coalesce(t.ref_externe, p_ref_externe, t.reference));
+      update pay_transactions set statut = 'reussi', frais = round(p_frais)::int, net = round(p_net)::int, a_verifier = v_resultat,
+             ref_externe = coalesce(ref_externe, p_ref_externe), termine_le = now(), maj_le = now() where id = t.id;
+      update pay_evenements set resultat = left(coalesce('réussi mais ' || v_resultat, 'réussi : inscription enregistrée et payée, reçu créé'), 300) where id = ev;
+      return json_build_object('ok', true, 'statut', 'reussi', 'doublon', v_resultat is not null);
+    end if;
+
     perform pg_advisory_xact_lock(hashtext('pay:' || t.mannequin_id || ':' || t.mois));
     if exists (select 1 from paiements_mannequins where mannequin_id = t.mannequin_id and objet = 'mensualite' and mois = t.mois and statut = 'valide') then
       -- payé deux fois (ancienne tentative payée après une nouvelle, ou déjà payé par Wave) : l’argent est arrivé,
@@ -372,6 +382,135 @@ revoke all on function pay_confirmer(text, text, text, numeric, text, text, nume
 grant execute on function pay_talons_preparer(uuid, text, text, text), pay_talons_etat(text), pay_talons_nettoyer(), pay_talons_abandonner(uuid),
   pay_creation_echouee(text, text), pay_confirmer(text, text, text, numeric, text, text, numeric, numeric, text, text, text, boolean) to service_role;
 
+-- =====================================================================================================
+-- ÉTAPE C (même fichier, 01/12/2026, demande de la propriétaire) : paiement en ligne de l’INSCRIPTION des nouvelles
+-- mannequins (25 000 FCFA : 15 000 d’inscription + 10 000 du 1er mois). Même principe, en plus sûr encore : RIEN n’est
+-- enregistré ni consommé avant le paiement, le code reste valable (elle peut réessayer). Ses informations attendent dans
+-- pay_inscriptions_attente (lisible par le serveur seulement, gardé au plus 26 h). Paiement reçu : le chemin habituel
+-- crée sa fiche au registre et ses deux paiements (inscription_simplifiee_payer, sans copie), puis ils sont validés :
+-- reçu numéroté, Comptabilité et message de l’application se font tout seuls, par les déclencheurs en place.
+-- =====================================================================================================
+-- C1. Transactions : aussi pour une inscription
+
+-- Informations de l’inscription en attente du paiement (jamais lisibles depuis un navigateur ni par l’équipe)
+create table if not exists pay_inscriptions_attente (
+  transaction_id uuid primary key references pay_transactions(id) on delete cascade,
+  code text not null check (length(code) <= 100),
+  naissance date not null,
+  infos jsonb not null check (length(infos::text) <= 4000),
+  cree_le timestamptz not null default now()
+);
+create index if not exists pay_inscriptions_attente_code on pay_inscriptions_attente (code);
+alter table pay_inscriptions_attente enable row level security;
+revoke all on pay_inscriptions_attente from anon, authenticated;
+
+-- C2. Préparer le paiement (le serveur a reçu le code, la date de naissance, les 4 chiffres et les informations).
+--    Tout est vérifié par un ESSAI à blanc du chemin habituel (inscription_simplifiee_payer), aussitôt annulé : mêmes
+--    règles, aucune copie (code, règlement, parent d’une mineure…). Le montant est celui que ce chemin enregistre.
+create or replace function pay_inscription_preparer(p_code text, p_naissance date, p_infos jsonb, p_env text)
+returns json language plpgsql security definer set search_path = public as $$
+declare
+  code_n text := upper(trim(coalesce(p_code, '')));
+  montant_du int;
+  essai_id uuid;
+  t pay_transactions;
+begin
+  perform pay_exiger_serveur();
+  if p_env not in ('sandbox', 'live') then raise exception 'Environnement inconnu.'; end if;
+  if not paiement_en_ligne_ouvert() then raise exception 'Le paiement en ligne n''est pas encore ouvert.'; end if;
+  perform pg_advisory_xact_lock(hashtext('pay:insc:' || code_n));   -- deux clics en même temps : l’un après l’autre
+  begin
+    essai_id := inscription_simplifiee_payer(p_code, p_naissance, p_infos);
+    select sum(montant) into montant_du from paiements_mannequins where mannequin_id = essai_id;
+    raise exception 'ESSAI_A_BLANC_OK';
+  exception when others then
+    if sqlerrm <> 'ESSAI_A_BLANC_OK' then raise; end if;   -- (code invalide, règlement, parent… : la phrase d’origine)
+  end;
+  if coalesce(montant_du, 0) < 200 then raise exception 'Montant à confirmer avec l''agence.'; end if;
+  select x.* into t from pay_transactions x join pay_inscriptions_attente a on a.transaction_id = x.id
+   where a.code = code_n and x.objet = 'inscription' and x.statut in ('cree', 'en_attente') order by x.cree_le desc limit 1;
+  if found then
+    if t.environnement = p_env and t.lien is not null and t.expire_le > now() + interval '10 minutes' and t.montant = montant_du then
+      update pay_inscriptions_attente set infos = p_infos, naissance = p_naissance where transaction_id = t.id;   -- (dernières corrections)
+      return json_build_object('reference', t.reference, 'montant', t.montant, 'lien', t.lien, 'reprise', true);
+    end if;
+    if t.statut = 'cree' and t.cree_le > now() - interval '1 minute' then
+      raise exception 'Votre paiement est en cours de préparation : réessayez dans quelques secondes.'; end if;
+    update pay_transactions set statut = 'annule', maj_le = now(), termine_le = now() where id = t.id;
+    insert into pay_evenements (transaction_id, reference, source, resultat) values (t.id, t.reference, 'creation', 'remplacée par une nouvelle tentative');
+  end if;
+  -- (anti-abus) au plus 10 tentatives par heure pour un même code
+  if (select count(*) from pay_inscriptions_attente where code = code_n and cree_le > now() - interval '1 hour') >= 10 then
+    raise exception 'Trop de tentatives de paiement : réessayez dans une heure ou écrivez à l''agence.'; end if;
+  insert into pay_transactions (reference, environnement, objet, montant)
+  values ('MA2M-' || to_char(now() at time zone 'Africa/Abidjan', 'YYMM') || '-' || upper(substr(md5(gen_random_uuid()::text), 1, 10)),
+          p_env, 'inscription', montant_du)
+  returning * into t;
+  insert into pay_inscriptions_attente (transaction_id, code, naissance, infos) values (t.id, code_n, p_naissance, p_infos);
+  insert into pay_evenements (transaction_id, reference, source, resultat) values (t.id, t.reference, 'creation', 'tentative créée (inscription)');
+  return json_build_object('reference', t.reference, 'montant', t.montant, 'lien', null, 'reprise', false,
+    'nom', left(p_infos ->> 'full_name', 120), 'telephone', left(p_infos ->> 'telephone', 40));
+end;
+$$;
+revoke all on function pay_inscription_preparer(text, date, jsonb, text) from public, anon, authenticated;
+
+-- C3. Paiement reçu : la fiche au registre et ses deux paiements, par le chemin habituel, puis validés
+create or replace function pay_inscription_enregistrer(p_transaction uuid, p_ref_externe text)
+returns text language plpgsql security definer set search_path = public as $$
+declare
+  a pay_inscriptions_attente;
+  v_id uuid;
+  pid uuid;
+begin
+  select * into a from pay_inscriptions_attente where transaction_id = p_transaction;
+  if not found then return 'Informations de l’inscription introuvables : paiement à vérifier'; end if;
+  begin
+    v_id := inscription_simplifiee_payer(a.code, a.naissance, a.infos);
+  exception when others then
+    return left('Inscription impossible (' || sqlerrm || ') : paiement à rembourser ou à vérifier', 300);
+  end;
+  -- (le moyen réel, Wave, Orange…, n’est pas connu : l’argent arrive chez GeniusPay, rangé sur le compte Wave)
+  update paiements_mannequins set statut = 'valide', valide_le = now() where mannequin_id = v_id and statut = 'declare';
+  select id into pid from paiements_mannequins where mannequin_id = v_id and objet = 'inscription' limit 1;
+  update pay_transactions set mannequin_id = v_id, paiement_id = pid where id = p_transaction;
+  delete from pay_inscriptions_attente where code = a.code;   -- (données personnelles : plus besoin)
+  perform journaliser('Inscription payée en ligne (GeniusPay ' || coalesce(p_ref_externe, '') || ')', 'agence_mannequins', v_id::text, null, null);
+  return null;
+end;
+$$;
+revoke all on function pay_inscription_enregistrer(uuid, text) from public, anon, authenticated;
+
+-- C4. Où en est le paiement ? (page de retour : la référence seule)
+create or replace function pay_inscription_etat(p_reference text)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare t pay_transactions;
+begin
+  perform pay_exiger_serveur();
+  select * into t from pay_transactions where reference = p_reference and objet = 'inscription';
+  if not found then return null; end if;
+  return json_build_object('reference', t.reference, 'statut', t.statut, 'montant', t.montant, 'ref_externe', t.ref_externe,
+    'inscrite', t.mannequin_id is not null);
+end;
+$$;
+revoke all on function pay_inscription_etat(text) from public, anon, authenticated;
+
+-- C5. Le matin : informations gardées au plus 26 h (un paiement tardif sur un lien encore valable reste possible)
+create or replace function pay_inscriptions_nettoyer()
+returns int language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  perform pay_exiger_serveur();
+  update pay_transactions set statut = 'expire', termine_le = now(), maj_le = now()
+   where objet = 'inscription' and statut in ('cree', 'en_attente') and coalesce(expire_le, cree_le + interval '24 hours') < now();
+  delete from pay_inscriptions_attente where cree_le < now() - interval '26 hours';
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+revoke all on function pay_inscriptions_nettoyer() from public, anon, authenticated;
+
+grant execute on function pay_inscription_preparer(text, date, jsonb, text), pay_inscription_etat(text), pay_inscriptions_nettoyer() to service_role;
+
 -- 8. L’agence est prévenue (notification) quand un dossier « paiement en cours » est payé ou abandonné, et quand une
 --    élève « Paiera plus tard » paie en ligne avec son lien (l’arrivée du
 --    dossier, elle, n’est pas annoncée : api/notifications-webhook.js l’ignore tant qu’il n’est pas payé). Même
@@ -386,8 +525,9 @@ begin
   end if;
 end $$;
 
--- Vérification (doit afficher : statut ok, objet ok, fonctions 6)
+-- Vérification (doit afficher : statut ok, objet ok, fonctions 6, fonctions_inscription 4)
 select (select pg_get_constraintdef(oid) like '%paiement_en_cours%' from pg_constraint where conname = 'cours_talons_statut_check') as statut_ok,
        (select pg_get_constraintdef(oid) like '%cours_talons%' from pg_constraint where conname = 'pay_transactions_objet_check') as objet_ok,
        (select count(*) from pg_proc where proname in ('pay_talons_preparer', 'pay_talons_etat', 'pay_talons_nettoyer', 'cours_talons_paiement_enregistrer',
-         'cours_talons_paiement_abandonne', 'paiement_en_ligne_ouvert')) as fonctions;
+         'cours_talons_paiement_abandonne', 'paiement_en_ligne_ouvert')) as fonctions,
+       (select count(*) from pg_proc where proname in ('pay_inscription_preparer', 'pay_inscription_enregistrer', 'pay_inscription_etat', 'pay_inscriptions_nettoyer')) as fonctions_inscription;
