@@ -92,3 +92,5 @@ button.pp-op:first-child { border-top: 0; }
 .pp-en-ligne-logos i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #FFFFFF; overflow: hidden; }
 .pp-en-ligne-logos img { width: 44px; height: 44px; object-fit: contain; }
 .pp-en-ligne .pp-legende { margin: 0; font-size: 13.5px; line-height: 1.45; }
+/* (01/12/2026) fenêtre d'un moyen de paiement : numéro et lien de carte inutiles quand « En ligne (GeniusPay) » est coché */
+form[data-form="moyen-enregistrer"]:has(input[name="en_ligne"]:checked) .si-manuel { display: none; }

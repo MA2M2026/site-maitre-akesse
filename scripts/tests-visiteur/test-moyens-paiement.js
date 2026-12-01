@@ -111,7 +111,12 @@ const sansEspaces = (x) => x.replace(/[  ]/g, ' ');
     ok(patch.actif === true && patch.numero === '07 11 22 33 44' && patch.titulaire === 'MA2M', n + 'Orange Money allumé avec son numéro ' + JSON.stringify(patch));
     // (01/12/2026) paiement en ligne GeniusPay : la case « En ligne » s'allume et part avec l'enregistrement
     await p.click('[data-action="moyen-modifier"][data-code="mtn_money"]'); await p.waitForSelector('form[data-form="moyen-enregistrer"] [name=en_ligne]');
+    const numeroVisible1 = await p.isVisible('#mo-numero');
     await p.check('form[data-form="moyen-enregistrer"] [name=actif]'); await p.check('form[data-form="moyen-enregistrer"] [name=en_ligne]');
+    const numeroVisible2 = await p.isVisible('#mo-numero');
+    await p.uncheck('form[data-form="moyen-enregistrer"] [name=en_ligne]'); const numeroVisible3 = await p.isVisible('#mo-numero');
+    await p.check('form[data-form="moyen-enregistrer"] [name=en_ligne]');
+    ok(numeroVisible1 && !numeroVisible2 && numeroVisible3, n + 'case « Numéro » cachée quand « En ligne » est coché, de retour quand on décoche');
     await p.click('form[data-form="moyen-enregistrer"] [type=submit]'); await p.waitForTimeout(1200);
     const patchEnLigne = journal.filter((j) => j[0] === 'PATCH' && j[1] === 'moyens_paiement').map((j) => JSON.parse(j[3] || '{}')).pop() || {};
     ok(patchEnLigne.actif === true && patchEnLigne.en_ligne === true, n + 'case « En ligne (GeniusPay) » : MTN allumé en ligne ' + JSON.stringify(patchEnLigne));

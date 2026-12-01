@@ -1003,14 +1003,16 @@
   P.actions['moyen-modifier'] = (el) => {
     const m = (P.etat.moyensPaiement || []).find((x) => x.code === el.getAttribute('data-code'));
     if (!m) return;
-    const champ = (nom, libelle, val, attrs) => '<label class="fl large" for="mo-' + nom + '">' + libelle + '<input id="mo-' + nom + '" name="' + nom + '" value="' + P.esc(val || '') + '" ' + (attrs || '') + '></label>';
+    const champ = (nom, libelle, val, attrs, classe) => '<label class="fl large' + (classe ? ' ' + classe : '') + '" for="mo-' + nom + '">' + libelle + '<input id="mo-' + nom + '" name="' + nom + '" value="' + P.esc(val || '') + '" ' + (attrs || '') + '></label>';
     P.fenetre('<h2>' + P.esc(m.nom) + '</h2><form class="f" data-form="moyen-enregistrer" data-code="' + P.esc(m.code) + '">' +
       '<label class="fl large case"><input type="checkbox" name="actif"' + (m.actif ? ' checked' : '') + '> Allumé : proposé aux mannequins</label>' +
       // (01/12/2026) paiement en ligne GeniusPay : page de paiement sécurisée, paiement vérifié et rangé tout seul (plus de
       // numéro à recopier ni de « J'ai payé ») ; vaut pour les mensualités, les cours de talons et l'inscription
       (EN_LIGNE_POSSIBLE.indexOf(m.code) >= 0 ? '<label class="fl large case"><input type="checkbox" name="en_ligne"' + (m.en_ligne ? ' checked' : '') + '> En ligne (GeniusPay) : payé sur la page de paiement sécurisée, vérifié tout seul</label><p class="doux large">Attention : dès qu’un moyen allumé est en ligne, les cours de talons et l’inscription se paient seulement en ligne, pour tout le monde (plus de numéro ni de « J’ai payé » sur ces pages).</p>' : '') +
-      (window.MoyensPaiement && window.MoyensPaiement.MOBILE.indexOf(m.code) >= 0 ? champ('numero', 'Numéro qui reçoit les paiements', m.numero, 'type="tel" inputmode="tel" maxlength="20" placeholder="07 00 00 00 00"') : '') +
-      (m.code === 'carte' ? champ('lien', 'Lien de paiement par carte (https://…)', m.lien, 'type="url" placeholder="https://…"') : '') +
+      // (01/12/2026) numéro et lien de carte : seulement pour le paiement à la main ; cachés quand « En ligne » est coché
+      // (css/paiements-premium.css, règle .si-manuel)
+      (window.MoyensPaiement && window.MoyensPaiement.MOBILE.indexOf(m.code) >= 0 ? champ('numero', 'Numéro qui reçoit les paiements', m.numero, 'type="tel" inputmode="tel" maxlength="20" placeholder="07 00 00 00 00"', 'si-manuel') : '') +
+      (m.code === 'carte' ? champ('lien', 'Lien de paiement par carte (https://…)', m.lien, 'type="url" placeholder="https://…"', 'si-manuel') : '') +
       (m.code === 'virement' ? '<label class="fl large" for="mo-rib">Banque et RIB / IBAN<textarea id="mo-rib" name="rib" rows="3" maxlength="300">' + P.esc(m.rib || '') + '</textarea></label>' : '') +
       champ('titulaire', 'Au nom de (facultatif)', m.titulaire, 'maxlength="120"') +
       champ('consignes', 'Phrase pour les mannequins (facultatif)', m.consignes, 'maxlength="400"') +
