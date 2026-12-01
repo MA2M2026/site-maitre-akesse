@@ -10,7 +10,7 @@
 //   node scripts/apercus/generer.js contact    (une seule page)
 // Après un changement : augmenter le numéro ?v= des og:image (VERSION ci-dessous, pages et middleware.js), sinon
 // WhatsApp et Facebook gardent l'ancienne image en mémoire.
-const fs = require('node:fs'); const path = require('node:path'); const { spawn } = require('node:child_process');
+const fs = require('node:fs'); const path = require('node:path'); const http = require('node:http');
 const { chromium } = require('playwright');
 const RACINE = path.resolve(__dirname, '../..');
 const VERSION = 3, LARGEUR = 1080, HAUTEUR = 1350, ECHELLE = 2.5;   // (page vue à 432 × 540, comme sur un téléphone)
@@ -38,9 +38,16 @@ async function titreDe(p) {
 
 async function principal() {
   const seules = process.argv.slice(2);
-  const port = 9700 + Math.floor(Math.random() * 90);
-  const srv = spawn('python3', ['-m', 'http.server', String(port)], { cwd: RACINE, stdio: 'ignore' });
-  await new Promise((r) => setTimeout(r, 900));
+  // petit serveur de fichiers en Node (pas de programme extérieur lancé : remarque SonarCloud S4036 du 01/12/2026)
+  const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',
+    '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+  const srv = http.createServer((req, res) => {
+    const f = path.join(RACINE, decodeURIComponent(req.url.split('?')[0]));
+    if (!f.startsWith(RACINE + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
   const b = await chromium.launch();
   try {
     const ctx = await b.newContext({ viewport: { width: LARGEUR / ECHELLE, height: HAUTEUR / ECHELLE }, deviceScaleFactor: ECHELLE, bypassCSP: true });
@@ -86,7 +93,7 @@ async function principal() {
         console.log('✓ ' + path.relative(RACINE, sortie) + (source !== page ? '  (couverture de « ' + source + ' »)' : ''));
       }
     }
-  } finally { await b.close(); srv.kill(); }
+  } finally { await b.close(); srv.close(); }
 }
 module.exports = { PAGES, VERSION, LARGEUR, HAUTEUR };
 if (require.main === module) principal().catch((e) => { console.error(e); process.exit(1); });
