@@ -76,6 +76,22 @@ const MOYENS = [{ code: 'wave', nom: 'Wave', en_ligne: true }, { code: 'orange_m
     ok(await e.p.isVisible('#inn-code') && !/paiement=/.test(e.p.url()), n + '« Réessayer avec mon code » : retour à l’écran du code');
     await e.ctx.close();
 
+    // 3 bis. payé, mais l'inscription n'a pas pu se faire seule : jamais « confirmée », l'agence finalise
+    const pr = await ouvrir(vp, page + '?paiement=' + REF, null, (c) => (c.action === 'inscription_etat' ? { statut: 'reussi', montant: 25000, inscrite: false, reference: REF } : null));
+    await pr.p.waitForTimeout(2500);
+    const payeSeul = await pr.t();
+    ok(/(Paiement reçu|Payment received)/i.test(payeSeul) && /(finalise|finalising)/i.test(payeSeul) && !/(inscription est confirmée|registration is confirmed)/i.test(payeSeul),
+      n + 'payé mais inscription pas enregistrée toute seule : « Paiement reçu, l’agence finalise », jamais « confirmée »');
+    await pr.ctx.close();
+    // 3 ter. retour « échec » mais paiement encore en attente : on ne propose pas de repayer
+    if (nom.startsWith('site, téléphone')) {
+      const at = await ouvrir(vp, page + '?paiement=' + REF + '&retour=echec', null, (c) => (c.action === 'inscription_etat' ? { statut: 'en_attente', montant: 25000, reference: REF } : null));
+      await at.p.waitForSelector('[data-a="reverifier"]', { timeout: 45000 }).catch(() => {});
+      const attente = await at.t();
+      ok(/ne payez pas une seconde fois/i.test(attente) && !(await at.p.$('[data-a="recommencer"]')), n + 'retour « échec » mais encore en attente : « ne payez pas une seconde fois », pas de « Réessayer »');
+      await at.ctx.close();
+    }
+
     // 4. paiement en ligne pas encore ouvert côté serveur : message clair, on reste sur la page
     const f = await ouvrir(vp, page, (c) => (c.type === 'inscription-code' ? { ok: true, casting: CASTING, note: null } : { statut: 503, error: 'ferme' }));
     await f.p.waitForSelector('#inn-code'); await f.p.fill('#inn-code', CODE); await f.p.fill('#inn-naissance', NAISSANCE); await f.p.fill('#inn-tel4', '0909'); await f.p.click('[data-a="entrer"]');

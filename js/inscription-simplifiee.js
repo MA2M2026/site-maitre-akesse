@@ -118,6 +118,7 @@
         'Your registration is recorded as soon as the payment is received. If the payment does not go through, your code stays valid: you can try again.') + '</p></div></div></div>';
   }
   function ecranPaiement() {
+    if (!E.moyens) { etapes(4); return '<div class="inn-carte"><p class="inn-doux">' + T('Chargement du paiement…', 'Loading the payment…') + '</p></div>'; }
     if (enLigneInn()) return ecranPaiementEnLigne();
     etapes(4);
     if (E.numero === null) E.numero = (E.c && E.c.telephone) || '';
@@ -231,7 +232,7 @@
       if (rep.ok && typeof r.lien === 'string' && /^https:\/\//.test(r.lien)) { location.href = r.lien; return; }
       E.occupe = false;
       E.erreur = r.error === 'ferme' ? T('Le paiement en ligne n’est pas encore ouvert : écrivez à l’agence.', 'Online payment is not open yet: please message the agency.')
-        : r.error === 'dossier' ? (/obligatoires|règlement|invalide|indisponible/.test(r.message || '') ? r.message : T('Informations incomplètes. Vérifiez puis réessayez.', 'Incomplete information. Check and try again.'))
+        : r.error === 'dossier' ? (r.message || T('Informations incomplètes. Vérifiez puis réessayez.', 'Incomplete information. Check and try again.'))
         : messageAccesRefuse(rep, r, T('Ce code n’est plus valable', 'This code is no longer valid')) || T('Le paiement en ligne ne répond pas pour l’instant : réessayez dans un instant.', 'Online payment is not responding right now: try again in a moment.');
     } catch (err) { E.occupe = false; E.erreur = COUPURE; }
     dessiner();
@@ -246,14 +247,21 @@
     for (let essai = 0; essai < 10; essai++) {
       const rep = await fetch('/api/paiement', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'inscription_etat', reference }) }).catch(() => null);
       const r = rep ? await rep.json().catch(() => ({})) : {};
-      if (rep && rep.ok && (r.statut === 'reussi' || r.inscrite)) { E.payeEnLigne = true; aller('merci'); void chargerProgramme().then(() => { if (E.ecran === 'merci') dessiner(); }); return; }
+      if (rep && rep.ok && r.inscrite) { E.payeEnLigne = true; aller('merci'); void chargerProgramme().then(() => { if (E.ecran === 'merci') dessiner(); }); return; }
+      if (rep && rep.ok && r.statut === 'reussi') {
+        // (payé, mais l'inscription n'a pas pu se faire seule : l'agence s'en occupe, elle est prévenue)
+        E.retourTitre = T('Paiement reçu', 'Payment received');
+        E.retourTexte = T('Votre paiement est bien arrivé. L’agence finalise votre inscription et vous contacte par WhatsApp.', 'Your payment has arrived. The agency is finalising your registration and will contact you on WhatsApp.');
+        E.retourBouton = null; dessiner(); return;
+      }
       if (rep && rep.ok && ['echoue', 'annule', 'expire'].includes(r.statut)) { nonAbouti(); return; }
-      if (rep && rep.ok && retourEchec && essai >= 2) { nonAbouti(); return; }
       if (rep && rep.status === 404) { nonAbouti(); return; }
       await new Promise((ok) => setTimeout(ok, 3000));
     }
     E.retourTitre = T('Votre paiement est en cours de vérification', 'Your payment is being checked');
-    E.retourTexte = T('Dès qu’il est confirmé, votre inscription l’est aussi : vous recevrez votre code d’espace par e-mail et WhatsApp. Vous pouvez fermer cette page.',
+    // (relecture) retour « échec » mais paiement encore en attente : il peut encore aboutir, on ne propose pas de repayer
+    E.retourTexte = (retourEchec ? T('GeniusPay n’a pas encore confirmé votre paiement : ne payez pas une seconde fois. ', 'GeniusPay has not confirmed your payment yet: do not pay a second time. ') : '') +
+      T('Dès qu’il est confirmé, votre inscription l’est aussi : vous recevrez votre code d’espace par e-mail et WhatsApp. Vous pouvez fermer cette page.',
       'As soon as it is confirmed, so is your registration: you will receive your space code by e-mail and WhatsApp. You can close this page.');
     E.retourBouton = ['reverifier', T('Vérifier à nouveau', 'Check again')]; E.reference = reference; dessiner();
   }

@@ -5957,7 +5957,7 @@ paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de G
 - **Rien n'est enregistré ni consommé avant le paiement** : `api/code-protege.js` (type `inscription-payer-en-ligne`,
   mêmes protections contre les essais de codes) appelle `inscriptionPreparer` (api/_paiement.js) ; la base vérifie tout
   par un **essai à blanc** du chemin habituel (`inscription_simplifiee_payer`, aussitôt annulé : aucune règle recopiée,
-  montant donné par ce chemin) et garde les informations dans `pay_inscriptions_attente` (serveur seulement, 26 h au plus).
+  montant donné par ce chemin) et garde les informations dans `pay_inscriptions_attente` (serveur seulement, 4 jours au plus).
 - **Payé** : `pay_confirmer` → `pay_inscription_enregistrer` : fiche au registre + inscription (15 000) et 1er mois
   (10 000) créés par le chemin habituel puis **validés** (reçus, Comptabilité, message de l'application par les
   déclencheurs en place). Code alors utilisé, informations en attente effacées. Paiement refusé : rien n'est créé, le code

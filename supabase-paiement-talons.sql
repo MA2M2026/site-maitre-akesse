@@ -327,7 +327,7 @@ begin
 
     if t.objet = 'inscription' then
       -- (01/12/2026) inscription d’une nouvelle mannequin : fiche au registre et paiements validés seulement maintenant
-      perform pg_advisory_xact_lock(hashtext('pay:insc:' || t.id));
+      perform pg_advisory_xact_lock(hashtext('pay:insc:' || coalesce((select code from pay_inscriptions_attente where transaction_id = t.id), t.id::text)));
       v_resultat := pay_inscription_enregistrer(t.id, coalesce(t.ref_externe, p_ref_externe, t.reference));
       update pay_transactions set statut = 'reussi', frais = round(p_frais)::int, net = round(p_net)::int, a_verifier = v_resultat,
              ref_externe = coalesce(ref_externe, p_ref_externe), termine_le = now(), maj_le = now() where id = t.id;
@@ -359,6 +359,7 @@ begin
     if t.statut = 'reussi' then
       update pay_transactions set statut = 'rembourse',
         a_verifier = case when t.objet = 'cours_talons' then 'Remboursé par GeniusPay : vérifier l''inscription aux cours de talons'
+          when t.objet = 'inscription' then 'Remboursé par GeniusPay : vérifier l''inscription (fiche au registre et paiements validés)'
           else 'Remboursé par GeniusPay : vérifier la mensualité' end, maj_le = now() where id = t.id;
       v_resultat := 'remboursé : l''agence vérifie';
     else v_resultat := 'remboursement d''un paiement non réussi : ignoré'; end if;
@@ -386,7 +387,7 @@ grant execute on function pay_talons_preparer(uuid, text, text, text), pay_talon
 -- ÉTAPE C (même fichier, 01/12/2026, demande de la propriétaire) : paiement en ligne de l’INSCRIPTION des nouvelles
 -- mannequins (25 000 FCFA : 15 000 d’inscription + 10 000 du 1er mois). Même principe, en plus sûr encore : RIEN n’est
 -- enregistré ni consommé avant le paiement, le code reste valable (elle peut réessayer). Ses informations attendent dans
--- pay_inscriptions_attente (lisible par le serveur seulement, gardé au plus 26 h). Paiement reçu : le chemin habituel
+-- pay_inscriptions_attente (lisible par le serveur seulement, gardé au plus 4 jours). Paiement reçu : le chemin habituel
 -- crée sa fiche au registre et ses deux paiements (inscription_simplifiee_payer, sans copie), puis ils sont validés :
 -- reçu numéroté, Comptabilité et message de l’application se font tout seuls, par les déclencheurs en place.
 -- =====================================================================================================
@@ -430,7 +431,8 @@ begin
   select x.* into t from pay_transactions x join pay_inscriptions_attente a on a.transaction_id = x.id
    where a.code = code_n and x.objet = 'inscription' and x.statut in ('cree', 'en_attente') order by x.cree_le desc limit 1;
   if found then
-    if t.environnement = p_env and t.lien is not null and t.expire_le > now() + interval '10 minutes' and t.montant = montant_du then
+    -- (relecture) un paiement peut encore être en cours de confirmation sur ce lien : on le redonne, jamais un second
+    if t.lien is not null and t.expire_le > now() then
       update pay_inscriptions_attente set infos = p_infos, naissance = p_naissance where transaction_id = t.id;   -- (dernières corrections)
       return json_build_object('reference', t.reference, 'montant', t.montant, 'lien', t.lien, 'reprise', true);
     end if;
@@ -494,15 +496,17 @@ end;
 $$;
 revoke all on function pay_inscription_etat(text) from public, anon, authenticated;
 
--- C5. Le matin : informations gardées au plus 26 h (un paiement tardif sur un lien encore valable reste possible)
+-- C5. Le matin : informations gardées tant que le paiement peut encore être confirmé (le serveur revérifie pendant
+--     3 jours, pay_a_verifier), puis effacées : tentative close depuis plus de 26 h, et dans tous les cas après 4 jours
 create or replace function pay_inscriptions_nettoyer()
 returns int language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
   perform pay_exiger_serveur();
   update pay_transactions set statut = 'expire', termine_le = now(), maj_le = now()
-   where objet = 'inscription' and statut in ('cree', 'en_attente') and coalesce(expire_le, cree_le + interval '24 hours') < now();
-  delete from pay_inscriptions_attente where cree_le < now() - interval '26 hours';
+   where objet = 'inscription' and statut in ('cree', 'en_attente') and cree_le < now() - interval '4 days';
+  delete from pay_inscriptions_attente a using pay_transactions t
+   where t.id = a.transaction_id and ((t.statut not in ('cree', 'en_attente') and a.cree_le < now() - interval '26 hours') or a.cree_le < now() - interval '4 days');
   get diagnostics n = row_count;
   return n;
 end;
@@ -527,7 +531,7 @@ end $$;
 
 -- Vérification (doit afficher : statut ok, objet ok, fonctions 6, fonctions_inscription 4)
 select (select pg_get_constraintdef(oid) like '%paiement_en_cours%' from pg_constraint where conname = 'cours_talons_statut_check') as statut_ok,
-       (select pg_get_constraintdef(oid) like '%cours_talons%' from pg_constraint where conname = 'pay_transactions_objet_check') as objet_ok,
+       (select pg_get_constraintdef(oid) like '%cours_talons%' and pg_get_constraintdef(oid) like '%inscription%' from pg_constraint where conname = 'pay_transactions_objet_check') as objet_ok,
        (select count(*) from pg_proc where proname in ('pay_talons_preparer', 'pay_talons_etat', 'pay_talons_nettoyer', 'cours_talons_paiement_enregistrer',
          'cours_talons_paiement_abandonne', 'paiement_en_ligne_ouvert')) as fonctions,
        (select count(*) from pg_proc where proname in ('pay_inscription_preparer', 'pay_inscription_enregistrer', 'pay_inscription_etat', 'pay_inscriptions_nettoyer')) as fonctions_inscription;
