@@ -37,21 +37,21 @@ for (const chemin of ['/mannequins', '/book/awa-kone', '/actualites?actu=' + ID,
   ok(a.length > 1000 && visible(a) === visible(b) && image(a) === image(b), chemin + ' : le robot d’aperçu reçoit exactement la page des visiteurs (complète)');
 }
 let html = await texte(await robot('/book/awa-kone'));
-ok(image(html).endsWith('/assets/apercus/fr-mannequin.jpg?v=2') && /og:title" content="Awa Koné"/.test(html) && /"@type":"ProfilePage"/.test(html), 'fiche sans photo → son nom, image « Profil mannequin », données structurées ProfilePage');
-ok(image(await texte(await robot('/en/book/awa-kone'))).endsWith('/assets/apercus/en-mannequin.jpg?v=2'), 'fiche anglaise sans photo → image « Model profile »');
+ok(image(html).endsWith('/assets/apercus/fr-mannequin.jpg?v=3') && /og:title" content="Awa Koné"/.test(html) && /"@type":"ProfilePage"/.test(html), 'fiche sans photo → son nom, image « Profil mannequin », données structurées ProfilePage');
+ok(image(await texte(await robot('/en/book/awa-kone'))).endsWith('/assets/apercus/en-mannequin.jpg?v=3'), 'fiche anglaise sans photo → image « Model profile »');
 ok(/<link rel="canonical" href="https:\/\/www\.maitreakessemodelmanagement\.com\/book\/awa-kone">/.test(html) && /hreflang="en" href="https:\/\/www\.maitreakessemodelmanagement\.com\/en\/book\/awa-kone"/.test(html), 'fiche : adresse officielle et version anglaise exactes');
 photo = 'https://photos.maitreakessemodelmanagement.com/' + ID + '/a.jpg';
 ok(image(await texte(await robot('/book/awa-kone'))).includes('_vercel/image?url=' + encodeURIComponent(photo)), 'fiche avec photo → photo du mannequin');
 html = await texte(await robot('/actualites?actu=' + ID));
-ok(image(html).endsWith('/assets/apercus/fr-actualites.jpg?v=2') && /og:title" content="Casting"/.test(html) && /"@type":"NewsArticle"/.test(html), 'actualité sans photo → son titre, image « Actualités », NewsArticle');
+ok(image(html).endsWith('/assets/apercus/fr-actualites.jpg?v=3') && /og:title" content="Casting"/.test(html) && /"@type":"NewsArticle"/.test(html), 'actualité sans photo → son titre, image « Actualités », NewsArticle');
 html = await texte(await robot('/en/evenements?evenement=' + ID));
-ok(image(html).endsWith('/assets/apercus/en-evenements.jpg?v=2') && /"@type":"Event"/.test(html), 'événement anglais sans photo → image « Our events », Event');
+ok(image(html).endsWith('/assets/apercus/en-evenements.jpg?v=3') && /"@type":"Event"/.test(html), 'événement anglais sans photo → image « Our events », Event');
 html = await texte(await robot('/partenaires?partenaire=' + ID));
-ok(/og:title" content="Orange Fashion"/.test(html) && image(html).endsWith('/assets/apercus/fr-partenaires.jpg?v=2'), 'partenaire sans logo → son nom, image « Nos partenaires »');
+ok(/og:title" content="Orange Fashion"/.test(html) && image(html).endsWith('/assets/apercus/fr-partenaires.jpg?v=3'), 'partenaire sans logo → son nom, image « Nos partenaires »');
 logo = 'https://www.maitreakessemodelmanagement.com/book-photos/site/partenaires/x.png';
 ok(image(await texte(await robot('/en/partenaires?partenaire=' + ID))).includes('_vercel/image?url=' + encodeURIComponent(logo)), 'partenaire avec logo → son logo');
 html = await texte(await robot('/actualites'));
-ok(image(html).endsWith('/assets/apercus/fr-actualites.jpg?v=2') && !/og:title" content="Casting"/.test(html), 'page Actualités sans ?actu → balises de la page');
+ok(image(html).endsWith('/assets/apercus/fr-actualites.jpg?v=3') && !/og:title" content="Casting"/.test(html), 'page Actualités sans ?actu → balises de la page');
 // adresse sans « www » (26/10/2026, hstspreload.org) : renvoi vers www, avec l'en-tête HSTS complet
 for (const chemin of ['/', '/en/', '/book/awa-kone?x=1', '/actualites']) {
   const r = await middleware(new Request('https://maitreakessemodelmanagement.com' + chemin, { headers: { 'user-agent': 'Mozilla/5.0' } }));

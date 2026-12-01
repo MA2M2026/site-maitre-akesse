@@ -179,7 +179,7 @@ async function lireSupabase(chemin, corps, delai, strict) {
 // produite et mise en cache par l'optimiseur d'images de Vercel.
 // Sans photo : l'image d'aperçu de la page (assets/apercus/, 14/10/2026), pas le logo seul.
 function imageApercu(url, anglais, page) {
-  if (!url) return SITE + '/assets/apercus/' + (anglais ? 'en-' : 'fr-') + page + '.jpg?v=2';
+  if (!url) return SITE + '/assets/apercus/' + (anglais ? 'en-' : 'fr-') + page + '.jpg?v=3';
   // (07/11/2026 : WhatsApp ne montrait plus d'aperçu — l'outil d'images de Vercel refusait l'adresse directe des photos,
   // absente de vercel.json, et la copie WebP n'est pas lue partout ; on part toujours du JPEG, qui existe à côté)
   const absolue = (/^https?:\/\//i.test(url) ? url : SITE + (url.charAt(0) === '/' ? '' : '/') + url).replace(/-w\.webp(\?|$)/i, '-w.jpg$1');
@@ -555,7 +555,7 @@ function enteteComplete(html, url, anglais) {
   // (pages sans balises d'aperçu : mentions légales, confidentialité) titre, description et image de l'accueil
   if (!/property="og:title"/.test(html)) html = poserMeta(html, 'property', 'og:title', titre);
   if (!/property="og:description"/.test(html)) html = poserMeta(html, 'property', 'og:description', ((html.match(/<meta name="description" content="([^"]*)">/) || [])[1] || NOM_SITE).replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"'));
-  if (!/property="og:image"/.test(html)) html = poserMeta(html, 'property', 'og:image', SITE + '/assets/apercus/' + (anglais ? 'en' : 'fr') + '-index.jpg?v=2');
+  if (!/property="og:image"/.test(html)) html = poserMeta(html, 'property', 'og:image', SITE + '/assets/apercus/' + (anglais ? 'en' : 'fr') + '-index.jpg?v=3');
   if (!/property="og:type"/.test(html)) html = poserMeta(html, 'property', 'og:type', 'website');
   const accueil = SITE + (anglais ? '/en/' : '/');
   const morceaux = chemin.replace(/^\/en/, '').split('/').filter(Boolean);
