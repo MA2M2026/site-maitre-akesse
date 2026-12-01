@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="css/luxe.css?v=aa3ae02d">
 <link rel="stylesheet" href="css/paiements-premium.css?v=a3e8e6b7">
 <link rel="stylesheet" href="css/talons-creneaux.css?v=c73161e5">
-<link rel="stylesheet" href="css/cours-talons.css?v=24ccb8b3">
+<link rel="stylesheet" href="css/cours-talons.css?v=178aea1a">
 <link rel="stylesheet" href="css/rubriques.css?v=d3177b2f">
 <script src="js/bouton-appui.js?v=bedca56e" defer></script>
 <link rel="manifest" href="manifest.json">
@@ -242,11 +242,12 @@
         <legend class="u-lecteur-ecran">Étape 12 : dernière étape</legend>
         <div class="ct-etape-titre"><span>12</span><h3>Dernière étape</h3></div>
         <div id="ct-bloc-wave" class="ct-wave u-hidden">
+          <div id="ct-etapes-paiement" class="ct-etapes-paiement"></div>
           <!-- (13/11/2026) moyen de paiement en tuiles et où payer (js/moyens-paiement.js) -->
           <div id="ct-moyens"></div>
           <a id="ct-lien-wave" class="btn btn--principal pp-gros" data-bouton-libre href="#" target="_blank" rel="noopener">Payer avec Wave</a>
           <div id="ct-consigne"></div>
-          <div class="form-champ"><label for="ct-ref-wave">Référence du paiement (facultatif)</label><input type="text" id="ct-ref-wave" maxlength="120" placeholder="Ex. : T_ABC123…"></div>
+          <div class="form-champ" id="ct-champ-payeur"><label for="ct-ref-wave">Numéro de téléphone qui a payé *</label><input type="tel" id="ct-ref-wave" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07 00 00 00 00"></div>
         </div>
         <div class="form-champ form-consentement"><input type="checkbox" id="ct-consentement"><label for="ct-consentement">J’ai lu la <a href="politique-confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a> et j’accepte que mes informations, photos et vidéo soient utilisées par l’agence seulement pour organiser mes cours.</label></div>
       </fieldset>
@@ -284,11 +285,11 @@
 <script src="js/confort.js?v=cad83e86"></script>
 <script src="js/video-allegee.js?v=c3f34d58"></script>
 <script src="js/menu.js?v=8c778b63"></script>
-<script src="js/moyens-paiement.js?v=846bd569"></script>
+<script src="js/moyens-paiement.js?v=09a45f00"></script>
 <script src="js/talons-commun.js?v=d635b7c1"></script>
 <script src="js/talons-creneaux.js?v=86fa3741"></script>
 <script src="js/cases-photos.js?v=379be622"></script>
-<script src="js/cours-talons.js?v=69750465"></script>
+<script src="js/cours-talons.js?v=8263c8cd"></script>
 <script src="js/brouillon.js?v=70d5f5b0"></script>
 <script src="js/rubriques.js?v=7e81e314"></script>
 </body>

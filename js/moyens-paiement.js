@@ -33,13 +33,17 @@
     ((o.bas || []).length ? '<div class="pp-cb-bas">' + o.bas.map((x) => '<div><b>' + esc(x[0]) + '</b>' + esc(x[1]) + '</div>').join('') + '</div>' : '') + '</div>';
 
   // moyens allumés (Wave seul si la base ne répond pas ou si le fichier n'est pas encore collé)
-  async function charger(sb) {
+  // (01/12/2026) chargerOuNull : null si la base ne répond pas (pour revérifier juste avant un envoi sans rien inventer)
+  async function chargerOuNull(sb) {
     try {
       const { data, error } = await sb.rpc('moyens_paiement_publics');
-      if (error || !Array.isArray(data) || !data.length) throw error || new Error('vide');
+      if (error || !Array.isArray(data) || !data.length) return null;
       return data.filter((m) => PREPARES.indexOf(m.code) >= 0);
-    } catch (e) { return [{ code: 'wave', nom: 'Wave' }]; }
+    } catch (e) { return null; }
   }
+  async function charger(sb) { return (await chargerOuNull(sb)) || [{ code: 'wave', nom: 'Wave' }]; }
+  // (01/12/2026) numéro de téléphone qui a payé : 8 à 15 chiffres, points, tirets, espaces et parenthèses acceptés
+  const numeroValide = (v) => { const t = String(v || '').trim(); const n = t.replace(/\D/g, ''); return /^[+(]?[0-9][0-9 .()\-]*$/.test(t) && n.length >= 8 && n.length <= 15; };
 
   // (13/11/2026, maquette premium validée) initiales dans la pastille de chaque tuile
   const ABR = { wave: 'W', orange_money: 'OM', mtn_money: 'MTN', moov_money: 'MV', carte: 'CB', virement: 'VB', cheque: 'CH', especes: 'ES' };
@@ -144,5 +148,5 @@
     else fini(ancienne());
   });
 
-  racine.MoyensPaiement = { NOMS, PREPARES, MOBILE, TOUS, ABR, nom, nomCourt, parLien, grandF, carte, charger, choix, tuiles, consigne, enLigne };
+  racine.MoyensPaiement = { NOMS, PREPARES, MOBILE, TOUS, ABR, nom, nomCourt, parLien, grandF, carte, charger, chargerOuNull, numeroValide, choix, tuiles, consigne, enLigne };
 })(typeof window !== 'undefined' ? window : globalThis);
