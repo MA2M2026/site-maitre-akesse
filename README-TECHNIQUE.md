@@ -3849,6 +3849,14 @@ aux données, protégées par la base). Désormais :
   d'écran) ; `mannequins.js` appelle `libererPlaceListe(grille, listeComplete())` (hauteur
   retenue seulement sans filtre). Test : `test-affichage-stable.js` (score
   ≤ 0,22 au lieu de 0,71 à 1,93). Le saut juste après « Entrer » est l'ouverture voulue de la porte.
+- **Aperçus des liens partagés, VERTICAUX depuis le 01/12/2026** (choix de la propriétaire après un essai réel dans
+  WhatsApp : l'image verticale s'y affiche en grand ; Facebook la recadre). `assets/apercus/{fr|en}-{page}.jpg`,
+  1080 × 1350, faites par `node scripts/apercus/generer.js` à partir des NOUVELLES couvertures : la page elle-même si
+  elle a une couverture (`#couverture`), sinon la couverture de sa rubrique (celle de sa photo de fond
+  `assets/fonds/fond-*.webp`) avec le titre de la page ; l'accueil prend la couverture d'« Intégrer l'agence » (sa
+  couverture change chaque jour avec les photos de la base : jamais de photo de mannequin au hasard). Après une
+  nouvelle couverture : relancer le programme, puis augmenter `?v=` (pages + `middleware.js`, aujourd'hui `?v=3`).
+  Les images « luxe » 1200 × 630 et `generer-luxe.js` sont retirés. Historique ci-dessous.
 - **Aperçus des liens partagés, une image par page** (demande de la propriétaire : en partageant un
   lien sur WhatsApp, Facebook…, on doit voir de quelle page il s'agit). `assets/apercus/{fr|en}-{page}.jpg`
   (1200 × 630 : logo, surtitre, NOM DE LA PAGE, phrase, adresse), faites par
