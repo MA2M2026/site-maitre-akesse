@@ -234,3 +234,8 @@ body.ecrans-actif .ct-wave .pp-moyen.pp-moyen-logo i { flex-basis: auto; width: 
 body.ecrans-actif .ct-wave .pp-consigne { font-size: 0.8rem; margin: 0.4rem 0; }
 body.ecrans-actif .ct-wave .pp-gros { min-height: 44px; padding-top: 0.5rem; padding-bottom: 0.5rem; }
 body.ecrans-actif .ct-inscription .form-consentement label { font-size: 0.8rem; line-height: 1.4; }
+
+/* (01/12/2026) suivi du paiement en ligne sur l'écran de fin (js/cours-talons.js : ouvrirPaiement, suivrePaiement) */
+.ct-paiement-suivi { display: flex; flex-direction: column; gap: 12px; }
+.ct-paiement-suivi .ct-paiement-titre, .ct-paiement-suivi .ct-paiement-ok { margin: 0; font: 700 17px/1.35 'Montserrat', sans-serif; }
+.ct-paiement-suivi .btn { align-self: flex-start; }

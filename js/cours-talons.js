@@ -187,14 +187,27 @@
   let moyens = [{ code: 'wave', nom: 'Wave' }], moyenChoisi = 'wave';
   // le moyen montré est celui qui est enregistré (si Wave est éteint, le premier moyen allumé)
   const moyenActuel = () => moyens.find((x) => x.code === moyenChoisi) || moyens[0];
+  // (01/12/2026, décision de la propriétaire) paiement en ligne GeniusPay ouvert (au moins un moyen allumé « en ligne ») :
+  // « Je paie maintenant » ne permet plus d'envoyer sans payer. Plus de tuiles, de lien Wave ni de référence à recopier :
+  // « Payer … » enregistre le dossier (« paiement en cours », invisible pour l'agence), puis ouvre la page de paiement
+  // sécurisée ; l'inscription n'est confirmée qu'une fois le paiement reçu (supabase-paiement-talons.sql, api/_paiement.js).
+  let enLigne = false;
+  const payerEnLigne = () => enLigne && decision() === 'maintenant';
+  const texteEnvoyer = $('ct-envoyer').textContent;
+  function majBoutonEnvoyer() {
+    $('ct-envoyer').textContent = payerEnLigne() ? T('Payer ', 'Pay ') + fcfa(montant()) + T(' en ligne', ' online') : texteEnvoyer;
+  }
   function dessinerMoyens() {
     if (!MP) return;
     const m = moyenActuel();
-    $('ct-moyens').innerHTML = MP.choix(moyens, m.code, 'talons');
-    $('ct-lien-wave').classList.toggle('u-hidden', m.code !== 'wave');
-    $('ct-consigne').innerHTML = MP.consigne(m, montant(), 'talons');
+    $('ct-moyens').innerHTML = enLigne ? MP.enLigne(moyens, montant()) : MP.choix(moyens, m.code, 'talons');
+    $('ct-lien-wave').classList.toggle('u-hidden', enLigne || m.code !== 'wave');
+    $('ct-consigne').innerHTML = enLigne ? '' : MP.consigne(m, montant(), 'talons');
+    $('ct-ref-wave').closest('.form-champ').classList.toggle('u-hidden', enLigne);
+    majBoutonEnvoyer();
   }
-  if (MP && typeof sb !== 'undefined' && sb) MP.charger(sb).then((l) => { moyens = l; dessinerMoyens(); });
+  const moyensCharges = MP && typeof sb !== 'undefined' && sb
+    ? MP.charger(sb).then((l) => { moyens = l; enLigne = l.some((m) => m.en_ligne); dessinerMoyens(); }) : Promise.resolve();
   $('ct-bloc-wave').addEventListener('click', (e) => {
     const t = e.target.closest('[data-moyen]');
     if (t) { moyenChoisi = t.getAttribute('data-moyen'); dessinerMoyens(); }
@@ -218,7 +231,7 @@
     if (caseVideo) caseVideo.maj();
   }
   $('ct-majorite').addEventListener('change', () => $('ct-bloc-parent').classList.toggle('u-hidden', !mineure()));
-  form.querySelectorAll('input[name="decision"]').forEach((r) => r.addEventListener('change', () => $('ct-bloc-wave').classList.toggle('u-hidden', decision() !== 'maintenant')));
+  form.querySelectorAll('input[name="decision"]').forEach((r) => r.addEventListener('change', () => { $('ct-bloc-wave').classList.toggle('u-hidden', decision() !== 'maintenant'); majBoutonEnvoyer(); }));
 
   // ---------- étapes
   const msg = $('ct-msg');
@@ -453,8 +466,11 @@
       parent_telephone: mineure() ? composerTelephone($('ct-parent-indicatif'), $('ct-parent-telephone')) : null,
       photos: liensPhotos, video: lienVideo || null,
       decision: decision(),
-      reference_wave: decision() === 'maintenant' ? ($('ct-ref-wave').value.trim() || null) : null,
-      ...(decision() === 'maintenant' && moyenActuel().code !== 'wave' ? { moyen: moyenActuel().code } : {})
+      // (paiement en ligne : ni référence ni moyen, la personne les choisit sur la page de paiement sécurisée)
+      reference_wave: decision() === 'maintenant' && !enLigne ? ($('ct-ref-wave').value.trim() || null) : null,
+      ...(decision() === 'maintenant' && !enLigne && moyenActuel().code !== 'wave' ? { moyen: moyenActuel().code } : {}),
+      // (relecture) le signal explicite : seule une page qui ouvre la page de paiement fait passer le dossier « paiement en cours »
+      paiement_en_ligne: payerEnLigne()
     };
   }
   // (30/11/2026, propriétaire après son essai : « il doit y avoir la page récapitulative avant d'appuyer sur envoyer »)
@@ -570,6 +586,18 @@
       const a = document.createElement('a'); a.href = lienWhatsApp; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' ' + T('Envoyer sur WhatsApp', 'Send on WhatsApp'); msg.appendChild(a);
       return;
     }
+    // (01/12/2026, choix A de la propriétaire) « Je paie maintenant » avec le paiement en ligne : le dossier est enregistré
+    // (« paiement en cours », invisible pour l'agence) ; on ouvre la page de paiement sécurisée. Pas de « Félicitations »
+    // ni d'e-mail à l'agence ici : ils viennent quand le paiement est reçu (retour sur cette page, notification).
+    await moyensCharges;   // (reprise d'un envoi au rechargement : savoir si le paiement en ligne est ouvert)
+    if (!error && enLigne && ligne.decision === 'maintenant') {
+      await EnvoiFiable.oublier('cours-talons');
+      document.dispatchEvent(new CustomEvent('ma2m:envoye'));   // (brouillon effacé : le dossier est enregistré)
+      if (window.Rubriques) window.Rubriques.envoiAnnule();
+      msg.className = 'form-msg'; msg.textContent = '';
+      await ouvrirPaiement({ inscription: ligne.id });
+      return;
+    }
     if (!error) envoyerNotificationEmail({ name: ligne.nom + ' (cours de talons)', telephone: ligne.telephone, email: '', message: resume(pourAgence(ligne), etat.montant) });
     await EnvoiFiable.oublier('cours-talons');
     void EnvoiFiable.prevenir(T('Inscription envoyée ✓', 'Sign-up sent ✓'), T('Merci ! Votre inscription aux cours de talons est bien arrivée chez Maître Akesse Model Management.', 'Thank you! Your heels class sign-up has reached Maître Akesse Model Management.'), etat.page);
@@ -648,6 +676,78 @@
     }
   });
 
+  // ---------- (01/12/2026) paiement en ligne : ouvrir la page de paiement, puis le retour sur cette page ----------
+  // L'écran de fin de la page (là où s'affiche « Félicitations ! ») sert aussi à suivre le paiement.
+  function ecranPaiement() {
+    if (window.Rubriques) window.Rubriques.montrerId('inscription');
+    else window.MA2M_ECRAN_DEPART = 'inscription';
+    form.querySelectorAll('.ct-etape, .ct-boutons').forEach((el) => el.classList.add('u-hidden'));
+    document.querySelectorAll('.pc-progres').forEach((el) => el.classList.add('u-hidden'));
+    $('ct-envoi-jauges').classList.add('u-hidden');
+    const merci = $('ct-merci');
+    merci.classList.remove('u-hidden'); merci.classList.add('ct-paiement-suivi'); merci.textContent = '';
+    return merci;
+  }
+  const phrase = (boite, texte, classe) => { const p = document.createElement('p'); if (classe) p.className = classe; p.textContent = texte; boite.appendChild(p); return p; };
+  const demanderPaiement = (corps) => fetch('/api/paiement', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })
+    .then(async (r) => ({ ok: r.ok, statut: r.status, r: await r.json().catch(() => ({})) }), () => ({ ok: false, statut: 0, r: {} }));
+  // Paiement non abouti ou impossible : le dossier est gardé (« Paiera plus tard » chez l'agence) ; « Réessayer » si on peut
+  function paiementNonAbouti(boite, texte, reference) {
+    boite.textContent = '';
+    phrase(boite, texte, 'ct-paiement-titre');
+    phrase(boite, T('Votre inscription est bien enregistrée. Vous pouvez réessayer maintenant, ou payer plus tard : l’agence vous enverra votre lien de paiement sur WhatsApp.',
+      'Your sign-up is saved. You can try again now, or pay later: the agency will send you your payment link on WhatsApp.'));
+    if (reference) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--principal'; b.dataset.boutonLibre = '';
+      b.textContent = T('Réessayer le paiement', 'Try the payment again');
+      b.addEventListener('click', () => ouvrirPaiement({ reference }));
+      boite.appendChild(b);
+    }
+    const a = document.createElement('a'); a.className = 'btn'; a.href = 'https://wa.me/' + WHATSAPP_AGENCE; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = T('Écrire à l’agence sur WhatsApp', 'Message the agency on WhatsApp');
+    boite.appendChild(a);
+  }
+  async function ouvrirPaiement(quoi) {
+    const boite = ecranPaiement();
+    phrase(boite, T('Ouverture de la page de paiement sécurisée…', 'Opening the secure payment page…'), 'ct-paiement-titre');
+    const { ok, statut, r } = await demanderPaiement(Object.assign({ action: 'talons_payer', langue: EN ? 'en' : 'fr' }, quoi));
+    if (ok && r.lien && /^https:\/\//.test(r.lien)) { location.href = r.lien; return; }
+    if (statut === 400 && /payée|paid/i.test(r.error || '')) { boite.textContent = ''; phrase(boite, '✓ ' + T('Cette inscription est déjà payée. Merci !', 'This sign-up is already paid. Thank you!'), 'ct-paiement-titre'); return; }
+    if (statut === 400) { paiementNonAbouti(boite, r.error || T('Lien de paiement invalide : demandez-en un nouveau à l’agence.', 'Invalid payment link: ask the agency for a new one.'), null); return; }
+    paiementNonAbouti(boite, statut === 0 ? T('Connexion impossible : la page de paiement n’a pas pu s’ouvrir.', 'No connection: the payment page could not open.')
+      : T('Le paiement en ligne ne répond pas pour l’instant.', 'Online payment is not responding right now.'), r.reference || quoi.reference || null);
+  }
+  // Retour de la page de paiement (?paiement=MA2M-…) : on demande au serveur, qui revérifie auprès de GeniusPay
+  async function suivrePaiement(reference, retourEchec) {
+    const boite = ecranPaiement();
+    phrase(boite, T('Vérification de votre paiement…', 'Checking your payment…'), 'ct-paiement-titre');
+    for (let essai = 0; essai < 10; essai++) {
+      const { ok, statut, r } = await demanderPaiement({ action: 'talons_etat', reference });
+      if (ok && (r.statut === 'reussi' || r.inscrite)) {
+        boite.textContent = '';
+        phrase(boite, '✓ ' + T('Paiement reçu : ', 'Payment received: ') + fcfa(r.montant) + '. ' + T('Votre inscription aux cours de talons est confirmée. L’agence vous écrit sur WhatsApp pour la suite.',
+          'Your heels class sign-up is confirmed. The agency will message you on WhatsApp with the next steps.'), 'ct-paiement-ok');
+        if (window.jouerSon) window.jouerSon('envoi');
+        if (window.Rubriques) window.Rubriques.feliciter(boite, '', EN ? '/en/' : '/');
+        return;
+      }
+      if (ok && ['echoue', 'annule', 'expire'].includes(r.statut)) { paiementNonAbouti(boite, T('Le paiement n’a pas abouti.', 'The payment did not go through.'), reference); return; }
+      if (ok && retourEchec && essai >= 2) { paiementNonAbouti(boite, T('Le paiement n’a pas abouti.', 'The payment did not go through.'), reference); return; }
+      if (!ok && statut === 404) { paiementNonAbouti(boite, T('Paiement introuvable.', 'Payment not found.'), null); return; }
+      await new Promise((ok2) => setTimeout(ok2, 3000));
+    }
+    boite.textContent = '';
+    phrase(boite, T('Votre paiement est en cours de vérification.', 'Your payment is being checked.'), 'ct-paiement-titre');
+    phrase(boite, T('Dès qu’il est confirmé, votre inscription l’est aussi et l’agence vous écrit sur WhatsApp. Vous pouvez fermer cette page.',
+      'As soon as it is confirmed, so is your sign-up, and the agency will message you on WhatsApp. You can close this page.'));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--principal'; b.dataset.boutonLibre = '';
+    b.textContent = T('Vérifier à nouveau', 'Check again'); b.addEventListener('click', () => suivrePaiement(reference, false));
+    boite.appendChild(b);
+  }
+  const adresse = new URLSearchParams(location.search);
+  const refRetour = /^MA2M-\d{4}-[0-9A-F]{10}$/.test(adresse.get('paiement') || '') ? adresse.get('paiement') : null;
+  const jetonPayer = /^[0-9a-f]{36}$/.test(adresse.get('payer') || '') ? adresse.get('payer') : null;
+
   majFormule();
   majEcranPhotos();
   // (30/11/2026, décision de la propriétaire après la visite d'une maman) élève mineure : c'est le parent qui donne son
@@ -667,6 +767,13 @@
   // remis (js/brouillon.js). js/rubriques.js est chargé après ce script : la demande attend dans window.MA2M_ETAPES.
   const cfgEtapes = { form, utiles, courante: () => etape, montrer, occupe: () => envoiEnCours };
   if (window.Rubriques && window.Rubriques.etapes) window.Rubriques.etapes(cfgEtapes); else (window.MA2M_ETAPES = window.MA2M_ETAPES || []).push(cfgEtapes);
+  // (01/12/2026) retour de la page de paiement, ou lien de paiement envoyé par l'agence (« Paiera plus tard »)
+  if (refRetour || jetonPayer) {
+    window.MA2M_ECRAN_DEPART = 'inscription';
+    if (refRetour) void suivrePaiement(refRetour, adresse.get('retour') === 'echec');
+    else void ouvrirPaiement({ jeton: jetonPayer });
+    return;
+  }
   // Reprise d'un envoi coupé (12/11/2026) : l'inscription gardée dans le téléphone se termine toute seule
   window.MA2M_REPRISE_ICI = 'cours-talons';
   void (async () => {

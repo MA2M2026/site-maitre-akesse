@@ -211,10 +211,14 @@ async function relancesDuJour(req, res) {
   // (relecture du superviseur, 22 h 30) lancé APRÈS les relances des mensualités : un long nettoyage ne doit jamais
   // leur prendre le temps permis à la tâche.
   // (jamais en échec : une panne du nettoyage, ou de sa note au journal, ne fait jamais tomber la tâche)
+  // (01/12/2026) paiements en ligne : « en attente » revérifiés auprès de GeniusPay, dossiers de talons abandonnés rendus
+  // visibles à l'agence (« Paiera plus tard ») ; APRÈS les relances (relecture), jamais bloquant (api/_paiement.js)
+  const verifierPaiements = () => require('./_paiement.js').verifierLeMatin()
+    .catch(async (e) => { await noterAuJournal('[Paiement en ligne] vérification du matin : ' + ((e && e.message) || e), 'paiement').catch(() => {}); return null; });
   let nettoye = null;
   const nettoyer = () => nettoye || (nettoye = require('./_r2.js').nettoyerPhotosNonCitees()
     .catch(async (e) => { await noterAuJournal('[Photos des candidatures] nettoyage : ' + ((e && e.message) || e), 'r2').catch(() => {}); return 0; }));
-  if (jour !== 3 && jour !== 5) return res.status(200).json({ ok: true, anniversaires, documents, pannes, photosNettoyees: await nettoyer(), rien: 'pas un jour de relance' });
+  if (jour !== 3 && jour !== 5) return res.status(200).json({ ok: true, anniversaires, documents, pannes, photosNettoyees: await nettoyer(), paiementsEnLigne: await verifierPaiements(), rien: 'pas un jour de relance' });
   try {
     const liste = await rpcService('mensualites_relances', { p_jour: jour });
     const cle = process.env.EMAILJS_PRIVATE_KEY;
@@ -228,7 +232,7 @@ async function relancesDuJour(req, res) {
     if ((liste || []).length && envoyes < liste.length) {
       await noterAuJournal('[Mensualités] relance du ' + jour + ' : ' + envoyes + ' e-mail(s) envoyé(s) sur ' + liste.length + (cle ? '' : ' (clé EmailJS absente)'), 'relances');
     }
-    return res.status(200).json({ ok: true, anniversaires, documents, pannes, photosNettoyees: await nettoyer(), relances: (liste || []).length, envoyes });
+    return res.status(200).json({ ok: true, anniversaires, documents, pannes, photosNettoyees: await nettoyer(), paiementsEnLigne: await verifierPaiements(), relances: (liste || []).length, envoyes });
   } catch (e) {
     await nettoyer();
     return res.status(500).json({ error: 'Erreur serveur.' });
@@ -329,13 +333,13 @@ const COLONNES_FORMULAIRES = {
   // (ARTCI) « mineure » au lieu de l'âge ; « age » reste accepté pour une ancienne page gardée par un téléphone
   cours_talons: ['id', 'formule', 'nb_seances', 'nb_mois', 'paiement', 'civilite', 'parcours', 'modules', 'nom', 'telephone', 'age', 'mineure',
     'objectif', 'concours', 'concours_date', 'niveau', 'creneaux', 'choix_creneaux', 'disponibilites', 'adresse',
-    'parent_nom', 'parent_telephone', 'photos', 'video', 'decision', 'reference_wave', 'moyen']
+    'parent_nom', 'parent_telephone', 'photos', 'video', 'decision', 'reference_wave', 'moyen', 'paiement_en_ligne']
 };
 // (23/11/2026, conformité ARTCI, accord de la propriétaire) preuve du consentement : chaque formulaire public exige la case
 // « J'ai pris connaissance de la politique de confidentialité » ; le serveur enregistre la VERSION de la politique en vigueur
 // (jamais celle envoyée par la page), et la base ajoute la date (déclencheur, supabase-conformite-consentement-traces.sql).
 // À changer en même temps que la date affichée en bas de politique-confidentialite.html (FR et EN).
-const POLITIQUE_VERSION = '2026-11-25';  // (25/11/2026 : refonte MA2M Academy / Agence de représentation)
+const POLITIQUE_VERSION = '2026-12-01';  // (01/12/2026 : paiement en ligne GeniusPay ; avant : 25/11/2026, refonte MA2M Academy)
 function garderColonnesAutorisees(table, ligne) {
   const propre = {};
   for (const c of COLONNES_FORMULAIRES[table] || []) if (Object.prototype.hasOwnProperty.call(ligne, c)) propre[c] = ligne[c];

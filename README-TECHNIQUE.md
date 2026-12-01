@@ -5921,3 +5921,32 @@ paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de G
 - **À faire** : webhook à créer dans le tableau de bord GeniusPay (`https://mannequin.maitreakessemodelmanagement.com/api/paiement?avis=geniuspay`),
   rubrique « Finances & Paiements », inscription et cours de talons, revérification quotidienne (`pay_a_verifier`), compte de
   comptabilité « GeniusPay » (aujourd'hui la recette va sur le compte du moyen), réponse de GeniusPay sur les retraits sans RCCM.
+
+### Étape B : paiement en ligne des COURS DE TALONS (01/12/2026, décision de la propriétaire, « choix A »)
+- **Besoin** : avec « Je paie maintenant », la personne pouvait envoyer son dossier sans payer. Désormais (paiement en ligne
+  ouvert = au moins un moyen allumé « en ligne »), le dernier écran montre le récapitulatif, les logos du paiement sécurisé et
+  un bouton « Payer 30 000 FCFA en ligne » ; plus de tuiles Wave ni de référence à recopier.
+- **Choix A** : au toucher de « Payer », le dossier est enregistré (photos, vidéo) avec le statut **`paiement_en_cours`**
+  (déclencheur `cours_talons_paiement_en_ligne`), INVISIBLE dans l'Administration (`.neq('statut','paiement_en_cours')`) et
+  non annoncé (api/notifications-webhook.js) ; puis la page de paiement GeniusPay s'ouvre (`action: 'talons_payer'`, sans
+  moyen imposé : la personne choisit Wave, Orange Money, MTN, Moov ou la carte chez GeniusPay). Payé : `pay_confirmer` passe
+  par **`cours_talons_paiement_enregistrer`** (LE chemin unique, aussi utilisé par `cours_talons_valider` de l'agence) :
+  statut « inscrite », recette « Cours de talons … — payé en ligne (GeniusPay MTX-…) » sur le compte Wave en attendant un
+  compte « GeniusPay », référence notée. Jamais d'argent reçu sans dossier.
+- **Non abouti** (refusé, annulé, expiré, GeniusPay en panne, page fermée) : le dossier passe « Paiera plus tard » avec une
+  note (`cours_talons_paiement_abandonne`) : l'agence le voit dans « À traiter » et la notification le dit.
+- **Retour** : `…/cours-talons.html?paiement=MA2M-…` → « Vérification de votre paiement… » (le serveur revérifie lui-même
+  auprès de GeniusPay, `action: 'talons_etat'`) → « Paiement reçu : … » puis « Félicitations ! » ; non abouti → « Réessayer le
+  paiement » (par la référence).
+- **« Paiera plus tard »** : la tuile « Lien de paiement » de l'Administration envoie son lien personnel du site
+  `https://www.maitreakessemodelmanagement.com/cours-talons?payer=<jeton>` (paiement en ligne ouvert ; sinon le lien Wave).
+- **Le matin** (`/api/portail`, cron) : `verifierLeMatin` (api/_paiement.js) revérifie les paiements « en attente »
+  (`pay_a_verifier`) et rend visibles les dossiers abandonnés (`pay_talons_nettoyer`).
+- **Fonction serveur** : le code du paiement est `api/_paiement.js`, appelé par `api/portail.js` ; `vercel.json` renvoie
+  `/api/paiement` vers `/api/portail?service=paiement` (une fonction séparée était la 13e : l'offre gratuite en accepte 12,
+  `middleware.js` compris ; aperçus refusés le 30/11).
+- **SQL** : `supabase-paiement-talons.sql` (après supabase-paiements-en-ligne.sql), à coller par la propriétaire. Essais :
+  `scripts/base-essai/essais-paiement-talons.sql` (36 cas sur la base locale), `test-paiement-serveur.js` (talons compris),
+  `test-paiement-talons.js` (parcours de l'élève, téléphone FR et ordinateur EN), `test-admin-cours-talons.js` (dossier caché,
+  lien du site).
+- **Vidéo de la marche** : reste FACULTATIVE (sauf concours de Miss ou de beauté), décision de la propriétaire.

@@ -259,8 +259,11 @@ function lireCorpsBrut(req) {
   });
 }
 
+// Formules des cours de talons, en peu de mots (notification de l'agence, description du paiement en ligne)
+const FORMULES_TALONS = { groupe: 'en groupe', prive_salle: 'privé en salle', prive_exterieur: 'privé à l’extérieur' };
+
 module.exports = {
-  EMAIL_VALIDE, lireCorpsBrut, noterAuJournal, limiteDebit,
+  FORMULES_TALONS, EMAIL_VALIDE, lireCorpsBrut, noterAuJournal, limiteDebit,
   SUPABASE_URL, cleService, enTetesService, jetonDe, corpsDe,
   verifierUtilisateur, lignesAdmin, estAdmin, adminVerifie, ficheStaff, creerClientR2, cheminSur, extraireIp, nettoyerAppareil,
   debutRequete, chargeJeton, dernierCode, compteurTentatives, cookieAccesTableau, cleAccesTableauValide, COOKIE_ACCES_TABLEAU_EFFACE

@@ -182,6 +182,56 @@ const signer = (texte, t) => crypto.createHmac('sha256', SECRET_AVIS).update(t +
   ok(res.code === 405, 'GET : refusé');
   res = await lancer(requete({ action: 'payer-gratuitement' }, { authorization: 'Bearer jeton-awa' }));
   ok(res.code === 400, 'action inconnue : refusée');
+  // ---- (01/12/2026) cours de talons : sans compte, le prix vient de la base, la personne choisit son moyen chez GeniusPay ----
+  const UUID_T = '00000000-0000-0000-0000-0000000e0002';
+  const talons = () => { base.pay_talons_abandonner = () => true; base.pay_talons_preparer = (c) => { base.dernierePrep = c; return { reference: 'MA2M-2612-ABCDEF0456', montant: 30000, lien: null, reprise: false, nom: 'Koné Awa', telephone: '07 01 02 03 04', formule: 'groupe', nb_seances: 4, nb_mois: 1 }; }; };
+  monde(); talons();
+  res = await lancer(requete({ action: 'talons_payer', inscription: UUID_T, langue: 'fr', montant: 5 }, { host: 'www.maitreakessemodelmanagement.com' }));
+  let envoiT = appelsGp()[0];
+  ok(res.code === 200 && res.corps.lien === 'https://geniuspay.ci/checkout/MTX-ESSAI00001' && res.corps.reference === 'MA2M-2612-ABCDEF0456', 'talons : lien GeniusPay renvoyé, sans compte');
+  ok(base.dernierePrep && base.dernierePrep.p_inscription === UUID_T && base.dernierePrep.p_jeton === null && base.dernierePrep.p_reference === null && base.dernierePrep.p_env === 'sandbox', 'talons : la base retrouve l’inscription par son identifiant');
+  ok(envoiT && envoiT[1].amount === 30000 && !('payment_method' in envoiT[1]) && envoiT[1].metadata.ma2m_reference === 'MA2M-2612-ABCDEF0456', 'talons : prix de la BASE (30 000, pas les 5 F du navigateur), aucun moyen imposé (choix sur la page GeniusPay)');
+  ok(envoiT && envoiT[1].success_url === 'https://www.maitreakessemodelmanagement.com/cours-talons.html?paiement=MA2M-2612-ABCDEF0456' && /&retour=echec$/.test(envoiT[1].error_url) && /Atelier Talons/.test(envoiT[1].description), 'talons : retour sur la page des cours de talons du site');
+  ok(appelsRpc('pay_lien_enregistrer')[0] && appelsRpc('pay_lien_enregistrer')[0].p_ref_externe === 'MTX-ESSAI00001', 'talons : lien enregistré');
+  monde(); talons();
+  res = await lancer(requete({ action: 'talons_payer', jeton: 'b'.repeat(36), langue: 'en' }, { host: 'www.maitreakessemodelmanagement.com' }));
+  envoiT = appelsGp()[0];
+  ok(res.code === 200 && base.dernierePrep.p_jeton === 'b'.repeat(36) && base.dernierePrep.p_inscription === null && /\/en\/cours-talons\.html\?paiement=/.test(envoiT[1].success_url), 'talons : lien personnel (jeton), retour sur la page anglaise');
+  monde(); talons();
+  res = await lancer(requete({ action: 'talons_payer', inscription: 'pas-un-uuid' }));
+  ok(res.code === 400 && !appelsGp().length, 'talons : demande invalide refusée, rien chez GeniusPay');
+  monde(); talons(); base.pay_talons_preparer = () => { throw new Error('Cette inscription est déjà payée. Merci !'); };
+  res = await lancer(requete({ action: 'talons_payer', jeton: 'b'.repeat(36) }));
+  ok(res.code === 400 && /déjà payée/.test(res.corps.error) && !appelsGp().length, 'talons : inscription déjà payée → phrase de la base, aucun paiement');
+  monde(); talons(); geniusPay.creer = () => ({ success: false, message: 'panne' });
+  res = await lancer(requete({ action: 'talons_payer', inscription: UUID_T }));
+  ok(res.code === 502 && res.corps.reference === 'MA2M-2612-ABCDEF0456' && appelsRpc('pay_creation_echouee').length === 1, 'talons : GeniusPay en panne → le dossier passe « plus tard » (pay_creation_echouee), « Réessayer » possible');
+  monde(); talons(); base.pay_talons_etat = () => ({ reference: 'MA2M-2612-ABCDEF0456', statut: 'reussi', montant: 30000, inscrite: true, ref_externe: 'MTX-ESSAI00001' });
+  res = await lancer(requete({ action: 'talons_etat', reference: 'MA2M-2612-ABCDEF0456' }));
+  ok(res.code === 200 && res.corps.statut === 'reussi' && res.corps.inscrite === true && !('nom' in res.corps), 'talons : état « réussi », rien de personnel renvoyé');
+  let lectures = 0; monde(); talons(); base.pay_talons_etat = () => ({ reference: 'MA2M-2612-ABCDEF0456', statut: ++lectures < 2 ? 'en_attente' : 'reussi', montant: 30000, inscrite: lectures >= 2, ref_externe: 'MTX-ESSAI00001' });
+  geniusPay.lire = (ref) => ({ success: true, data: { reference: ref, amount: 30000, currency: 'XOF', status: 'completed', environment: 'sandbox', metadata: { ma2m_reference: 'MA2M-2612-ABCDEF0456' } } });
+  res = await lancer(requete({ action: 'talons_etat', reference: 'MA2M-2612-ABCDEF0456' }));
+  ok(res.code === 200 && res.corps.statut === 'reussi' && appelsRpc('pay_confirmer')[0] && appelsRpc('pay_confirmer')[0].p_source === 'verification', 'talons : en attente → le serveur revérifie lui-même auprès de GeniusPay');
+  monde(); talons();
+  res = await lancer(requete({ action: 'talons_etat', reference: 'pas-une-ref' }));
+  ok(res.code === 400, 'talons : référence invalide refusée');
+  // le matin : paiements en attente revérifiés, dossiers abandonnés rendus visibles
+  monde(); base.pay_a_verifier = () => [{ reference: 'MA2M-2612-ABCDEF0456', ref_externe: 'MTX-ESSAI00001', environnement: 'sandbox' }, { reference: 'MA2M-2612-ABCDEF0789', ref_externe: 'MTX-AUTRE', environnement: 'live' }];
+  base.pay_talons_nettoyer = () => 2;
+  geniusPay.lire = (ref) => ({ success: true, data: { reference: ref, amount: 30000, currency: 'XOF', status: 'completed', environment: 'sandbox', metadata: { ma2m_reference: 'MA2M-2612-ABCDEF0456' } } });
+  const bilan = await paiement.verifierLeMatin();
+  ok(bilan.verifies === 1 && bilan.abandonnes === 2 && appelsRpc('pay_confirmer').length === 1, 'le matin : 1 paiement revérifié (l’autre environnement laissé), 2 dossiers abandonnés rendus visibles');
+  delete process.env.GENIUSPAY_API_KEY;
+  monde(); talons();
+  res = await lancer(requete({ action: 'talons_payer', inscription: UUID_T }));
+  ok(res.code === 503 && res.corps.ferme === true && !appelsGp().length && appelsRpc('pay_talons_abandonner')[0] && appelsRpc('pay_talons_abandonner')[0].p_inscription === UUID_T,
+    'talons : clés absentes → « pas encore ouvert », rien chez GeniusPay, le dossier est rendu visible à l’agence aussitôt');
+  monde(); base.pay_talons_nettoyer = () => 1;
+  const sansCles = await paiement.verifierLeMatin();
+  ok(sansCles.verifies === 0 && sansCles.abandonnes === 1 && !appelsGp().length, 'le matin, clés absentes : rien chez GeniusPay, mais les dossiers abandonnés sont rendus visibles');
+  process.env.GENIUSPAY_API_KEY = 'pk_sandbox_essai';
+
   const wa = require('../../api/whatsapp-webhook.js');
   ok(typeof wa === 'function', 'webhook WhatsApp : se charge toujours (lecture brute désormais partagée)');
 

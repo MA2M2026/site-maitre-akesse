@@ -12,7 +12,8 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
   let srv; process.on('exit', () => srv && srv.kill());
   srv = spawn('python3', ['-m', 'http.server', PORT], { cwd: require('path').resolve(__dirname, '../..'), stdio: 'ignore' }); await new Promise((r) => setTimeout(r, 900));
   const b = await chromium.launch();
-  for (const [nom, ecran, absente, sansProgramme] of [['téléphone', { width: 390, height: 844 }, false], ['ordinateur', { width: 1366, height: 900 }, false], ['ordinateur', { width: 1366, height: 900 }, true], ['téléphone', { width: 390, height: 844 }, false, true]]) {
+  // (01/12/2026) dernier cas : paiement en ligne ouvert (un moyen allumé « en ligne ») : le lien envoyé est celui du site
+  for (const [nom, ecran, absente, sansProgramme, enLigne] of [['téléphone', { width: 390, height: 844 }, false], ['ordinateur', { width: 1366, height: 900 }, false], ['ordinateur', { width: 1366, height: 900 }, true], ['téléphone', { width: 390, height: 844 }, false, true], ['téléphone', { width: 390, height: 844 }, false, false, true]]) {
     const tel = ecran.width < 700, n = nom + (absente ? ' (SQL pas encore collé)' : sansProgramme ? ' (programme pas encore collé)' : '') + ' : ';
     const ctx = await b.newContext({ viewport: ecran, isMobile: tel, hasTouch: tel, serviceWorkers: 'block' });
     const p = await ctx.newPage(); const errs = [], journal = [];
@@ -51,6 +52,10 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
       { id: 'pm2', inscription_id: 't5', debut: plus(5, 15), fin: plus(5, 18), lieu: 'Salle MA2M, Riviera Faya', theme: 'Mois deux', mois: 2, faite: false },
       { id: 'pfini', inscription_id: 't1', debut: new Date(Date.now() - 3 * 3600000).toISOString(), fin: new Date(Date.now() - 3600000).toISOString(), lieu: 'Salle MA2M, Riviera Faya', theme: 'Déjà fini', faite: false, reservee: true }];
     d.rpc.cours_talons_mois_payer = (c) => { const l = d.tables.cours_talons.find((x) => x.id === c.p_id); l.mois_payes = (l.mois_payes || 0) + 1; l.nb_mois = Math.max(l.nb_mois || 1, l.mois_payes); return l; };
+    // (01/12/2026) un dossier « paiement en cours » (paiement en ligne pas encore reçu) : jamais montré ni compté
+    d.tables.cours_talons.push({ id: 't7', cree_le: '2026-11-09T10:00:00Z', formule: 'groupe', nb_seances: 4, nom: 'PAS ENCORE PAYÉE', telephone: '+2250700000007', age: 22,
+      photos: [], decision: 'maintenant', statut: 'paiement_en_cours', montant: 30000, jeton: '7'.repeat(36) });
+    if (enLigne) { d.rpc.moyens_paiement_publics = [{ code: 'wave', nom: 'Wave', en_ligne: true }]; d.tables.cours_talons[0].jeton = 'a'.repeat(36); }
     await brancher(p, d, journal); await photosLocales(p);
     // (15/11/2026) indisponibilités de l'agence : le dimanche 6 janvier 2030 (une séance du groupe tombe dedans) ;
     // fichier pas encore collé (cas « programme pas collé ») : table absente, rien ne casse
@@ -69,6 +74,7 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
     }
     let t = await texte();
     ok(t.includes('KOUASSI MARIE') && t.includes('AWA DIALLO') && !t.includes('ANCIENNE ÉLÈVE'), n + '« À traiter » : les 2 inscriptions en cours, pas la terminée');
+    ok(!t.includes('PAS ENCORE PAYÉE'), n + 'un dossier « paiement en cours » (paiement en ligne pas encore reçu) n’est pas montré');
     // (13/11/2026) regroupées par jour d'inscription, comme les castings ; boutons en une rangée aérée
     if (process.env.CAPTURES) { await p.locator('.ct-fiche[data-id="t1"]').scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.CAPTURES + '/cours-talons-' + n.replace(/\W+/g, '') + '.png', fullPage: false }); }
     const jours = await p.$$eval('.jour-groupe .jour-titre', (l) => l.map((x) => x.textContent.trim()));
@@ -95,6 +101,15 @@ let ko = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '❌ ÉCHEC ') + m)
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     // (14/11/2026) « Messages prêts à envoyer » : une tuile par message, à elle et (mineure) à son parent
     const m1 = '.ct-fiche[data-id="t1"] .ct-msg';
+    if (enLigne) {
+      const lienSite = decodeURIComponent(await p.getAttribute('.ct-fiche[data-id="t1"] .ct-msg[data-msg="paiement"] a[data-pour="eleve"]', 'href'));
+      ok(lienSite.includes('https://www.maitreakessemodelmanagement.com/cours-talons?payer=' + 'a'.repeat(36)) && /en ligne \(Wave, Orange Money, MTN, Moov ou carte\)/.test(lienSite) && !lienSite.includes('pay.wave.com'),
+        n + 'paiement en ligne ouvert : « Paiera plus tard » reçoit son lien personnel DU SITE (page de paiement sécurisée)');
+      ok(/en ligne \(lien sécurisé du site\)/.test(await p.textContent('.ct-fiche[data-id="t1"] .ct-msg[data-msg="paiement"]')), n + 'tuile « Lien de paiement » : « en ligne (lien sécurisé du site) »');
+      const lienT2 = decodeURIComponent(await p.getAttribute('.ct-fiche[data-id="t2"] .ct-msg[data-msg="paiement"] a[data-pour="eleve"]', 'href').catch(() => '') || '');
+      ok(!lienT2.includes('payer='), n + '« paiement envoyé, à vérifier » (déjà payé par Wave) : jamais de lien de paiement en ligne (pas de double paiement)');
+      await ctx.close(); continue;
+    }
     const wave = await p.getAttribute(m1 + '[data-msg="paiement"] a[data-pour="eleve"]', 'href');
     ok(/^https:\/\/wa\.me\/2250701020304\?text=/.test(wave) && decodeURIComponent(wave).includes('?amount=250000') && /T_123/.test(t), n + 'lien Wave envoyé sur WhatsApp avec le bon montant ; référence Wave affichée');
     const waveParent = decodeURIComponent(await p.getAttribute(m1 + '[data-msg="paiement"] a[data-pour="parent"]', 'href'));

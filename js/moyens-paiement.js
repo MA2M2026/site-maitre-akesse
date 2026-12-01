@@ -119,6 +119,16 @@
     }
     return libre;
   }
+  // (01/12/2026, paiement en ligne GeniusPay) annonce du paiement sécurisé : les logos des moyens allumés « en ligne »
+  // (simple affichage : la personne choisit son moyen sur la page de paiement) ; cours de talons, puis inscription
+  function enLigne(moyens, montant) {
+    const l = (moyens || []).filter((m) => m.en_ligne);
+    if (!l.length) return '';
+    return '<div class="pp-en-ligne"><p class="pp-en-ligne-titre">🔒 ' + T('Paiement en ligne sécurisé', 'Secure online payment') + '</p>' +
+      '<div class="pp-en-ligne-logos" role="list">' + l.map((m) => '<span role="listitem" title="' + esc(nom(m.code)) + '" aria-label="' + esc(nom(m.code)) + '">' + pastille(m.code) + '</span>').join('') + '</div>' +
+      '<p class="pp-legende">' + T('Touchez « Payer » : la page de paiement sécurisée s’ouvre. Choisissez-y votre moyen et payez ', 'Tap “Pay”: the secure payment page opens. Choose your method there and pay ') +
+      '<b>' + fcfa(montant) + '</b>' + T('. Votre inscription est confirmée dès que le paiement est reçu.', '. Your sign-up is confirmed as soon as the payment is received.') + '</p></div>';
+  }
   // « Copier » : le numéro ou le RIB dans le presse-papiers
   if (doc) doc.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-pp-copier]');
@@ -133,5 +143,5 @@
     else fini(ancienne());
   });
 
-  racine.MoyensPaiement = { NOMS, PREPARES, MOBILE, TOUS, ABR, nom, nomCourt, parLien, grandF, carte, charger, choix, tuiles, consigne };
+  racine.MoyensPaiement = { NOMS, PREPARES, MOBILE, TOUS, ABR, nom, nomCourt, parLien, grandF, carte, charger, choix, tuiles, consigne, enLigne };
 })(typeof window !== 'undefined' ? window : globalThis);

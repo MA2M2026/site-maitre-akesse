@@ -10,7 +10,7 @@
 // (pay_confirmer), sur la réponse que le SERVEUR obtient lui-même de GeniusPay avec la clé secrète : même un avis
 // parfaitement imité ne peut rien valider (il ne fait que déclencher cette vérification).
 // Base : supabase-paiements-en-ligne.sql. Prestataire : api/_geniuspay.js (seul fichier propre à GeniusPay).
-const { SUPABASE_URL, enTetesService, corpsDe, debutRequete, verifierUtilisateur, limiteDebit, lireCorpsBrut, noterAuJournal } = require('./_commun.js');
+const { SUPABASE_URL, enTetesService, corpsDe, debutRequete, verifierUtilisateur, limiteDebit, lireCorpsBrut, noterAuJournal, extraireIp } = require('./_commun.js');
 const GP = require('./_geniuspay.js');
 
 // Adresses de retour après paiement : l'application des mannequins (ou l'aperçu Vercel en mode test)
@@ -20,6 +20,15 @@ function baseRetour(req, env) {
   if (/^(mannequin|www)\.maitreakessemodelmanagement\.com$/.test(hote)) return 'https://' + hote;
   if (env === 'sandbox' && /^[a-z0-9-]+\.vercel\.app$/.test(hote)) return 'https://' + hote;
   return RETOUR_DEFAUT;
+}
+
+// (01/12/2026) cours de talons (page publique du site, sans compte) : retour sur le site, en français ou en anglais
+const SITE_DEFAUT = 'https://www.maitreakessemodelmanagement.com';
+function baseRetourSite(req, env) {
+  const hote = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
+  if (hote === 'www.maitreakessemodelmanagement.com') return 'https://' + hote;
+  if (env === 'sandbox' && /^[a-z0-9-]+\.vercel\.app$/.test(hote)) return 'https://' + hote;
+  return SITE_DEFAUT;
 }
 
 // Appel d'une fonction de la base avec la clé serveur ; erreur lisible (phrase de la base) sinon
@@ -70,6 +79,86 @@ async function creer(req, res) {
     await noterAuJournal('Paiement en ligne : création GeniusPay refusée — ' + String(e.message).slice(0, 200), 'paiement', '/api/paiement');
     res.status(502).json({ error: 'Le paiement en ligne ne répond pas pour l’instant : réessayez dans un instant, ou payez par Wave.' });
   }
+}
+
+// ---------- (01/12/2026, décision de la propriétaire, choix A) paiement en ligne des COURS DE TALONS ----------
+// La page publique enregistre d'abord le dossier (« paiement en cours », invisible pour l'agence), puis demande ici le
+// lien de paiement ; la personne choisit son moyen (Wave, Orange Money, MTN, Moov, carte) sur la page de GeniusPay.
+// Pas de compte : la demande désigne l'inscription par son identifiant (juste après l'envoi, « paiement en cours »
+// seulement), par son lien personnel (jeton, envoyé par l'agence pour « Paiera plus tard ») ou par la référence d'un
+// paiement non abouti (« Réessayer »). La base vérifie tout (supabase-paiement-talons.sql) ; le prix vient d'elle.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const { FORMULES_TALONS } = require('./_commun.js');
+async function talonsPayer(req, res) {
+  const debut = debutRequete(req, res, false); if (!debut) return;
+  const corps = debut.corps;
+  if (await limiteDebit(res, 'paiement-talons', extraireIp(req) || 'ip', 10)) return;
+  const c = GP.config();
+  const inscription = UUID.test(String(corps.inscription || '')) ? String(corps.inscription) : null;
+  if (!c.pret) {
+    // (relecture) le dossier « paiement en cours » qui vient d'arriver passe aussitôt « Paiera plus tard » (visible)
+    if (inscription) await rpc('pay_talons_abandonner', { p_inscription: inscription }).catch(() => null);
+    res.status(503).json({ error: 'Le paiement en ligne n’est pas encore ouvert.', ferme: true }); return;
+  }
+  const jeton = /^[0-9a-f]{36}$/.test(String(corps.jeton || '')) ? String(corps.jeton) : null;
+  const reference = REF_MA2M.test(String(corps.reference || '')) ? String(corps.reference) : null;
+  if (!inscription && !jeton && !reference) { res.status(400).json({ error: 'Lien de paiement invalide : demandez-en un nouveau à l’agence.' }); return; }
+  let prep;
+  try { prep = await rpc('pay_talons_preparer', { p_inscription: inscription, p_jeton: inscription ? null : jeton, p_reference: inscription || jeton ? null : reference, p_env: c.env }); }
+  catch (e) { res.status(e.base ? 400 : 502).json({ error: e.base ? e.message : 'Service momentanément indisponible : réessayez dans un instant.' }); return; }
+  if (prep.lien) { res.status(200).json({ lien: prep.lien, reference: prep.reference, reprise: true }); return; }
+  const base = baseRetourSite(req, c.env) + (corps.langue === 'en' ? '/en' : '') + '/cours-talons.html?paiement=' + encodeURIComponent(prep.reference);
+  const detail = (FORMULES_TALONS[prep.formule] || '') + (prep.formule === 'groupe' ? '' : ', ' + prep.nb_seances + ' séance' + (prep.nb_seances > 1 ? 's' : ''));
+  try {
+    const p = await GP.creerPaiement({
+      reference: prep.reference, montant: prep.montant, moyen: null,   // (la personne choisit sur la page de GeniusPay)
+      description: 'MA2M Academy — Atelier Talons & Élégance' + (detail ? ' (' + detail + ')' : ''),
+      client: { nom: prep.nom, telephone: prep.telephone },
+      retourSucces: base, retourEchec: base + '&retour=echec'
+    });
+    if (p.environnement && p.environnement !== c.env) throw new Error('GeniusPay : environnement ' + p.environnement + ' au lieu de ' + c.env);
+    if (Number.isFinite(p.montant) && p.montant !== prep.montant) throw new Error('GeniusPay : montant ' + p.montant + ' au lieu de ' + prep.montant);
+    await rpc('pay_lien_enregistrer', { p_reference: prep.reference, p_ref_externe: p.refExterne, p_lien: p.lien, p_expire: p.expire });
+    res.status(200).json({ lien: p.lien, reference: prep.reference, reprise: false });
+  } catch (e) {
+    // (le dossier « paiement en cours » passe « Paiera plus tard » : l'agence le voit et relance)
+    await rpc('pay_creation_echouee', { p_reference: prep.reference, p_motif: String(e.message).slice(0, 200) }).catch(() => {});
+    await noterAuJournal('Paiement en ligne (cours de talons) : création GeniusPay refusée — ' + String(e.message).slice(0, 200), 'paiement', '/api/paiement');
+    res.status(502).json({ error: 'Le paiement en ligne ne répond pas pour l’instant.', reference: prep.reference });
+  }
+}
+// Où en est le paiement ? (page de retour : la référence seule ; rien de personnel n'est renvoyé)
+async function talonsEtat(req, res) {
+  const debut = debutRequete(req, res, false); if (!debut) return;
+  if (await limiteDebit(res, 'paiement-talons-etat', extraireIp(req) || 'ip', 30)) return;
+  const reference = String(debut.corps.reference || '');
+  if (!REF_MA2M.test(reference)) { res.status(400).json({ error: 'Référence invalide.' }); return; }
+  try {
+    let e = await rpc('pay_talons_etat', { p_reference: reference });
+    if (!e) { res.status(404).json({ error: 'Paiement introuvable.' }); return; }
+    if (e.statut === 'en_attente' && e.ref_externe && GP.config().pret) {
+      await reverifier(e.ref_externe, reference).catch(() => null);   // GeniusPay muet : on garde « en attente »
+      e = await rpc('pay_talons_etat', { p_reference: reference });
+    }
+    res.status(200).json({ statut: e.statut, montant: e.montant, inscrite: !!e.inscrite, reference: e.reference });
+  } catch (err) { res.status(502).json({ error: 'Service momentanément indisponible : réessayez dans un instant.' }); }
+}
+
+// Le matin (tâche du serveur, api/portail.js) : paiements restés « en attente » revérifiés auprès de GeniusPay, puis
+// dossiers de talons abandonnés rendus visibles (« Paiera plus tard »). Jamais bloquant pour le reste de la tâche.
+async function verifierLeMatin() {
+  const bilan = { verifies: 0, abandonnes: 0 };
+  // (relecture) au plus ~1 minute de vérifications : la tâche du matin a d'autres choses à faire
+  const fin = Date.now() + 60000;
+  const liste = GP.config().pret ? await rpc('pay_a_verifier', { p_limite: 30 }).catch(() => []) : [];
+  for (const t of liste || []) {
+    if (Date.now() > fin) break;
+    if (t.environnement !== GP.config().env) continue;
+    if (await reverifier(t.ref_externe, t.reference).then(() => true, () => false)) bilan.verifies++;
+  }
+  // (même sans clés : un dossier « paiement en cours » ne reste jamais caché)
+  bilan.abandonnes = await rpc('pay_talons_nettoyer', {}).catch(() => 0) || 0;
+  return bilan;
 }
 
 // Revérifier un paiement auprès de GeniusPay et transmettre la réponse à la base (source « verification »)
@@ -140,6 +229,9 @@ module.exports = async function handler(req, res) {
   const action = req.method === 'POST' ? corpsDe(req).action : null;
   if (action === 'creer') { await creer(req, res); return; }
   if (action === 'etat') { await etat(req, res); return; }
+  if (action === 'talons_payer') { await talonsPayer(req, res); return; }
+  if (action === 'talons_etat') { await talonsEtat(req, res); return; }
   res.status(req.method === 'POST' ? 400 : 405).json({ error: req.method === 'POST' ? 'Action inconnue.' : 'Méthode non autorisée.' });
 };
 module.exports.reverifier = reverifier;
+module.exports.verifierLeMatin = verifierLeMatin;

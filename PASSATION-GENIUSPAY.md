@@ -44,7 +44,9 @@ fonction devra être regroupée.
 
 ## 4. Ce qu'il reste à faire (dans l'ordre, une chose à la fois avec la propriétaire)
 
-1. **Clés de test dans Vercel** (variables d'environnement, **Preview seulement** pour l'instant) :
+1. **FAIT le 01/12/2026** : clés Sandbox régénérées, 4 variables en Preview (branche ccr-d5b83eec-pi7wnm), webhook
+   « MA2M Test » créé et actif (adresse de l'aperçu de la branche).
+   **Clés de test dans Vercel** (variables d'environnement, **Preview seulement** pour l'instant) :
    `GENIUSPAY_API_KEY` (clé publique), `GENIUSPAY_API_SECRET` (clé secrète), `GENIUSPAY_ENV` = `sandbox`,
    puis `GENIUSPAY_WEBHOOK_SECRET` (le `whsec_…` donné UNE fois à la création du webhook). Jamais dans le code
    ni dans la conversation. Sans ces clés, le serveur répond « pas encore ouvert » (aucun risque).
@@ -63,11 +65,10 @@ fonction devra être regroupée.
 4. **Rubrique « Finances & Paiements »** dans l'Administration (lecture de `pay_transactions` / `pay_evenements`,
    déjà autorisée par la RLS aux rôles Paiements et Compta) : totaux jour/semaine/mois, brut/frais/net, filtres,
    export CSV/PDF, et la liste des `a_verifier` (paiement en double, montant différent, remboursé).
-5. Même bouton pour **l'inscription** (`js/inscription-simplifiee.js`, 25 000 F) et les **cours de talons**
-   (`js/cours-talons.js`) : il faudra une autre « prestation » côté base (aujourd'hui `pay_transactions.objet` =
-   `mensualite` seulement) et un parcours sans compte pour les talons.
-6. Revérification quotidienne : appeler `pay_a_verifier` + `require('./_paiement.js').reverifier` depuis la tâche
-   du matin (`/api/portail`, cron de vercel.json).
+5. **Cours de talons : FAIT le 01/12/2026** (choix A de la propriétaire, voir README-TECHNIQUE « Étape B ») :
+   `supabase-paiement-talons.sql` (À COLLER par la propriétaire), page, serveur, Administration, essais.
+   Reste : même bouton pour **l'inscription** (`js/inscription-simplifiee.js`, 25 000 F).
+6. Revérification quotidienne : **FAIT le 01/12/2026** (`verifierLeMatin`, appelée par la tâche du matin `/api/portail`).
 7. Comptabilité : la recette arrive aujourd'hui sur le compte du moyen (mobile money) ; prévoir un compte
    « GeniusPay » et les frais.
 8. Avant les vrais paiements : réponse de GeniusPay (retraits sans RCCM, plafonds), contrat relu puis signé, phrase
