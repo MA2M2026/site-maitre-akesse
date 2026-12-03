@@ -1159,6 +1159,9 @@ function prenomAffiche(nomComplet) { return prenomDe(nomComplet).toLowerCase().r
 function numeroWhatsApp(tel) {
   let n = String(tel || '').replace(/[^\d]/g, '');
   if (n.indexOf('00') === 0) n = n.slice(2);
+  // Un numéro ivoirien à neuf chiffres commençant par 1, 5 ou 7 a perdu son zéro initial.
+  if (/^225[157]\d{8}$/.test(n)) return '2250' + n.slice(3);
+  if (!/^\s*(?:\+|00)/.test(String(tel || '')) && /^[157]\d{8}$/.test(n)) return '2250' + n;
   if ((n.length === 10 && n.charAt(0) === '0') || n.length === 8) n = '225' + n; // numéro ivoirien sans indicatif
   return n.length >= 8 ? n : '';
 }

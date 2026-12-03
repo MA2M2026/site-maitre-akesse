@@ -10,7 +10,10 @@ dans `api/_assistant-documents.json`. Après modification d’un PDF public, rel
 `python3 scripts/indexer-documents-assistant.py` avec Poppler. La fiche des frais Academy
 est remise après l’envoi de la candidature selon le parcours existant. L’assistant lit les
 profils et mensurations de The Book public pour les demandes de casting client et fournit
-des liens vers les fiches publiées. La réservation suit le formulaire Sélection du site. `test-assistant-accueil.js` simule l’API, sans envoi réel.
+des liens vers les fiches publiées. La réservation suit le formulaire Sélection du site.
+`supabase-assistant-suivi.sql` active la consultation des échanges et des demandes de rappel
+dans Administration → Messages → Assistant MA2M. Le visiteur fournit le nom et le numéro
+WhatsApp uniquement dans le formulaire de rappel. `test-assistant-accueil.js` simule l’API, sans envoi réel.
 
 > **19/10/2026 (après-midi) — Administration v2.4, étape 1 en construction** (cahier v2.3 + mise à
 > jour v2.4 validée par la propriétaire, document confidentiel hors du dépôt). Adresse séparée

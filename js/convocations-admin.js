@@ -81,9 +81,23 @@ window.demarrerConvocationsPanneau = function () {
     }
     return liste;
   }
+  // Conserver le numéro complet déjà connu quand seule une ancienne copie du même numéro a été tronquée.
+  function telephoneDeConvocation(actuel, copie) {
+    var numero = numeroWhatsApp(actuel);
+    var ancien = numeroWhatsApp(copie);
+    if (/^225\d{8}$/.test(numero) && /^2250[157]\d{8}$/.test(ancien) && numero.slice(-8) === ancien.slice(-8)) return copie;
+    return actuel || copie || null;
+  }
+
+  function numeroConvocation(telephone) {
+    var numero = numeroWhatsApp(telephone);
+    if (numero.startsWith('225') && numero.length !== 13) return '';
+    return numero;
+  }
+
   // ce qui est déjà enregistré pour ce participant : lien personnel et réponse
   function avecSauve(pers, sauve) {
-    if (sauve) { pers.participant_id = sauve.id; pers.jeton = sauve.jeton; pers.reponse = sauve.reponse; pers.repondu_le = sauve.repondu_le; }
+    if (sauve) { pers.telephone = telephoneDeConvocation(pers.telephone, sauve.telephone); pers.participant_id = sauve.id; pers.jeton = sauve.jeton; pers.reponse = sauve.reponse; pers.repondu_le = sauve.repondu_le; }
     return pers;
   }
   // Personne du carnet (mannequin de l'agence sans compte, ou extérieure) : elle-même (si elle a
@@ -328,7 +342,7 @@ window.demarrerConvocationsPanneau = function () {
     return maj;
   }
   function lienTournee(tournee, p, pers) {
-    var num = pers.jeton && numeroWhatsApp(pers.telephone);
+    var num = pers.jeton && numeroConvocation(pers.telephone);
     return num ? 'https://wa.me/' + num + '?text=' + encodeURIComponent(texteLienRassurant(TOURNEES[tournee].message(p, pers))) : null;
   }
   function ajouterTournee(tournee, groupe, boite, p, personnes, envois, toutOuvert, liste, faitesIci) {
@@ -411,7 +425,7 @@ window.demarrerConvocationsPanneau = function () {
   // lien wa.me avec le message de cette personne ('' sans numéro utilisable)
   function lienWhatsApp(e) {
     var pers = personnes.find(function (x) { return x.participant_id === e.participant_id; });
-    var num = pers && numeroWhatsApp(pers.telephone);
+    var num = pers && numeroConvocation(pers.telephone);
     return num ? 'https://wa.me/' + num + '?text=' + encodeURIComponent(texteLienRassurant(messageConvocation(projet, pers, e.sorte).texte)) : '';
   }
   function bouton(texte, action) {
@@ -505,7 +519,7 @@ window.demarrerConvocationsPanneau = function () {
       var lignes = [];
       choisis.forEach(function (pers) {
         canaux.forEach(function (canal) {
-          if (canal === 'email' ? !pers.email : !(pers.telephone && numeroWhatsApp(pers.telephone))) return;
+          if (canal === 'email' ? !pers.email : !(pers.telephone && numeroConvocation(pers.telephone))) return;
           var base = { projet_id: projet.id, participant_id: pers.participant_id, canal: canal, tentatives: 0, envoye_le: null, erreur: null };
           lignes.push(Object.assign({}, base, { sorte: sorte, prevu_le: (maintenant ? new Date() : prevu).toISOString(),
             statut: maintenant ? (canal === 'email' ? 'en_cours' : 'a_faire') : 'programme',
@@ -600,7 +614,7 @@ window.demarrerConvocationsPanneau = function () {
       var rr = await sb.rpc('places_contacts_registre', { p_ids: lies.slice(i, i + 500).map(function (c) { return c.mannequin_id; }) });
       (rr.data || []).forEach(function (m) {
         var c = carnet.find(function (x) { return x.mannequin_id === m.mannequin_id; });
-        if (c) Object.assign(c, { telephone: m.phone || c.telephone, email: m.contact_email || c.email, parent_nom: m.parent_nom, parent_telephone: m.parent_telephone, date_naissance: m.date_naissance });
+        if (c) Object.assign(c, { telephone: telephoneDeConvocation(m.phone, c.telephone), email: m.contact_email || c.email, parent_nom: m.parent_nom, parent_telephone: m.parent_telephone, date_naissance: m.date_naissance });
       });
     }
     if (projet !== p) return;

@@ -89,21 +89,24 @@
       <button type="button" class="ma2m-close" data-bouton-libre aria-label="${choisir('Fermer la discussion', 'Close chat')}">&times;</button>
     </header>
     <div class="ma2m-messages" id="ma2m-messages" role="log" aria-label="Messages"></div>
-    <div class="ma2m-contact-box" id="ma2m-contact-box" hidden>
+    <form class="ma2m-contact-box" id="ma2m-contact-box" hidden>
       <div class="ma2m-contact-title">${choisir('Souhaitez-vous qu’un responsable vous recontacte ?', 'Would you like someone from our team to contact you?')}</div>
       <div class="ma2m-contact-row">
-        <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="${choisir('Votre nom', 'Your name')}" aria-label="${choisir('Votre nom', 'Your name')}" autocomplete="name" />
-        <input type="text" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="${choisir('WhatsApp ou e-mail', 'WhatsApp or email')}" aria-label="${choisir('Téléphone, WhatsApp ou e-mail', 'Phone, WhatsApp or email')}" />
+        <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="${choisir('Votre nom', 'Your name')}" aria-label="${choisir('Votre nom', 'Your name')}" autocomplete="name" required maxlength="120" />
+        <input type="tel" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="${choisir('Numéro WhatsApp', 'WhatsApp number')}" aria-label="${choisir('Numéro WhatsApp', 'WhatsApp number')}" autocomplete="tel" required maxlength="35" />
       </div>
-    </div>
+      <button type="submit" class="ma2m-rappel" data-bouton-libre>${choisir('Demander un rappel sur WhatsApp', 'Request a WhatsApp follow-up')}</button>
+      <p class="ma2m-contact-etat" role="status"></p>
+    </form>
     <form class="ma2m-form" id="ma2m-form">
-      <input type="text" class="ma2m-input" id="ma2m-input" placeholder="${choisir('Écrivez votre message…', 'Type your message…')}" aria-label="${choisir('Votre message', 'Your message')}" autocomplete="off" required />
+      <textarea rows="2" class="ma2m-input" id="ma2m-input" placeholder="${choisir('Écrivez votre message…', 'Type your message…')}" aria-label="${choisir('Votre message', 'Your message')}" autocomplete="off" maxlength="8000" required></textarea>
       <button type="submit" class="ma2m-send" id="ma2m-send" data-bouton-libre aria-label="${choisir('Envoyer le message', 'Send message')}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m5 12 15-7-5 15-3-7-7-1Zm7 1 8-8"/>
         </svg>
       </button>
     </form>
+    <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
   `;
 
   document.body.appendChild(launcher);
@@ -197,7 +200,7 @@
     for (const message of conversation.messages) {
       appendMessage(message.role, message.text, message.profils);
     }
-    contactBoxEl.hidden = !conversation.escalated;
+    contactBoxEl.hidden = !conversation.escalated || conversation.contactEnvoye;
   }
 
   afficherConversation();
@@ -236,22 +239,47 @@
 
   if (demandeDirecte) setOpen(true);
 
+  contactBoxEl.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const bouton = contactBoxEl.querySelector('button');
+    const etat = contactBoxEl.querySelector('[role="status"]');
+    if (bouton.disabled) return;
+    bouton.disabled = true;
+    etat.textContent = choisir('Envoi de la demande…', 'Sending your request…');
+    try {
+      const reponse = await fetch('/api/chat', {
+        method: 'POST',
+        signal: AbortSignal.timeout(12000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'rappel',
+          sessionId: conversation.id,
+          contact: { name: contactNameEl.value, phone: contactPhoneEl.value }
+        })
+      });
+      if (reponse.status === 400) {
+        etat.textContent = choisir('Indiquez votre nom et un numéro WhatsApp complet, avec l’indicatif si besoin.', 'Enter your name and full WhatsApp number, including the country code if needed.');
+        return;
+      }
+      if (!reponse.ok) throw new Error('Échec du rappel');
+      conversation.contactEnvoye = true;
+      enregistrerConversation();
+      contactBoxEl.reset();
+      etat.textContent = choisir('Votre demande a été transmise à l’équipe MA2M.', 'Your request has been sent to the MA2M team.');
+      contactBoxEl.querySelectorAll('input, button').forEach((element) => { element.hidden = true; });
+    } catch (_) {
+      etat.textContent = choisir('La demande n’a pas abouti. Vous pouvez réessayer.', 'The request could not be sent. Please try again.');
+    } finally {
+      bouton.disabled = false;
+    }
+  });
+
   formEl.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (isSending) return;
 
     const text = inputEl.value.trim();
     if (!text) return;
-
-    const contactName = contactNameEl.value.trim();
-    const contactPhone = contactPhoneEl.value.trim();
-    const contact =
-      contactName || contactPhone
-        ? {
-            name: contactName || null,
-            phone: contactPhone || null
-          }
-        : null;
 
     isSending = true;
     inputEl.focus();
@@ -280,8 +308,7 @@
           message: text,
           page: pageSource.pathname + pageSource.search,
           history: messagesPrecedents,
-          sessionId: conversation.id,
-          contact
+          sessionId: conversation.id
         })
       });
 
@@ -296,7 +323,7 @@
       } else {
         if (data.escalated) {
           conversation.escalated = true;
-          contactBoxEl.hidden = false;
+          contactBoxEl.hidden = !!conversation.contactEnvoye;
         }
         ajouterAuFil('assistant', data.reply, data.profils);
       }

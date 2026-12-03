@@ -183,7 +183,7 @@ body:has(.menu-overlay.active) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
   font-size: 13px;
 }
 
-#ma2m-assistant-panel input {
+#ma2m-assistant-panel :is(input, textarea) {
   --surface: #ffffff;
   --encre: #28211e;
   --lignes: var(--chat-line);
@@ -196,7 +196,7 @@ body:has(.menu-overlay.active) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
   font-size: 16px;
 }
 
-#ma2m-assistant-panel input::placeholder {
+#ma2m-assistant-panel :is(input, textarea)::placeholder {
   color: #695d54;
   opacity: 1;
 }
@@ -286,4 +286,43 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
 
 #ma2m-assistant-panel .ma2m-suggestions button:hover {
   background: #f0e2cc;
+}
+
+#ma2m-assistant-panel textarea {
+  resize: none;
+  max-height: 94px;
+  line-height: 1.35;
+}
+
+#ma2m-assistant-panel .ma2m-rappel {
+  margin-top: 7px;
+  padding: 7px 9px;
+  border: 1px solid var(--chat-line);
+  border-radius: 8px;
+  background: #fffdfa;
+  color: #68442b;
+  cursor: pointer;
+}
+
+#ma2m-assistant-panel .ma2m-contact-etat {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+#ma2m-assistant-panel .ma2m-contact-etat:empty {
+  display: none;
+}
+
+#ma2m-assistant-panel .ma2m-confidentialite {
+  margin: 0;
+  padding: 0 12px 9px;
+  background: #fffaf3;
+  color: #695d54;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+#ma2m-assistant-panel .ma2m-confidentialite a {
+  color: #68442b;
+  text-decoration: underline;
 }

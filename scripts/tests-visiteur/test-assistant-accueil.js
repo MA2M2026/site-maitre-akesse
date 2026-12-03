@@ -34,6 +34,7 @@ async function main() {
       let request;
       await page.route('**/api/chat', (route) => {
         request = route.request().postDataJSON();
+        if (request.action === 'rappel') return route.fulfill({ json: { ok: true } });
         return route.fulfill({ json: {
           reply: request.message === 'Comment postuler ?' ? '**Réponse de contrôle.**' : 'Voici le lien : https://www.maitreakessemodelmanagement.com/cours-talons.',
           escalated: true,
@@ -61,13 +62,28 @@ async function main() {
       if (process.env.CAPTURES) {
         await page.screenshot({ path: path.join(process.env.CAPTURES, 'ma2m-assistant-' + width + '.png') });
       }
-      await panel.getByRole('textbox', { name: 'Votre message' }).fill('Comment postuler ?');
+      const saisie = panel.getByRole('textbox', { name: 'Votre message' });
+      await saisie.fill('Comment');
+      await saisie.press('Enter');
+      await saisie.pressSequentially('postuler ?');
+      assert.equal(await saisie.inputValue(), 'Comment\npostuler ?');
+      assert.equal(request, undefined);
+      await saisie.fill('Comment postuler ?');
       await panel.getByRole('button', { name: 'Envoyer le message' }).click();
       await panel.getByText('Réponse de contrôle.').waitFor();
       assert.equal(request.message, 'Comment postuler ?');
       assert.equal(await panel.getByRole('link', { name: 'Profil de contrôle · 175 cm' }).getAttribute('href'),
         'https://www.maitreakessemodelmanagement.com/book/profil-controle');
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), true);
+      const rappel = panel.getByRole('button', { name: 'Demander un rappel sur WhatsApp' });
+      await rappel.click();
+      assert.equal(request.action, undefined);
+      await panel.getByRole('textbox', { name: 'Votre nom' }).fill('Visiteur de test');
+      await panel.getByRole('textbox', { name: 'Numéro WhatsApp' }).fill('+225 07 00 00 00 01');
+      await rappel.click();
+      await panel.getByText('Votre demande a été transmise à l’équipe MA2M.').waitFor();
+      assert.equal(request.action, 'rappel');
+      assert.equal(request.contact.phone, '+225 07 00 00 00 01');
       await close.click();
       await launcher.click();
       assert.equal(await panel.getByText('Réponse de contrôle.').isVisible(), true);
