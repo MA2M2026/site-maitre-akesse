@@ -5,16 +5,24 @@ const CACHE_MS = 3 * 60 * 1000;
 const cache = new Map();
 
 const THEMES = [
-  [/adresse|situe|localis|ou etes|where|location|riviera|contact|horaire|opening/, ['/contact', '/qui-sommes-nous']],
-  [/casting|audition|selection|postuler|apply/, ['/candidature', '/integrer-agence']],
-  [/academ|formation|training|apprendre|recyclage|cours|frais d.inscription|fiche d.inscription/, ['/academie', '/integrer-agence']],
-  [/talon|heel|posture|atelier|workshop/, ['/cours-talons']],
-  [/represent|agence|agency|carriere|career/, ['/representation', '/integrer-agence']],
-  [/mannequin|model|book|portfolio|compcard/, ['/mannequins']],
-  [/actualit|news|evenement|event|agenda|defile|show/, ['/actualites', '/evenements', '/agenda']],
-  [/prestation|service|booking|recrut|marque|brand|devis|partner/, ['/services', '/partenaires']],
-  [/privac|confidential|donnees|legal/, ['/politique-confidentialite', '/mentions-legales']]
+  [/\b(?:integrer|rejoindre) (?:l agence|votre agence|l equipe)|join (?:the|your) agency/, ['/integrer-agence', '/academie', '/representation']],
+  [/\b(?:cours de talons|talons?|heels?|posture)\b/, ['/cours-talons']],
+  [/\b(?:reserver|booker|booking|recruteur|brief|selection de profils)\b|book (?:a|the) model/, ['/selection', '/mannequins', '/services']],
+  [/\b(?:represent\w*|talent network|gestion de carriere)\b/, ['/representation', '/integrer-agence']],
+  [/\b(?:academ\w*|formations?|training|apprendre|recyclage)\b|fiche d inscription/, ['/academie', '/integrer-agence']],
+  [/\b(?:castings?|auditions?|postuler|apply)\b/, ['/candidature', '/integrer-agence']],
+  [/\b(?:actualites?|news|evenements?|events?|agenda|defile|show)\b/, ['/evenements', '/actualites', '/agenda']],
+  [/\b(?:mannequins?|models?|book|portfolio|compcard)\b/, ['/mannequins']],
+  [/\b(?:adresse|situe\w*|localis\w*|where|location|riviera|contact|horaires?|opening)\b|ou etes/, ['/contact', '/qui-sommes-nous']],
+  [/\b(?:prestations?|services?|marques?|brand|devis|partners?)\b/, ['/services', '/partenaires']],
+  [/\b(?:privacy|confidential\w*|donnees|legal)\b/, ['/politique-confidentialite', '/mentions-legales']]
 ];
+
+function destinationsPour(texte) {
+  const demande = normaliser(texte).replace(/[’']/g, ' ');
+  const themes = THEMES.filter(([mots]) => mots.test(demande));
+  return [...themes.map(([, liens]) => liens[0]), ...themes.flatMap(([, liens]) => liens.slice(1))];
+}
 
 function normaliser(texte) {
   return texte.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -72,30 +80,29 @@ function castingsPublies(html) {
   if (!bloc) return 'État actuel des castings indisponible.';
   const projets = JSON.parse(bloc).projets;
   if (!Array.isArray(projets)) return 'État actuel des castings indisponible.';
-  if (!projets.length) return 'Aucun casting ouvert sur cette page.';
+  if (!projets.length) return 'Aucun casting pour un événement ou un projet n’est annoncé comme ouvert sur cette page.';
   return 'Castings publiés comme ouverts : ' + projets.slice(0, 10).map((projet) =>
     [projet.nom, projet.date_casting, projet.lieu, projet.description].filter((champ) => typeof champ === 'string').join(' — ')
   ).join('\n');
 }
 
-async function contexteSite(message, pageActuelle) {
+async function contexteSite(message, pageActuelle, demandesPrecedentes = []) {
   const plan = await lire('/sitemap.xml', 'xml').catch(() => '');
   const pages = pagesPubliques(plan);
   const demande = normaliser(message);
-  const themes = THEMES.filter(([mots]) => mots.test(demande));
-  const destinations = themes.map(([, liens]) => liens[0]);
-  destinations.push(...themes.flatMap(([, liens]) => liens.slice(1)));
+  const chemins = new Set();
   for (const page of pages) {
     const slug = page.match(/\/book\/([a-z0-9-]+)$/)?.[1];
-    if (slug && demande.includes(slug.replace(/-/g, ' '))) destinations.unshift(page);
+    if (slug && demande.includes(slug.replace(/-/g, ' '))) chemins.add(page);
   }
-  const chemins = new Set();
+  for (const chemin of destinationsPour(message)) chemins.add(chemin);
+  for (const texte of demandesPrecedentes.slice(-4).reverse()) {
+    for (const chemin of destinationsPour(texte)) chemins.add(chemin);
+  }
   if (typeof pageActuelle === 'string') {
     const canonique = pageActuelle.replace(/\.html(?=\?|$)/, '').replace(/\/index(?=\?|$)/, '/');
     if (pages.has(canonique)) chemins.add(canonique);
   }
-  // Ces parcours publics restent utilisables si le plan du site est momentanément indisponible.
-  for (const chemin of destinations) chemins.add(chemin);
   chemins.add('/parcours');
   chemins.add('/qui-sommes-nous');
   const extraits = await Promise.all([...chemins].slice(0, 5).map(async (chemin) => {
