@@ -189,7 +189,8 @@ async function chercherMannequins(message, historique) {
         if (noms.length || /\b(?:hommes|femmes|mannequins|profils)\b/.test(normaliser(precedent))) break;
       }
     }
-    if (!noms.length) return suivi ? { disponible: true, type: 'precision', profils: [] } : null;
+    if (!noms.length) return suivi && /\b(?:mannequins?|models?|book|mensurations?|fiche de)\b/.test(echanges)
+      ? { disponible: true, type: 'precision', profils: [] } : null;
     return { disponible: true, type: 'fiche', total: noms.length, profils: noms.slice(0, 12).map(fichePublique) };
   }
 

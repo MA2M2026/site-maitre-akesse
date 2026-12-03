@@ -59,6 +59,7 @@ global.fetch = async (url, options) => {
   assert.equal(osiris.profils[0].poitrine, 100);
   const relance = await contexteSite.chercherMannequins('Envoie-moi sa fiche', ['Parle-moi d’Osiris']);
   assert.equal(relance.profils[0].lien, origine + '/book/osiris-n-goran');
+  assert.equal(await contexteSite.chercherMannequins('Envoie-moi sa fiche', ['Quels sont les cours de l’Academy ?']), null);
   const inconnue = await contexteSite.chercherMannequins('Je veux sa fiche de Xavier', ['Parle-moi d’Osiris']);
   assert.equal(inconnue.type, 'precision');
   const exacts = await contexteSite.chercherMannequins('Je cherche des mannequins hommes de 1m85', []);
