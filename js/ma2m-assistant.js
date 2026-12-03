@@ -341,6 +341,12 @@
           afficherRappel(true);
         }
         ajouterAuFil('assistant', data.reply, data.profils);
+        if (data.historiqueEnregistre === false) {
+          appendMessage('bot', choisir(
+            'Cet échange n’a pas pu être enregistré dans l’historique de l’agence.',
+            'This exchange could not be saved in the agency’s history.'
+          ));
+        }
       }
     } catch (erreur) {
       loadingDiv.remove();

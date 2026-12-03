@@ -1,5 +1,6 @@
 const { createHash } = require('node:crypto');
 const contexteSite = require('./_assistant-site');
+const { SUPABASE_URL, cleService, enTetesService, noterAuJournal } = require('./_commun');
 const { numeroWhatsAppMa2m } = require('../js/messages-mensualites');
 
 const SYSTEM_INSTRUCTION = `
@@ -87,25 +88,23 @@ function shouldEscalate(userMessage, assistantReply, explicitEscalate) {
   return keywords.some((kw) => text.includes(kw));
 }
 
-async function insertSupabaseRow(supabaseUrl, serviceRoleKey, table, payload, unique = false) {
-  const baseUrl = supabaseUrl.replace(/\/+$/, '');
-  const response = await fetch(`${baseUrl}/rest/v1/${table}`, {
+async function insertSupabaseRow(table, payload, unique = false) {
+  const response = await fetch(SUPABASE_URL + '/rest/v1/' + table, {
     method: 'POST',
+    signal: AbortSignal.timeout(5000),
     headers: {
+      ...enTetesService(),
       'Content-Type': 'application/json',
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-      Prefer: unique ? 'resolution=ignore-duplicates,return=representation' : 'return=representation'
+      Prefer: unique ? 'resolution=ignore-duplicates,return=minimal' : 'return=minimal'
     },
     body: JSON.stringify(payload)
   });
 
   if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Supabase ${table} error (${response.status}): ${errText}`);
+    const detail = await response.json().catch(() => null);
+    const code = /^[A-Z0-9_]{1,20}$/.test(detail?.code || '') ? ' ' + detail.code : '';
+    throw new Error(`Supabase ${table} HTTP ${response.status}${code}`);
   }
-
-  return response.json();
 }
 
 module.exports = async function handler(req, res) {
@@ -125,10 +124,7 @@ module.exports = async function handler(req, res) {
   const model = !configuredModel || configuredModel === 'gemini-2.5-flash-lite'
     ? 'gemini-3.5-flash-lite'
     : configuredModel;
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!supabaseUrl || !supabaseServiceRoleKey) {
+  if (!cleService()) {
     return res.status(500).json({
       error: 'Configuration serveur incomplète (variables d’environnement manquantes).'
     });
@@ -152,7 +148,7 @@ module.exports = async function handler(req, res) {
       // Le même rappel ne crée qu’une entrée, même après un double clic ou une réponse réseau perdue.
       const hex = createHash('sha256').update('ma2m:rappel-whatsapp:' + sessionId).digest('hex').slice(0, 32);
       const id = hex.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
-      await insertSupabaseRow(supabaseUrl, supabaseServiceRoleKey, 'assistant_escalades', {
+      await insertSupabaseRow('assistant_escalades', {
         id,
         session_id: sessionId,
         motif: 'rappel_whatsapp',
@@ -237,20 +233,26 @@ module.exports = async function handler(req, res) {
 
     const escalated = body.escalate === true || (!resultats && shouldEscalate(message, reply, false));
 
+    let historiqueEnregistre = true;
     try {
       const creeLe = new Date();
-      await insertSupabaseRow(supabaseUrl, supabaseServiceRoleKey, 'assistant_conversations', [
+      await insertSupabaseRow('assistant_conversations', [
         { session_id: sessionId, role: 'user', contenu: message.slice(0, 8000), cree_le: creeLe.toISOString() },
         { session_id: sessionId, role: 'model', contenu: reply.slice(0, 8000), cree_le: new Date(creeLe.getTime() + 1).toISOString() }
       ]);
-    } catch (_) {
-      console.error('Impossible d’enregistrer la conversation de l’assistant.');
+    } catch (erreur) {
+      historiqueEnregistre = false;
+      const diagnostic = /^Supabase assistant_conversations HTTP \d{3}(?: [A-Z0-9_]+)?$/.test(erreur.message)
+        ? erreur.message : 'Écriture des échanges indisponible';
+      console.error(diagnostic);
+      await noterAuJournal(diagnostic, 'assistant', '/api/chat');
     }
 
     return res.status(200).json({
       reply,
       sessionId,
       escalated,
+      historiqueEnregistre,
       profils: resultats?.profils || []
     });
   } catch (error) {
