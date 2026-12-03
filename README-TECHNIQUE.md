@@ -17,7 +17,8 @@ distingués dans l’en-tête Server-Timing de l’API. Une indisponibilité de 
 est renvoyée avec un court message de réessai.
 `supabase-assistant-suivi.sql` active la consultation des échanges et des demandes de rappel
 dans Administration → Messages → Assistant MA2M. Le visiteur fournit le nom et le numéro
-WhatsApp uniquement dans le formulaire de rappel. `test-assistant-accueil.js` simule l’API, sans envoi réel.
+WhatsApp uniquement en ouvrant « Parler à un agent ». La fenêtre de rappel
+se ferme après l’enregistrement de la demande. `test-assistant-accueil.js` simule l’API, sans envoi réel.
 
 > **19/10/2026 (après-midi) — Administration v2.4, étape 1 en construction** (cahier v2.3 + mise à
 > jour v2.4 validée par la propriétaire, document confidentiel hors du dépôt). Adresse séparée

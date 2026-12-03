@@ -55,7 +55,7 @@ async function main() {
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), true);
       assert.equal(await panel.getByRole('textbox', { name: 'Numéro WhatsApp' }).isVisible(), true);
       assert.equal(request, undefined);
-      await boutonAgent.click();
+      await panel.getByRole('button', { name: 'Annuler' }).click();
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
       const bounds = await panel.boundingBox();
       const cookies = await page.getByRole('dialog', { name: 'Cookies' }).boundingBox();
@@ -82,7 +82,8 @@ async function main() {
       assert.equal(request.message, 'Comment postuler ?');
       assert.equal(await panel.getByRole('link', { name: 'Profil de contrôle · 175 cm' }).getAttribute('href'),
         'https://www.maitreakessemodelmanagement.com/book/profil-controle');
-      assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), true);
+      assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
+      await boutonAgent.click();
       const rappel = panel.getByRole('button', { name: 'Demander un rappel sur WhatsApp' });
       await rappel.click();
       assert.equal(request.action, undefined);
@@ -91,6 +92,8 @@ async function main() {
       await rappel.click();
       await panel.getByText('Votre demande a été transmise à l’équipe MA2M.').waitFor();
       assert.equal(request.action, 'rappel');
+      assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
+      assert.equal(await panel.getByRole('textbox', { name: 'Votre message' }).isVisible(), true);
       assert.equal(request.contact.phone, '+225 07 00 00 00 01');
       await close.click();
       await launcher.click();
@@ -137,6 +140,10 @@ async function main() {
       await autre.getByRole('textbox', { name: 'Votre nom' }).fill('Contact fictif');
       await autre.getByRole('textbox', { name: 'Numéro WhatsApp' }).fill('+225 01 11 22 33 44');
       assert.equal(envois.length, 0);
+      await autre.getByRole('button', { name: 'Demander un rappel sur WhatsApp' }).click();
+      await autre.getByText('Votre demande a été transmise à l’équipe MA2M.').waitFor();
+      assert.equal(envois.length, 1);
+      assert.equal(await autre.getByRole('textbox', { name: 'Numéro WhatsApp' }).isVisible(), false);
       await autre.getByRole('textbox', { name: 'Votre message' }).fill('Où ont lieu les cours ?');
       await autre.getByRole('button', { name: 'Envoyer le message' }).click();
       await autre.getByText('Réponse de test.').waitFor();
