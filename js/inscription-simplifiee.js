@@ -79,6 +79,7 @@
     etapes(3);
     return '<div class="inn-carte"><div><div class="inn-surtitre">' + T('Étape 2 sur 3', 'Step 2 of 3') + '</div><h2>' + T('Règlement et paiement', 'Rules and payment') + '</h2></div>' +
       (E.note ? '<a class="btn" href="' + esc(E.note) + '" target="_blank" rel="noopener">' + T('Lire la note d’information de MA2M Academy (PDF)', 'Read the MA2M Academy information note (PDF)') + '</a>' : '') +
+      '<p>' + T('Contact de l’agence', 'Agency contact') + ' · <span class="ma2m-mobiles"><a href="tel:+2250545656687">+225 05 45 65 66 87</a> / <a href="tel:+2250141981386">01 41 98 13 86</a></span></p>' +
       (mineur() ? '<label class="inn-case" for="inn-parent"><input id="inn-parent" type="checkbox"' + (E.parent ? ' checked' : '') + '><span>' +
         T('Je suis ' + esc(E.c.parent_nom) + ', parent ou tuteur légal, et j’autorise cette inscription.', 'I am ' + esc(E.c.parent_nom) + ', parent or legal guardian, and I authorise this registration.') + '</span></label>' : '') +
       '<label class="inn-case" for="inn-regl"><input id="inn-regl" type="checkbox"' + (E.reglement ? ' checked' : '') + '><span>' + T('J’ai lu et j’accepte le règlement de l’agence.', 'I have read and accept the agency’s rules.') + '</span></label>' +

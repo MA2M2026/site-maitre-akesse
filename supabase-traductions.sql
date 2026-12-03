@@ -86,7 +86,7 @@ Models: @bolli_emmanuella
 
 Booking model:
 E-mail: infos.ma2m@gmail.com 
-Tel: 0545656687/ 2122803580', '@jncc_2024
+Tel: 05 45 65 66 87 / 01 41 98 13 86 / 2122803580', '@jncc_2024
 The 10th anniversary of #JNCC has just closed with a sumptuous runway show at the CACAO FASHION SHOW, held over 2 days of festivities.
 2 days of fashion, 2 days of creativity in which the designers'' talent shone through.
 The CACAO FASHION SHOW took place on 2 and 3 September at @parcdesexpositions_abidjan.
@@ -107,7 +107,7 @@ Models: @bolli_emmanuella
 
 Model booking:
 Email: infos.ma2m@gmail.com
-Phone: 0545656687 / 2122803580'),
+Phone: 05 45 65 66 87 / 01 41 98 13 86 / 2122803580'),
   ('✨ LINGERIE AFRICA – 2ᵉ ÉDITION ✨', '✨ LINGERIE AFRICA, 2ND EDITION ✨'),
   ('<h2>✨ <strong>LINGERIE AFRICA – 2ᵉ ÉDITION</strong> ✨</h2><p><br></p><h2>Le rendez-vous incontournable de l’industrie de la lingerie africaine revient pour sa <strong>2ᵉ édition</strong> !</h2><p><br></p><h2>🗓️ <strong>Dates : 27 &amp; 28 novembre 2026</strong></h2><h2> 📍 <strong>Lieu : Sofitel Abidjan Hôtel Ivoire – Abidjan, Côte d’Ivoire</strong></h2><p><br></p><h3>Venez découvrir, rencontrer et échanger avec les acteurs majeurs de l’univers de la lingerie africaine lors de ce salon dédié à une industrie en pleine évolution.</h3><h3>🌍 <em>Lingerie Africa</em>, c’est la plateforme d’opportunités, de découvertes et de réseautage pour les professionnels, marques, créateurs et passionnés du secteur.</h3><p><br></p><h3>🔗 <strong>Site web :</strong> www.salonlingerieafrique.com</h3><h3> 📞 <strong>Contact :</strong> +225 07 18 256 928</h3><h3>👉 <strong>Rendez-vous les 27 &amp; 28 novembre 2026 au Sofitel Abidjan Hôtel Ivoire !</strong></h3><p><br></p><h2>#LingerieAfrica #SalonLingerieAfrique #Lingerie #ModeAfricaine #IndustrieAfricaine #MadeInAfrica #Abidjan #CotedIvoire #Evenement2026 #LingerieAfricaine</h2><p><br></p><p><br></p><p><br></p><p><br></p>', '<h2>✨ <strong>LINGERIE AFRICA, 2ND EDITION</strong> ✨</h2><p><br></p><h2>The must-attend event of the African lingerie industry is back for its <strong>2nd edition</strong>!</h2><p><br></p><h2>🗓️ <strong>Dates: 27 &amp; 28 November 2026</strong></h2><h2> 📍 <strong>Venue: Sofitel Abidjan Hôtel Ivoire, Abidjan, Côte d’Ivoire</strong></h2><p><br></p><h3>Come and discover, meet and talk with the key players of the African lingerie world at this trade show dedicated to a fast-growing industry.</h3><h3>🌍 <em>Lingerie Africa</em> is the platform for opportunities, discoveries and networking for professionals, brands, designers and enthusiasts of the sector.</h3><p><br></p><h3>🔗 <strong>Website:</strong> www.salonlingerieafrique.com</h3><h3> 📞 <strong>Contact:</strong> +225 07 18 256 928</h3><h3>👉 <strong>See you on 27 &amp; 28 November 2026 at the Sofitel Abidjan Hôtel Ivoire!</strong></h3><p><br></p><h2>#LingerieAfrica #SalonLingerieAfrique #Lingerie #ModeAfricaine #IndustrieAfricaine #MadeInAfrica #Abidjan #CotedIvoire #Evenement2026 #LingerieAfricaine</h2>'),
   ('CASTING GTCO FSHN WKND', 'GTCO FSHN WKND CASTING'),

@@ -69,7 +69,7 @@ window.CarteMannequin = (function () {
   // la catégorie au féminin sur la carte (« Professionnel » enregistré → « Professionnelle »)
   const categorieCarte = (c) => (c === 'Professionnel' ? 'Professionnelle' : c || 'New Face');
   const SITE = (typeof MA2M_SITE !== 'undefined' ? MA2M_SITE : 'https://www.maitreakessemodelmanagement.com');
-  const TELEPHONE = (typeof MA2M_TELEPHONES !== 'undefined' ? MA2M_TELEPHONES[MA2M_TELEPHONES.length - 1] : '+225 05 45 65 66 87');
+  const TELEPHONE = (typeof MA2M_TELEPHONES !== 'undefined' ? MA2M_TELEPHONES.slice(1).join(' / ') : '+225 05 45 65 66 87 / +225 01 41 98 13 86');
   const dateCourte = (iso) => {
     const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     const m = /^(\d{4})-(\d{2})/.exec(String(iso || '')); return m ? MOIS[+m[2] - 1] + ' ' + m[1] : '';
@@ -152,7 +152,7 @@ window.CarteMannequin = (function () {
     texte(ctx, d.lienBook ? 'sur le site de l’agence.' : 's’ouvre.', tx, 85 * u, SANS(300, 10), ROSE_CLAIR, 0);
     texte(ctx, 'BOOKING', tx, 104 * u, SANS(500, 6.5), '#FFFFFF', 0.24 * 6.5);
     texte(ctx, 'Uniquement par l’agence', tx, 118 * u, SANS(300, 10), ROSE_CLAIR, 0);
-    texte(ctx, TELEPHONE, tx, 133 * u, SANS(300, 10), ROSE_CLAIR, 0);
+    texte(ctx, TELEPHONE, tx, 133 * u, SANS(300, 8), ROSE_CLAIR, 0);
     // ligne machine
     const cat = d.categorie === 'Professionnel' ? 'PR' : 'NF';
     const num = /(\d{4}) · (\d{4})$/.exec(d.matricule || '') || ['', '0000', '0000'];

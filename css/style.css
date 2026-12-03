@@ -3397,3 +3397,14 @@ html.relief .book-v2 #grille .book-carte-legende { z-index: 3; }
   .book-v2 .book-segments .filtre-btn { min-width: 0; padding-left: 0.4rem; padding-right: 0.4rem; font-size: 0.78rem; }
   .book-v2 .book-recherche input { font-size: 0.85rem; text-overflow: ellipsis; }
 }
+
+/* Les deux mobiles de l’agence forment une ligne de contact. */
+.ma2m-mobiles {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25em;
+  white-space: nowrap;
+}
+.contact-bloc > .ma2m-mobiles, .footer-grille .ma2m-mobiles { display: flex; }
+.menu-contact .ma2m-mobiles { display: flex; justify-content: center; }
+.ma2m-mobiles > a { display: inline; white-space: nowrap; }

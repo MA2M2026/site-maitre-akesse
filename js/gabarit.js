@@ -97,7 +97,7 @@
       '        <h3>Maître Akesse Model Management</h3>\n' +
       '        <p>' + (en ? 'Every great journey begins with a dream. Ours begins in Abidjan.' : 'Chaque grand parcours commence par un rêve. Le nôtre commence à Abidjan.') + '</p>\n' +
       '      </div>\n      <div>\n        <h3>Navigation</h3>\n' + nav + '\n      </div>\n      <div>\n        <h3>Contact</h3>\n' +
-      '        <a href="tel:+2250545656687">+225 05 45 65 66 87</a>\n        <a href="tel:+2252722231176">+225 27 22 23 11 76</a>\n        <a href="mailto:infos.ma2m@gmail.com">infos.ma2m@gmail.com</a>\n' +
+      '        <span class="ma2m-mobiles"><a href="tel:+2250545656687">+225 05 45 65 66 87</a> / <a href="tel:+2250141981386">01 41 98 13 86</a></span>\n        <a href="tel:+2252722231176">+225 27 22 23 11 76</a>\n        <a href="mailto:infos.ma2m@gmail.com">infos.ma2m@gmail.com</a>\n' +
       '        <div class="footer-reseaux">\n          ' + RESEAUX.join('\n          ') + '\n        </div>\n      </div>\n    </div>\n' +
       '    <div class="footer-bas">\n      <span>© <span id="an">' + new Date().getFullYear() + '</span> Maître Akesse Model Management</span>\n' +
       "      <span>Abidjan, Côte d'Ivoire</span>\n" +

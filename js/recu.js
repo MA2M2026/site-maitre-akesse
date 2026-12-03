@@ -8,7 +8,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var K = window.CachetsMa2m;
   var jeton = new URLSearchParams(location.search).get('r') || '';
-  function introuvable() { $('rc-etat').textContent = 'Ce reçu est introuvable : vérifiez le lien, ou contactez l’agence sur WhatsApp (+225 05 45 65 66 87).'; }
+  function introuvable() { $('rc-etat').textContent = 'Ce reçu est introuvable : vérifiez le lien, ou contactez l’agence sur WhatsApp (+225 05 45 65 66 87 / +225 01 41 98 13 86).'; }
   // une ligne « intitulé · valeur » (texte seulement : rien de la base n'est lu comme du HTML) ; vide = pas de ligne
   function ligne(dl, titre, valeur, classe) {
     if (valeur === null || valeur === undefined || valeur === '') return;

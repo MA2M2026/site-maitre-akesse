@@ -262,7 +262,7 @@ function construireHtmlCv(d) {
         '<li>' + mcvIcon('pin') + '<div><span class="k">Lieu de naissance</span><span class="v">' + echapperHtml([d.villeNaissance, d.lieuNaissance].filter(Boolean).join(', ') || '—') + '</span></div></li>' +
         '<li>' + mcvIcon('globe') + '<div><span class="k">Nationalité</span><span class="v">' + echapperHtml(d.nationalite || '—') + '</span></div></li>' +
         '<li>' + mcvIcon('home') + '<div><span class="k">Ville de résidence</span><span class="v">' + echapperHtml([d.ville, d.quartier].filter(Boolean).join(', ') || '—') + '</span></div></li>' +
-        '<li>' + mcvIcon('phone') + '<div><span class="k">Contact agence</span><span class="v">' + MA2M_TELEPHONES.concat(MA2M_EMAIL).join('<br>') + '</span></div></li>' +
+        '<li>' + mcvIcon('phone') + '<div><span class="k">Contact agence</span><span class="v">' + [MA2M_TELEPHONES[0], MA2M_TELEPHONES.slice(1).join(' / '), MA2M_EMAIL].join('<br>') + '</span></div></li>' +
       '</ul>' +
       '<div class="mcv-cat"><span class="lbl">Catégorie</span><span class="val">' + echapperHtml(d.niveauMannequin ? libelleNiveauPublic(d.niveauMannequin) : '') + '</span></div>' +
       (d.citation ? '<blockquote class="mcv-quote">« ' + echapperHtml(d.citation) + ' »</blockquote>' : '') +
@@ -839,14 +839,18 @@ async function construireCanvasCompcard(ficheData, langue) {
   ctx.font = `700 ${fpx(7.5)}px ${SANS}`;
   texteEspace('BOOKING · MAÎTRE AKESSE MODEL MANAGEMENT', px(M), px(yPiedPage + 8), 0.9, 'left');
   ctx.font = `500 ${fpx(9)}px ${SANS}`;
-  ctx.fillText(MA2M_TELEPHONES.join('  ·  ') + '  ·  infos.ma2m@gmail.com', px(M), px(yPiedPage + 14));
+  const adresseSite = 'maitreakessemodelmanagement.com';
+  ctx.font = `600 ${fpx(9)}px ${SANS}`;
+  const largeurContact = px(LARGEUR_MM - 2 * M - 4) - ctx.measureText(adresseSite).width;
+  ctx.font = `500 ${fpx(9)}px ${SANS}`;
+  ctx.fillText(MA2M_TELEPHONES.join('  ·  ') + '  ·  ' + MA2M_EMAIL, px(M), px(yPiedPage + 14), largeurContact);
   const reseaux = ['instagram', 'facebook', 'tiktok', 'youtube'];
   let xIcone = M;
   reseaux.forEach(cle => { dessinerIconeReseau(ctx, cle, px(xIcone + 1.6), px(yPiedPage + 19), px(3.2), BLANC); xIcone += 5.4; });
   ctx.fillText('@maitreakessemodelmanagement', px(xIcone + 1.5), px(yPiedPage + 20.2));
   ctx.textAlign = 'right';
   ctx.font = `600 ${fpx(9)}px ${SANS}`;
-  ctx.fillText('maitreakessemodelmanagement.com', px(LARGEUR_MM - M), px(yPiedPage + 14));
+  ctx.fillText(adresseSite, px(LARGEUR_MM - M), px(yPiedPage + 14));
   ctx.font = `italic 400 ${fpx(6)}px ${SANS}`;
   ctx.fillText(en ? 'All booking requests go exclusively through the agency.' : 'Toute demande de booking passe exclusivement par l’agence.', px(LARGEUR_MM - M), px(yPiedPage + 20.2));
   ctx.textAlign = 'left';
@@ -959,7 +963,7 @@ function situationFormation(d) {
 
 // Coordonnées officielles de l'agence pour les documents générés (PDF), à un seul endroit.
 const MA2M_SITE = 'https://www.maitreakessemodelmanagement.com';
-const MA2M_TELEPHONES = ['+225 27 22 23 11 76', '+225 05 45 65 66 87'];
+const MA2M_TELEPHONES = ['+225 27 22 23 11 76', '+225 05 45 65 66 87', '+225 01 41 98 13 86'];
 // Lien WhatsApp officiel de l'agence (bouton flottant ; les pieds de page HTML l'écrivent en dur).
 const MA2M_WHATSAPP = 'https://wa.me/message/HJAMXGXHCL46I1';
 const MA2M_EMAIL = 'infos.ma2m@gmail.com';
@@ -1496,7 +1500,7 @@ async function construireCanvasCv(d) {
       ['pin', 'Lieu de naissance', [[d.villeNaissance, d.lieuNaissance].filter(Boolean).join(', ') || '—']],
       ['globe', 'Nationalité', [d.nationalite || '—']],
       ['home', 'Ville de résidence', [[d.ville, d.quartier].filter(Boolean).join(', ') || '—']],
-      ['phone', 'Contact agence', MA2M_TELEPHONES.concat(MA2M_EMAIL)]
+      ['phone', 'Contact agence', [MA2M_TELEPHONES[0], MA2M_TELEPHONES.slice(1).join(' / '), MA2M_EMAIL]]
     ];
     infosCv.forEach(function (ligne) {
       dessinerIconeMcvCanvas(ctx, ligne[0], px(PAD_SIDEBAR), px(y - 3.2), px(4.2), OR);

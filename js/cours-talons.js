@@ -656,7 +656,7 @@
     if (error) { const a = document.createElement('a'); a.href = lienWhatsApp; a.target = '_blank'; a.rel = 'noopener'; a.className = 'btn btn--principal'; a.textContent = T('Envoyer sur WhatsApp', 'Send on WhatsApp'); merci.appendChild(a); }
     if (!envoi.liens.length || (etat.video && !lienVideo)) {
       const p2 = document.createElement('p');
-      p2.textContent = T('Vos photos ou votre vidéo n’ont pas pu partir (connexion instable ?) : envoyez-les sur WhatsApp au +225 05 45 65 66 87 avec votre nom.', 'Your photos or video could not be sent (unstable connection?): please send them on WhatsApp to +225 05 45 65 66 87 with your name.');
+      p2.textContent = T('Vos photos ou votre vidéo n’ont pas pu partir (connexion instable ?) : envoyez-les sur WhatsApp au +225 05 45 65 66 87 / +225 01 41 98 13 86 avec votre nom.', 'Your photos or video could not be sent (unstable connection?): please send them on WhatsApp to +225 05 45 65 66 87 / +225 01 41 98 13 86 with your name.');
       merci.appendChild(p2);
     }
     // (30/11/2026, propriétaire) tout est arrivé : « Félicitations ! » s'ouvre tout seul (Rubriques.envoiFini)

@@ -1,5 +1,11 @@
 # README-TECHNIQUE.md — Maître Akesse Model Management (MA2M)
 
+**Coordonnées publiques MA2M** — Les deux mobiles affichés ensemble sont
++225 05 45 65 66 87 et +225 01 41 98 13 86. La liste utilisée dans les documents
+générés est dans `js/app.js`. Les pages de contact, le menu et les modèles de PDF
+utilisent également cette paire. La note d’intégration privée reste gérée dans
+l’administration.
+
 **Assistant des pages publiques** — `js/ma2m-assistant.js` ouvre une fenêtre de discussion
 non modale et appelle `/api/chat`. La discussion est conservée dans le stockage de session
 du navigateur, séparément des champs de rappel. Le lien partageable `/assistant` redirige

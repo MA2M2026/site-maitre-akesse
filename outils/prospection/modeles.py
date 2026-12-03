@@ -6,7 +6,7 @@ import json, sys, html
 
 LIEN = 'https://www.maitreakessemodelmanagement.com/cours-talons'
 SIGNATURE = ['Franck AKESSE', 'Coach de démarche · Directeur Artistique', 'Maître Akesse Model Management',
-             'Tél. : +225 27 22 23 11 76 · WhatsApp : +225 05 45 65 66 87',
+             'Tél. : +225 27 22 23 11 76 · WhatsApp : +225 05 45 65 66 87 / +225 01 41 98 13 86',
              'infos.ma2m@gmail.com · www.maitreakessemodelmanagement.com']
 STOP = 'Si vous ne souhaitez plus recevoir nos messages, il vous suffit de répondre « STOP ».'
 OFFRE = ['4 séances, le samedi, dans vos locaux ou dans l’espace de votre choix',

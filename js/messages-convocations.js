@@ -18,7 +18,7 @@
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   // « le défilé », « la formation »… (types de l'agenda : MA2M_TYPES_AGENDA, js/app.js)
   const LE_TYPE = { defile: 'le défilé', shooting: 'le shooting', casting: 'le casting', formation: 'la formation', evenement: 'l’événement', autre: 'le projet' };
-  const CONTACT = 'WhatsApp +225 05 45 65 66 87';
+  const CONTACT = 'WhatsApp +225 05 45 65 66 87 / +225 01 41 98 13 86';
   const LIEN_CONFIRMER = 'https://www.maitreakessemodelmanagement.com/confirmer?c=';
   const EMAIL_AGENCE = 'infos.ma2m@gmail.com';  // = MA2M_EMAIL (js/app.js) : alertes « WhatsApp à envoyer »
 

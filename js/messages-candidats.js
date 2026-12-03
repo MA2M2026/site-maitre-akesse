@@ -36,7 +36,7 @@ function texteConfirmationParent(d, lien) {
   let qui = ['Votre enfant', 'cette personne a', 'que cette personne soit représentée'];
   if (d.genre === 'homme' || d.civilite === 'Monsieur') qui = ['Votre fils', 'il a', 'être représenté'];
   else if (d.genre === 'femme') qui = ['Votre fille', 'elle a', 'être représentée'];
-  const enfant = String(d.full_name || '').trim(), numero = typeof MA2M_TELEPHONES !== 'undefined' ? MA2M_TELEPHONES[1] : '+225 05 45 65 66 87';
+  const enfant = String(d.full_name || '').trim(), numero = typeof MA2M_TELEPHONES !== 'undefined' ? MA2M_TELEPHONES.slice(1).join(' / ') : '+225 05 45 65 66 87 / +225 01 41 98 13 86';
   // (25/11/2026, validé par la propriétaire) trois versions selon le département choisi : MA2M Academy (formation),
   // Agence de représentation (Talent Network, gratuit), ou neutre pour une ancienne candidature sans porte
   const porte = d.type_candidature === 'agence' ? porteCandidature(d) : null;
