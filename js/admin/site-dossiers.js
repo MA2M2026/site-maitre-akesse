@@ -161,6 +161,32 @@
         P.esc((l.canal === 'email' ? 'E-mail' : 'WhatsApp') + ' · ' + P.dateEtHeure(l.envoye_le)) + '</small></li>';
     }).join('') + '</ul>' : '<p class="doux">Aucun message envoyé pour le moment.</p>') + '</section>';
   }
+  function copierAvantWhatsApp(texte, statut) {
+    const echec = () => {
+      const message = 'Copie indisponible. Vous pouvez copier le texte depuis la fiche.';
+      if (statut) statut.textContent = message;
+      else P.message(message);
+    };
+    if (!navigator.clipboard?.writeText) { echec(); return; }
+    navigator.clipboard.writeText(texteLienRassurant(texte)).then(() => {
+      if (statut) statut.textContent = 'Message copié. Collez-le dans WhatsApp, puis appuyez sur « Envoyer ».';
+    }).catch(echec);
+  }
+
+  // Ouvrir le lien direct du dossier, avec le message préparé dans le presse-papiers.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('#dos-wa-ouvrir, #dos-notif-wa, #dos-parent-wa');
+    if (!a || !fiche) return;
+    if (a.id === 'dos-parent-wa') {
+      copierAvantWhatsApp(texteLienParent(fiche.d, fiche.d.parent_jeton), document.getElementById('dos-parent-statut'));
+      return;
+    }
+    const notification = a.id === 'dos-notif-wa';
+    const zone = document.getElementById(notification ? 'dos-notif-texte' : 'dos-wa-texte');
+    const statut = document.getElementById(notification ? 'dos-notif-statut' : 'dos-wa-statut');
+    if (zone) copierAvantWhatsApp(zone.value, statut);
+  });
+
   // ce qui part depuis la fiche, l'étude et les cartes est noté (WhatsApp : au moment où il s'ouvre, message prêt)
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a#dos-notif-wa, a#dos-wa-ouvrir, a.dossier-wa[data-candidature]');
@@ -242,7 +268,6 @@
 
   // ---------- Fiche ----------
   let fiche = null; // { source, d, photos }
-  function lienWaTexte(source, d, texte) { const l = lienWa(contacts(source, d).phone); return l ? l + '?text=' + encodeURIComponent(texteLienRassurant(texte)) : null; }
   function noteParent(source, d) { return contacts(source, d).parent ? ' Personne mineure : le message part vers son parent (' + salutationParent(d.parent_nom) + ').' : ''; }
   function modeleDe(cle) {
     if (cle.indexOf('c:') !== 0) return MODELES_LIBRES[cle] || null;
@@ -314,9 +339,9 @@
       '<label class="fl" for="dos-wa-heure">Heure<input id="dos-wa-heure" value="' + P.esc(rdv.heure) + '"></label>' +
       '<label class="fl" for="dos-wa-lieu">Lieu<input id="dos-wa-lieu" value="' + P.esc(rdv.lieu) + '"></label></div>' +
       '<label class="fl" for="dos-wa-texte">Texte (modifiable)<textarea id="dos-wa-texte" rows="9"></textarea></label>' +
-      '<div class="ligne"><a class="btn rouge" id="dos-wa-ouvrir" target="_blank" rel="noopener" href="#">Ouvrir WhatsApp avec ce message</a>' +
+      '<div class="ligne"><a class="btn rouge" id="dos-wa-ouvrir" target="_blank" rel="noopener" href="#">Copier le message et ouvrir WhatsApp</a>' +
       (source === 'casting' && contacts(source, d).email ? '<button type="button" class="btn" data-action="dossier-wa-email">✉️ Envoyer aussi par e-mail</button>' : '') + '</div>' +
-      '<p class="doux petit-texte" id="dos-wa-statut" role="status">WhatsApp s’ouvre avec le message déjà écrit : il ne reste qu’à appuyer sur « Envoyer ».' + P.esc(noteParent(source, d)) + '</p></div></section>';
+      '<p class="doux petit-texte" id="dos-wa-statut" role="status">Collez le message dans la discussion WhatsApp, puis appuyez sur « Envoyer ».' + P.esc(noteParent(source, d)) + '</p></div></section>';
   }
   async function blocMannequinsChoisis() {
     const choisis = await P.bd(sb.from('recruiter_request_models').select('id, model_id, model_name_snapshot, model_height_snapshot').eq('request_id', fiche.d.id));
@@ -433,7 +458,7 @@
     if (!d.parent_jeton) return '<button type="button" class="btn rouge" data-action="dossier-parent-lien">Préparer le lien de confirmation du parent</button>';
     const mailCopie = coordonneesParentCopiees({ email: d.email, parentEmail: d.parent_email }) === 'email';
     const wa = lienWa(d.parent_telephone);
-    let boutons = wa ? '<a class="btn rouge" href="' + P.esc(wa + '?text=' + encodeURIComponent(texteLienRassurant(texteLienParent(d, d.parent_jeton)))) + '" target="_blank" rel="noopener">💬 Envoyer au parent par WhatsApp</a>' : '';
+    let boutons = wa ? '<a class="btn rouge" id="dos-parent-wa" href="' + P.esc(wa) + '" target="_blank" rel="noopener">💬 Copier et ouvrir le WhatsApp du parent</a>' : '';
     if (d.parent_email && !mailCopie) boutons += '<button type="button" class="btn" data-action="dossier-parent-email">✉️ Par e-mail</button>';
     return boutons + '<button type="button" class="btn" data-action="dossier-parent-copier">Copier le message</button>';
   }
@@ -529,7 +554,7 @@
     document.getElementById('dos-wa-rdv').hidden = !modele.rdv;
     const zone = document.getElementById('dos-wa-texte');
     if (regenerer) zone.value = modele.texte(fiche.d);
-    document.getElementById('dos-wa-ouvrir').href = lienWaTexte(fiche.source, fiche.d, zone.value) || '#';
+    document.getElementById('dos-wa-ouvrir').href = lienWa(contacts(fiche.source, fiche.d).phone) || '#';
   }
   P.changements['dossier-wa-modele'] = () => majWhatsApp(true);
   document.addEventListener('input', (e) => {
@@ -539,10 +564,7 @@
       memoriserInfosRdv(document.getElementById('dos-wa-heure').value, document.getElementById('dos-wa-lieu').value);
       majWhatsApp(true);
     }
-    if (e.target.id === 'dos-notif-texte') {
-      const a = document.getElementById('dos-notif-wa');
-      if (a) a.href = lienWaTexte(fiche.source, fiche.d, e.target.value) || '#';
-    }
+
   });
   async function envoyerEmail(texte, statutEl) {
     const d = fiche.d, c = contacts(fiche.source, d);
@@ -577,10 +599,10 @@
     if (!cle) { zone.innerHTML = ''; return; }
     if (fiche) fiche.cleNotif = cle;
     const texte = personnaliserMessage(texteMessageCandidat(messageCandidatParCle(cle), d, typeCandidature(d)), d, {}, () => '');
-    const wa = lienWaTexte(source, d, texte), c = contacts(source, d);
+    const c = contacts(source, d), wa = lienWa(c.phone);
     zone.innerHTML = '<div class="notification apparait"><p class="doux petit-texte">Message pour ce nouveau statut (modifiable avant envoi) :' + P.esc(noteParent(source, d)) + '</p>' +
       '<textarea id="dos-notif-texte" rows="8" aria-label="Message pour le nouveau statut">' + P.esc(texte) + '</textarea>' +
-      '<div class="ligne">' + (wa ? '<a class="btn rouge" id="dos-notif-wa" href="' + P.esc(wa) + '" target="_blank" rel="noopener">💬 Prévenir sur WhatsApp</a>' : '') +
+      '<div class="ligne">' + (wa ? '<a class="btn rouge" id="dos-notif-wa" href="' + P.esc(wa) + '" target="_blank" rel="noopener">💬 Copier et ouvrir WhatsApp</a>' : '') +
       '<button type="button" class="btn" data-action="dossier-notif-email">✉️ ' + (c.email ? 'Renvoyer l’e-mail' : 'Envoyer l’e-mail') + '</button></div>' +
       '<p class="doux petit-texte" id="dos-notif-statut" role="status"></p></div>';
     if (c.email) {
@@ -672,7 +694,8 @@
   async function hautRecruteur(d) {
     const choisis = await P.bd(sb.from('recruiter_request_models').select('model_id, model_name_snapshot, model_height_snapshot').eq('request_id', d.id)).catch(() => []);
     const photos = await P.photosCouverture(choisis.map((m) => m.model_id).filter(Boolean)).catch(() => ({}));
-    const wa = lienWaTexte('recruteur', d, MODELES_LIBRES.recruteur_merci.texte(d));
+    const lien = lienWa(contacts('recruteur', d).phone);
+    const wa = lien && lien + '?text=' + encodeURIComponent(texteLienRassurant(MODELES_LIBRES.recruteur_merci.texte(d)));
     return {
       diapos: choisis.map((m) => '<div class="etude-photo etude-choisi">' + visageDossier(photos[m.model_id] || '', m.model_name_snapshot || 'Mannequin') +
         '<span class="etude-choisi-nom">' + P.esc(m.model_name_snapshot || 'Mannequin') + (m.model_height_snapshot ? ' · ' + P.esc(m.model_height_snapshot) + ' cm' : '') + '</span></div>'),

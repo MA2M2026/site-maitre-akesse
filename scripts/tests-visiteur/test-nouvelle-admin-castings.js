@@ -92,20 +92,25 @@ const ecrits = (journal, m, table) => journal.filter((j) => j[0] === m && j[1] =
       return f.getBoundingClientRect().width >= c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2 && getComputedStyle(f).backgroundColor === 'rgb(90, 20, 27)'; });
     ok(videoPleine && /Abidjan · Cocody/.test(fiche.champs), n + 'fiche : vidéo sur toute la largeur de sa carte, fond rouge profond ; ville « Abidjan · Cocody »');
     // (24/11/2026) bloc « Parent ou tuteur » : état, coordonnées du parent, lien de confirmation prêt à partir sur WhatsApp
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (texte) => { window.__waCopie = texte; } } });
+      document.querySelector('#dos-parent-wa').addEventListener('click', (e) => e.preventDefault(), { once: true });
+    });
+    await p.click('#dos-parent-wa');
     const parent = await p.evaluate(() => { const b = document.querySelector('.bloc-parent'); if (!b) return null;
       const wa = b.querySelector('a.btn[href^="https://wa.me/"]');
-      return { texte: b.innerText.replace(/\s+/g, ' '), wa: wa ? decodeURIComponent(wa.href) : '', email: !!b.querySelector('[data-action="dossier-parent-email"]'), alerte: !!b.querySelector('.alerte-parent'),
+      return { texte: b.innerText.replace(/\s+/g, ' '), wa: wa ? wa.href : '', copie: window.__waCopie || '', email: !!b.querySelector('[data-action="dossier-parent-email"]'), alerte: !!b.querySelector('.alerte-parent'),
         infos: document.querySelector('.fiche-luxe-infos').innerText,
         copies: [coordonneesParentCopiees({ nom: 'Awa Koné', telephone: '+225 0700000001', email: 'a@b.ci', parentNom: 'Madame Koné Awa', parentTelephone: '0102030405' }),
           coordonneesParentCopiees({ nom: 'Awa Koné', telephone: '+225 07 00 00 00 01', parentTelephone: '0700000001' }),
           coordonneesParentCopiees({ nom: 'Awa Koné', email: 'Awa@B.ci', parentEmail: 'awa@b.ci', parentNom: 'Marie Koné' }),
           coordonneesParentCopiees({ nom: 'Awa Koné', telephone: '0700000001', email: 'a@b.ci', parentNom: 'Madame Marie Koné', parentTelephone: '0700000099', parentEmail: 'm@b.ci' })] }; });
     ok(parent && /Parent non confirmé/.test(parent.texte) && /Madame Ama Mère/.test(parent.texte) && /mere@test\.ci/.test(parent.texte) && !parent.alerte && parent.email
-      && /^https:\/\/wa\.me\/2250707070707\?text=Bonjour Madame Ama Mère/.test(parent.wa) && /Votre fille PETITE AMA vient de déposer une candidature/.test(parent.wa) && /moins de 18 ans/.test(parent.wa) && /« Je confirme » ou « Je refuse »/.test(parent.wa) && /ne pas le transmettre/.test(parent.wa) && /confirmation-parent\?j=[^\n]*\n\(Ce lien mène à notre site officiel\. Si WhatsApp affiche « Ouvrir le lien \? »/.test(parent.wa) && (parent.wa.match(/Ouvrir le lien \?/g) || []).length === 1 && /\/confirmation-parent\?j=7d3f1c2a-5b6e-4c8d-9a0b-1c2d3e4f5a6b/.test(parent.wa)
+      && parent.wa === 'https://wa.me/2250707070707' && /Bonjour Madame Ama Mère/.test(parent.copie) && /Votre fille PETITE AMA vient de déposer une candidature/.test(parent.copie) && /moins de 18 ans/.test(parent.copie) && /« Je confirme » ou « Je refuse »/.test(parent.copie) && /ne pas le transmettre/.test(parent.copie) && /confirmation-parent\?j=[^\n]*\n\(Ce lien mène à notre site officiel\. Si WhatsApp affiche « Ouvrir le lien \? »/.test(parent.copie) && (parent.copie.match(/Ouvrir le lien \?/g) || []).length === 1 && /\/confirmation-parent\?j=7d3f1c2a-5b6e-4c8d-9a0b-1c2d3e4f5a6b/.test(parent.copie)
       && !/Nom du parent/.test(parent.infos), n + 'fiche d’une mineure : bloc « Parent ou tuteur » (non confirmé), message explicatif avec le lien, suivi une seule fois de la phrase rassurante « Ouvrir le lien ? », prêt à partir sur le WhatsApp du parent');
     // numéro du parent recopié de la candidate : WhatsApp s'ouvre sans destinataire, pour choisir le vrai parent ; « Copier le message »
     const sansNumero = await p.evaluate(() => { const b = document.querySelector('.bloc-parent .btn[href^="https://wa.me/"]'); return b && b.textContent; });
-    ok(/Envoyer au parent par WhatsApp/.test(sansNumero || '') && await p.locator('.bloc-parent [data-action="dossier-parent-copier"]').textContent() === 'Copier le message', n + 'boutons : « Envoyer au parent par WhatsApp » et « Copier le message » (message complet)');
+    ok(/Copier et ouvrir le WhatsApp du parent/.test(sansNumero || '') && await p.locator('.bloc-parent [data-action="dossier-parent-copier"]').textContent() === 'Copier le message', n + 'boutons : « Envoyer au parent par WhatsApp » et « Copier le message » (message complet)');
     // Cas d'Emira (essai du 24/11) : numéro et e-mail du « parent » = ceux de l'enfant → règle de l'agence : candidature à refuser, aucun envoi ;
     // puis réponse d'un « parent » dont le nom est pris dans celui de l'enfant → acceptée mais signalée. (fiche relue, puis remise en état)
     const c4 = d.tables.casting_applications.find((x) => x.id === 'c4'), avantC4 = Object.assign({}, c4);
@@ -142,11 +147,17 @@ const ecrits = (journal, m, table) => journal.filter((j) => j[0] === m && j[1] =
     await capture(p, 'fiche' + suffixe);
     // « Écrire sur WhatsApp » : message proposé, adressé au parent
     const wa1 = await p.getAttribute('#dos-wa-ouvrir', 'href');
-    ok(/^https:\/\/wa\.me\/2250707070707\?text=/.test(wa1) && /Madame%20Ama%20M%C3%A8re/.test(wa1), n + '« Écrire sur WhatsApp » : message prêt, adressé au parent');
+    ok(wa1 === 'https://wa.me/2250707070707' && /Madame Ama Mère/.test(await p.inputValue('#dos-wa-texte')), n + '« Écrire sur WhatsApp » : message prêt, adressé au parent');
     const avecRdv = await p.$$eval('#dos-wa-modele option', (os) => os.map((o) => o.value));
     ok(avecRdv.length > 2 && avecRdv.includes('libre'), n + 'catalogue des messages proposé (' + avecRdv.length + ' modèles)');
     await p.fill('#dos-wa-texte', 'Bonjour Madame, petit essai.'); await p.waitForTimeout(200);
-    ok(/petit%20essai/.test(await p.getAttribute('#dos-wa-ouvrir', 'href')), n + 'texte modifié : le lien WhatsApp suit');
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (texte) => { window.__waCopie = texte; } } });
+      document.querySelector('#dos-wa-ouvrir').addEventListener('click', (e) => e.preventDefault(), { once: true });
+    });
+    await p.click('#dos-wa-ouvrir');
+    ok(await p.getAttribute('#dos-wa-ouvrir', 'href') === wa1 && /petit essai/.test(await p.evaluate(() => window.__waCopie)),
+      n + 'le texte modifié est copié et la conversation directe est conservée');
 
     // 3. Statut « Retenue » : enregistré, e-mail automatique au parent, code d'inscription
     await p.click('.statuts .btn[data-statut="retenue"]'); await p.waitForTimeout(1500);
