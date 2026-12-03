@@ -2,8 +2,7 @@
 
 **Assistant des pages publiques** — `js/ma2m-assistant.js` ouvre une fenêtre de discussion
 non modale et appelle `/api/chat`. La discussion est conservée dans le stockage de session
-du navigateur, séparément des champs de rappel. Le formulaire de rappel compact
-s’ouvre au clic sur « Parler à un agent ». Le lien partageable `/assistant` redirige
+du navigateur, séparément des champs de rappel. Le lien partageable `/assistant` redirige
 vers l’accueil et ouvre une nouvelle discussion. Les textes du panneau suivent la langue
 de la page. `api/_assistant-site.js` lit le plan et les pages publiques du site, puis transmet
 à Gemini les extraits pertinents, sans accès aux espaces privés. Les PDF publics sont indexés

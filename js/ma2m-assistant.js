@@ -90,11 +90,12 @@
     </header>
     <div class="ma2m-messages" id="ma2m-messages" role="log" aria-label="Messages"></div>
     <form class="ma2m-contact-box" id="ma2m-contact-box" hidden>
+      <div class="ma2m-contact-title">${choisir('Souhaitez-vous qu’un responsable vous recontacte ?', 'Would you like someone from our team to contact you?')}</div>
       <div class="ma2m-contact-row">
         <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="${choisir('Votre nom', 'Your name')}" aria-label="${choisir('Votre nom', 'Your name')}" autocomplete="name" required maxlength="120" />
         <input type="tel" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="${choisir('Numéro WhatsApp', 'WhatsApp number')}" aria-label="${choisir('Numéro WhatsApp', 'WhatsApp number')}" autocomplete="tel" required maxlength="35" />
       </div>
-      <p class="ma2m-contact-etat">${choisir('Le prochain message envoie aussi votre demande de rappel.', 'Sending your next message also requests a follow-up.')}</p>
+      <p class="ma2m-contact-etat">${choisir('Une fois les deux champs remplis, votre demande part avec le bouton de rappel ou votre prochain message.', 'Once both fields are filled in, your request is sent when you request a follow-up or send your next message.')}</p>
       <button type="submit" class="ma2m-rappel" data-bouton-libre>${choisir('Demander un rappel sur WhatsApp', 'Request a WhatsApp follow-up')}</button>
       <p class="ma2m-contact-etat" role="status"></p>
     </form>
@@ -106,10 +107,8 @@
         </svg>
       </button>
     </form>
-    <div class="ma2m-footer">
-      <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-box" aria-expanded="false">${choisir('Parler à un agent', 'Talk to an agent')}</button>
-      <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
-    </div>
+    <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-box" aria-expanded="false">${choisir('Parler à un agent', 'Talk to an agent')}</button>
+    <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
   `;
 
   document.body.appendChild(launcher);
@@ -215,7 +214,7 @@
     for (const message of conversation.messages) {
       appendMessage(message.role, message.text, message.profils);
     }
-    afficherRappel(false);
+    afficherRappel(!!conversation.escalated);
   }
 
   afficherConversation();
@@ -346,6 +345,10 @@
           (!anglais && data.error) || choisir('Une erreur temporaire est survenue. Veuillez réessayer.', 'Something went wrong. Please try again.')
         );
       } else {
+        if (data.escalated) {
+          conversation.escalated = true;
+          afficherRappel(true);
+        }
         ajouterAuFil('assistant', data.reply, data.profils);
         if (data.historiqueEnregistre === false) {
           appendMessage('bot', choisir(
