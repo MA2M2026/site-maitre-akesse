@@ -119,62 +119,110 @@ async function contexteSite(message, pageActuelle) {
 
 module.exports = contexteSite;
 
+const MOTS_COURANTS = new Set(['model', 'models', 'book', 'paris', 'abidjan', 'show', 'mode', 'ma2m', 'faya', 'elle', 'dame', 'cours', 'page', 'fiche', 'lien', 'main', 'board', 'casting', 'trait', 'belle', 'bien']);
+
+function normaliserNom(texte) {
+  return normaliser(texte).replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function profilsNommes(profils, texte) {
+  const phrase = ' ' + normaliserNom(texte) + ' ';
+  const nomComplet = profils.filter((profil) => phrase.includes(' ' + normaliserNom(profil.full_name) + ' '));
+  if (nomComplet.length) return nomComplet;
+  const mots = new Set(phrase.split(' '));
+  return profils.filter((profil) => normaliserNom(profil.full_name).split(' ')
+    .some((mot) => mot.length >= 3 && !MOTS_COURANTS.has(mot) && mots.has(mot)));
+}
+
+async function lireBook() {
+  for (const chemin of ['/mannequins', '/en/mannequins']) {
+    try {
+      const html = await lire(chemin, 'text/html');
+      const bloc = html.match(/<script\b[^>]*\bid=["']book-donnees["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
+      const profils = bloc && JSON.parse(bloc).profils;
+      if (Array.isArray(profils)) return profils.filter((profil) =>
+        /^[a-z0-9-]{1,120}$/.test(profil.slug || '') && typeof profil.full_name === 'string' && profil.full_name.trim());
+    } catch (_) { /* L’autre édition peut encore fournir le catalogue public. */ }
+    cache.delete(chemin);
+  }
+  return null;
+}
+
+function fichePublique(profil) {
+  return {
+    nom: profil.full_name,
+    ville: profil.city,
+    taille: profil.height_cm,
+    poitrine: profil.chest_cm,
+    tailleTour: profil.waist_cm,
+    hanches: profil.hips_cm,
+    vetement: profil.clothing_size,
+    pointure: profil.shoe_size,
+    lien: SITE + '/book/' + profil.slug
+  };
+}
+
 async function chercherMannequins(message, historique) {
   const demande = normaliser(message);
   const echanges = normaliser(historique.concat(message).join(' ').slice(-2300));
   const taille = demande.match(/\b(?:([12])\s*(?:m\s*|[,.])(\d{2})(?:\s*m)?|([12]\d{2})\s*cm)\b/);
-  const motsGenre = [...echanges.matchAll(/\b(femme|fille|woman|female|homme|garcon|man|male)\b/g)];
+  const motsGenre = [...echanges.matchAll(/\b(femmes?|filles?|women|woman|females?|hommes?|garcons?|men|man|males?)\b/g)];
   const dernierGenre = motsGenre.at(-1)?.[0];
-  const genre = !dernierGenre ? '' : /femme|fille|woman|female/.test(dernierGenre) ? 'femme' : 'homme';
+  const genre = !dernierGenre ? '' : /^(?:femm|fill|wom|female)/.test(dernierGenre) ? 'femme' : 'homme';
   const vetement = demande.match(/\b(?:taille(?: de vetement)?|clothing size|porte du|du)\s+(xxs|xs|s|m|l|xl|xxl|\d{2})(?!\s*(?:cm|m\d))\b/);
   const pointure = demande.match(/\b(?:pointure|shoe size)\s+(\d{2})\b/);
-  if (!taille && !vetement && !pointure && !(genre && /\b(cherche|cherchons|recherche|propos|profils?|trouver|looking|suggest)\w*/.test(demande))) return null;
+  const demandeProfil = /\b(?:mannequins?|models?|profil|profiles?|fiche|book|mensurations?|lien|link|parle moi|dis moi|infos? sur|informations? sur)\b/.test(normaliserNom(demande));
+  const suivi = /\b(?:sa fiche|son profil|son book|son lien|de lui|d elle|ses mensurations|son nom|ses photos?|their profile|his profile|her profile|her link|his link|send the link)\b/.test(normaliserNom(demande));
+  const filtrer = !!(taille || vetement || pointure || (genre && /\b(?:cherch|recherch|propos|trouv|look|suggest)\w*/.test(demande)));
+  const nomSeul = /^[\p{L}’'-]+[.!?]?$/u.test(message.trim());
+  if (!filtrer && !demandeProfil && !suivi && !nomSeul) return null;
 
-  try {
-    const html = await lire('/mannequins', 'text/html');
-    const bloc = html.match(/<script\b[^>]*\bid=["']book-donnees["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
-    if (!bloc) return { disponible: false, profils: [] };
-    const { profils } = JSON.parse(bloc);
-    if (!Array.isArray(profils)) return { disponible: false, profils: [] };
-    const hauteur = taille ? Number(taille[3] || taille[1] + taille[2]) : null;
-    const avantTaille = taille ? demande.slice(0, taille.index) : '';
-    const minimum = /(?:au moins|minimum|at least|a partir de)\s*$/.test(avantTaille);
-    const maximum = /(?:au plus|maximum|at most|jusqu.a)\s*$/.test(avantTaille);
-    const superieur = /(?:plus de|over|taller than)\s*$/.test(avantTaille);
-    const inferieur = /(?:moins de|under|shorter than)\s*$/.test(avantTaille);
-    const tailleCorrespond = (valeur) => {
-      if (!hauteur) return true;
-      if (!Number.isFinite(valeur) || valeur <= 0) return false;
-      if (minimum) return valeur >= hauteur;
-      if (maximum) return valeur <= hauteur;
-      if (superieur) return valeur > hauteur;
-      if (inferieur) return valeur < hauteur;
-      return valeur === hauteur;
-    };
-    const correspondances = profils.filter((profil) =>
-      /^[a-z0-9-]{1,120}$/.test(profil.slug || '')
-      && typeof profil.full_name === 'string'
-      && (!genre || profil.category === genre)
-      && tailleCorrespond(Number(profil.height_cm))
-      && (!vetement || String(profil.clothing_size).trim().toLowerCase() === vetement[1])
-      && (!pointure || Number(profil.shoe_size) === Number(pointure[1]))
-    );
-    return {
-      disponible: true,
-      profils: correspondances.slice(0, 3).map((profil) => ({
-        nom: profil.full_name,
-        taille: profil.height_cm,
-        poitrine: profil.chest_cm,
-        tailleTour: profil.waist_cm,
-        hanches: profil.hips_cm,
-        vetement: profil.clothing_size,
-        pointure: profil.shoe_size,
-        lien: SITE + '/book/' + profil.slug
-      }))
-    };
-  } catch (_) {
-    return { disponible: false, profils: [] };
+  const profils = await lireBook();
+  if (!profils) return filtrer || suivi || /\b(?:fiche de|infos? sur|informations? sur|parle moi de|mensurations de|profil de)\b/.test(normaliserNom(demande))
+    ? { disponible: false, profils: [] } : null;
+
+  if (!filtrer) {
+    let noms = profilsNommes(profils, message);
+    if (!noms.length && suivi && !/\b(?:fiche|profil|book|lien) de [a-z0-9]/.test(normaliserNom(demande))) {
+      for (const precedent of historique.slice(-6).reverse()) {
+        noms = profilsNommes(profils, precedent);
+        if (noms.length || /\b(?:hommes|femmes|mannequins|profils)\b/.test(normaliser(precedent))) break;
+      }
+    }
+    if (!noms.length) return suivi ? { disponible: true, type: 'precision', profils: [] } : null;
+    return { disponible: true, type: 'fiche', total: noms.length, profils: noms.slice(0, 12).map(fichePublique) };
   }
+
+  const hauteur = taille ? Number(taille[3] || taille[1] + taille[2]) : null;
+  const avantTaille = taille ? demande.slice(0, taille.index) : '';
+  const apresTaille = taille ? demande.slice(taille.index + taille[0].length) : '';
+  const minimum = /(?:au moins|minimum|at least|a partir de)\s*$/.test(avantTaille) || /^\s*(?:ou plus|and above|or taller)\b/.test(apresTaille);
+  const maximum = /(?:au plus|maximum|at most|jusqu.a)\s*$/.test(avantTaille);
+  const superieur = /(?:plus de|over|taller than)\s*$/.test(avantTaille);
+  const inferieur = /(?:moins de|under|shorter than)\s*$/.test(avantTaille);
+  const tailleCorrespond = (valeur) => {
+    if (!hauteur) return true;
+    if (!Number.isFinite(valeur) || valeur <= 0) return false;
+    if (minimum) return valeur >= hauteur;
+    if (maximum) return valeur <= hauteur;
+    if (superieur) return valeur > hauteur;
+    if (inferieur) return valeur < hauteur;
+    return valeur === hauteur;
+  };
+  const correspondances = profils.filter((profil) =>
+    (!genre || profil.category === genre)
+    && tailleCorrespond(Number(profil.height_cm))
+    && (!vetement || String(profil.clothing_size).trim().toLowerCase() === vetement[1])
+    && (!pointure || Number(profil.shoe_size) === Number(pointure[1]))
+  );
+  return {
+    disponible: true,
+    type: 'filtre',
+    hauteur,
+    exacte: !!hauteur && !(minimum || maximum || superieur || inferieur),
+    total: correspondances.length,
+    profils: correspondances.slice(0, 12).map(fichePublique)
+  };
 }
 
 module.exports.chercherMannequins = chercherMannequins;

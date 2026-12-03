@@ -13,7 +13,10 @@ const pages = {
   '/candidature': '<script type="application/json" id="page-donnees">{"projets":[{"nom":"Défilé de décembre","lieu":"Abidjan"}]}</script><main>Postuler</main>',
   '/mannequins': '<script id="book-donnees" type="application/json">' + JSON.stringify({ profils: [
     { slug: 'awa-kone', full_name: 'Awa Koné', category: 'femme', height_cm: 175, clothing_size: '38', chest_cm: 86 },
-    { slug: 'autre-profil', full_name: 'Autre profil', category: 'homme', height_cm: 175, clothing_size: '38' }
+    { slug: 'autre-profil', full_name: 'Autre profil', category: 'homme', height_cm: 175, clothing_size: '38' },
+    { slug: 'osiris-n-goran', full_name: 'OSIRIS N’GORAN', category: 'homme', height_cm: 186, city: 'Abidjan', chest_cm: 100 },
+    { slug: 'profil-masculin', full_name: 'Profil masculin', category: 'homme', height_cm: 185 },
+    { slug: 'profil-feminin', full_name: 'Profil féminin', category: 'femme', height_cm: 185 }
   ] }) + '</script><main>Book public</main>',
   '/book/awa-kone': '<main>Profil publié d’Awa Koné</main>',
   '/actualites?actu=abc': '<main>Actualité publiée</main>'
@@ -51,5 +54,16 @@ global.fetch = async (url, options) => {
   assert.deepEqual(resultats.profils.map((profil) => profil.lien), [origine + '/book/awa-kone']);
   assert.equal(resultats.profils[0].poitrine, 86);
   assert.deepEqual((await contexteSite.chercherMannequins('Une femme de 180 cm', [])).profils, []);
-  console.log('Sources publiques, profils et confidentialité vérifiés.');
+  const osiris = await contexteSite.chercherMannequins('Informations sur Osiris', []);
+  assert.equal(osiris.profils[0].lien, origine + '/book/osiris-n-goran');
+  assert.equal(osiris.profils[0].poitrine, 100);
+  const relance = await contexteSite.chercherMannequins('Envoie-moi sa fiche', ['Parle-moi d’Osiris']);
+  assert.equal(relance.profils[0].lien, origine + '/book/osiris-n-goran');
+  const inconnue = await contexteSite.chercherMannequins('Je veux sa fiche de Xavier', ['Parle-moi d’Osiris']);
+  assert.equal(inconnue.type, 'precision');
+  const exacts = await contexteSite.chercherMannequins('Je cherche des mannequins hommes de 1m85', []);
+  assert.deepEqual(exacts.profils.map((profil) => profil.lien), [origine + '/book/profil-masculin']);
+  const minimum = await contexteSite.chercherMannequins('Hommes de 1m85 ou plus', []);
+  assert.deepEqual(minimum.profils.map((profil) => profil.lien), [origine + '/book/osiris-n-goran', origine + '/book/profil-masculin']);
+  console.log('Sources, fiche d’Osiris, relance, taille exacte et taille minimale vérifiées.');
 })().catch((erreur) => { console.error(erreur); process.exitCode = 1; });

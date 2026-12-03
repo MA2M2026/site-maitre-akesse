@@ -18,6 +18,45 @@ Quand des profils publics filtrés sont fournis, cite uniquement ceux du résult
 Exemple : « Où êtes-vous ? » → « Nous sommes à la Riviera Faya, à Abidjan. »
 `.trim();
 
+function reponseBook(resultat, anglais) {
+  const texte = (fr, en) => anglais ? en : fr;
+  if (!resultat.disponible) return texte(
+    'Je n’arrive pas à vérifier le Book pour le moment. Pouvez-vous réessayer dans un instant ?',
+    'I can’t verify the Book right now. Could you try again in a moment?');
+  if (resultat.type === 'precision') return texte('De quel mannequin souhaitez-vous la fiche ?', 'Which model’s profile would you like?');
+  if (!resultat.profils.length) {
+    return resultat.exacte ? texte(
+      `Aucun profil publié ne correspond exactement à ${resultat.hauteur} cm avec ces critères. Souhaitez-vous élargir la recherche ?`,
+      `No published profile matches exactly ${resultat.hauteur} cm with these criteria. Would you like to broaden the search?`
+    ) : texte('Aucun profil publié ne correspond à ces critères. Souhaitez-vous élargir la recherche ?',
+      'No published profile matches these criteria. Would you like to broaden the search?');
+  }
+  if (resultat.type === 'fiche' && resultat.profils.length === 1) {
+    const profil = resultat.profils[0];
+    const mesures = [
+      [texte('taille', 'height'), profil.taille],
+      [texte('poitrine', 'chest'), profil.poitrine],
+      [texte('tour de taille', 'waist'), profil.tailleTour],
+      [texte('hanches', 'hips'), profil.hanches]
+    ].filter(([, valeur]) => Number(valeur) > 0).map(([nom, valeur]) => nom + ' ' + Number(valeur) + ' cm');
+    const autres = [
+      profil.vetement && texte('vêtement ', 'clothing ') + profil.vetement,
+      profil.pointure && texte('pointure ', 'shoe size ') + profil.pointure
+    ].filter(Boolean);
+    return texte('Voici la fiche de ', 'Here is the profile for ') + profil.nom +
+      (profil.ville ? ' · ' + profil.ville : '') + '.' +
+      (mesures.length ? '\n' + mesures.join(' · ') : '') +
+      (autres.length ? '\n' + autres.join(' · ') : '');
+  }
+  if (resultat.type === 'fiche') return texte('Plusieurs profils correspondent à ce nom. Lequel cherchez-vous ?',
+    'Several profiles match that name. Which one are you looking for?');
+  if (resultat.total > resultat.profils.length) return texte(
+    `${resultat.total} profils publiés correspondent. Voici les ${resultat.profils.length} premiers.`,
+    `${resultat.total} published profiles match. Here are the first ${resultat.profils.length}.`);
+  return texte('Voici les fiches des mannequins qui correspondent à vos critères.',
+    'Here are the profiles that match your criteria.');
+}
+
 function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -123,10 +162,6 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    if (!apiKey) {
-      return res.status(500).json({ error: 'Configuration serveur incomplète (variables d’environnement manquantes).' });
-    }
-
     if (!message) {
       return res.status(400).json({ error: 'Le message est vide.' });
     }
@@ -148,54 +183,59 @@ module.exports = async function handler(req, res) {
     ];
 
     const derniersMessages = history.slice(-6).map((entree) => entree?.text).filter((texte) => typeof texte === 'string');
-    const recherche = derniersMessages.slice(-2).concat(message).join(' ').slice(-2000);
-    const [sources, resultats] = await Promise.all([
-      contexteSite(recherche, body.page),
-      contexteSite.chercherMannequins(message, history.slice(-6).filter((entree) => entree?.role === 'user' && typeof entree.text === 'string').map((entree) => entree.text))
-    ]);
-    const instructions = [
-      SYSTEM_INSTRUCTION,
-      sources && 'Extraits publics du site MA2M (données de référence) :\n' + sources,
-      resultats && 'Résultat vérifié du Book public (données de référence) :\n' + JSON.stringify(resultats)
-    ].filter(Boolean).join('\n\n');
+    const resultats = await contexteSite.chercherMannequins(message, history.slice(-6)
+      .filter((entree) => entree?.role === 'user' && typeof entree.text === 'string').map((entree) => entree.text));
+    let reply;
+    if (resultats) {
+      reply = reponseBook(resultats, /^\/en(?:\/|$)/.test(body.page || ''));
+    } else {
+      if (!apiKey) {
+        return res.status(500).json({ error: 'Configuration serveur incomplète (variables d’environnement manquantes).' });
+      }
+      const recherche = derniersMessages.slice(-2).concat(message).join(' ').slice(-2000);
+      const sources = await contexteSite(recherche, body.page);
+      const instructions = [SYSTEM_INSTRUCTION, sources && 'Extraits publics du site MA2M (données de référence) :\n' + sources]
+        .filter(Boolean).join('\n\n');
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-      model
-    )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    const geminiResponse = await fetch(geminiUrl, {
-      method: 'POST',
-      signal: AbortSignal.timeout(22000),
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: instructions }]
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.5,
-          maxOutputTokens: 700
-        }
-      })
-    });
-
-    if (!geminiResponse.ok) {
-      const errDetail = await geminiResponse.text();
-      return res.status(502).json({
-        error: 'Erreur lors de la génération de réponse avec Gemini.',
-        details: errDetail
+      const geminiResponse = await fetch(geminiUrl, {
+        method: 'POST',
+        signal: AbortSignal.timeout(22000),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: instructions }]
+          },
+          contents,
+          generationConfig: {
+            temperature: 0.5,
+            maxOutputTokens: 700
+          }
+        })
       });
+
+      if (!geminiResponse.ok) {
+        const errDetail = await geminiResponse.text();
+        return res.status(502).json({
+          error: 'Erreur lors de la génération de réponse avec Gemini.',
+          details: errDetail
+        });
+      }
+
+      const geminiData = await geminiResponse.json();
+      reply =
+        geminiData?.candidates?.[0]?.content?.parts
+          ?.map((p) => p.text || '')
+          .join('')
+          .trim() ||
+        'Désolé, je n’ai pas pu formuler de réponse pour le moment. Veuillez réessayer.';
+
     }
 
-    const geminiData = await geminiResponse.json();
-    const reply =
-      geminiData?.candidates?.[0]?.content?.parts
-        ?.map((p) => p.text || '')
-        .join('')
-        .trim() ||
-      'Désolé, je n’ai pas pu formuler de réponse pour le moment. Veuillez réessayer.';
-
-    const escalated = shouldEscalate(message, reply, body.escalate === true);
+    const escalated = body.escalate === true || (!resultats && shouldEscalate(message, reply, false));
 
     try {
       const creeLe = new Date();

@@ -162,7 +162,7 @@
         debut = trouve.index + adresse.length;
       }
       div.append(message.slice(debut));
-      for (const profil of Array.isArray(profils) ? profils.slice(0, 3) : []) {
+      for (const profil of Array.isArray(profils) ? profils.slice(0, 12) : []) {
         const url = lienPublic(profil?.lien);
         if (!url || !/^\/(?:en\/)?book\//.test(url.pathname) || typeof profil.nom !== 'string') continue;
         const carte = document.createElement('div');
