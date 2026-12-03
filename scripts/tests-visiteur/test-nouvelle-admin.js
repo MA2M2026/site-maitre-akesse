@@ -30,6 +30,14 @@ const capture = (p, nom) => process.env.CAPTURES ? p.screenshot({ path: process.
       seance(4, { nom: 'TOURÉ RÉSERVE', statut: 'plus_tard' }, true),
       seance(6, { nom: 'YAO EXPIRÉE', statut: 'plus_tard' }, false),   // (« occupe » calculé par la base : réservation de plus de 48 h)
       seance(8, { nom: 'BAMBA ANNULÉE', statut: 'annulee', valide_le: '2026-11-01T10:00:00Z' }, false)];
+    const sessionAssistant = 'ma2m_1760000000000_essai';
+    const contactAssistant = JSON.stringify({ nom: 'Contact de test', whatsapp: '2250711223344' });
+    dd.rpc.assistant_sessions = [{ session_id: sessionAssistant, derniere_activite: demain.toISOString(), messages: 2, contact_client: contactAssistant }];
+    dd.tables.assistant_conversations = [
+      { id: 'a', session_id: sessionAssistant, role: 'user', contenu: 'Question de test', cree_le: demain.toISOString() },
+      { id: 'b', session_id: sessionAssistant, role: 'model', contenu: 'Réponse de test', cree_le: demain.toISOString() }
+    ];
+    dd.tables.assistant_escalades = [{ id: 'c', session_id: sessionAssistant, contact_client: contactAssistant, cree_le: demain.toISOString() }];
     await brancher(p, dd, journal); await photosLocales(p);
     // services de fond demandés par la page (l'Administration n'enregistre que le sien : /admin/sw.js)
     // notifications du téléphone simulées : l'appareil n'a encore jamais répondu ; « Oui » les autorise
