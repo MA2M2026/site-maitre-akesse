@@ -89,7 +89,7 @@ module.exports = async function handler(req, res) {
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!apiKey || !supabaseUrl || !supabaseServiceRoleKey) {
+  if (!supabaseUrl || !supabaseServiceRoleKey) {
     return res.status(500).json({
       error: 'Configuration serveur incomplète (variables d’environnement manquantes).'
     });
@@ -110,15 +110,6 @@ module.exports = async function handler(req, res) {
       if (!nom || nom.length > 120 || !numeroValide || !/^ma2m_[0-9]+_[a-z0-9]+$/.test(sessionId)) {
         return res.status(400).json({ error: 'Nom et numéro WhatsApp complet requis.' });
       }
-      const sessionUrl = new URL(supabaseUrl.replace(/\/+$/, '') + '/rest/v1/assistant_conversations');
-      sessionUrl.search = new URLSearchParams({ select: 'id', session_id: 'eq.' + sessionId, limit: '1' });
-      const verification = await fetch(sessionUrl, {
-        headers: { apikey: supabaseServiceRoleKey, Authorization: 'Bearer ' + supabaseServiceRoleKey },
-        signal: AbortSignal.timeout(5000)
-      });
-      if (!verification.ok) throw new Error('Vérification de la conversation indisponible');
-      if (!(await verification.json()).length) return res.status(409).json({ error: 'Conversation non enregistrée.' });
-
       // Le même rappel ne crée qu’une entrée, même après un double clic ou une réponse réseau perdue.
       const hex = createHash('sha256').update('ma2m:rappel-whatsapp:' + sessionId).digest('hex').slice(0, 32);
       const id = hex.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
@@ -130,6 +121,10 @@ module.exports = async function handler(req, res) {
         resume: 'Rappel demandé depuis l’assistant du site.'
       }, true);
       return res.status(200).json({ ok: true });
+    }
+
+    if (!apiKey) {
+      return res.status(500).json({ error: 'Configuration serveur incomplète (variables d’environnement manquantes).' });
     }
 
     if (!message) {

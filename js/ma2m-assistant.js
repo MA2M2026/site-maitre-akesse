@@ -106,6 +106,7 @@
         </svg>
       </button>
     </form>
+    <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-box" aria-expanded="false">${choisir('Parler à un agent', 'Talk to an agent')}</button>
     <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
   `;
 
@@ -114,6 +115,7 @@
 
   const messagesEl = panel.querySelector('#ma2m-messages');
   const contactBoxEl = panel.querySelector('#ma2m-contact-box');
+  const agentBtn = panel.querySelector('.ma2m-agent');
   const contactNameEl = panel.querySelector('#ma2m-contact-name');
   const contactPhoneEl = panel.querySelector('#ma2m-contact-phone');
   const formEl = panel.querySelector('#ma2m-form');
@@ -193,6 +195,17 @@
     messagesEl.appendChild(suggestions);
   }
 
+  function afficherRappel(visible) {
+    contactBoxEl.hidden = !visible || !!conversation.contactEnvoye;
+    agentBtn.hidden = !!conversation.contactEnvoye;
+    agentBtn.setAttribute('aria-expanded', String(!contactBoxEl.hidden));
+  }
+
+  agentBtn.addEventListener('click', () => {
+    afficherRappel(contactBoxEl.hidden);
+    if (!contactBoxEl.hidden) contactNameEl.focus();
+  });
+
   function afficherConversation() {
     messagesEl.replaceChildren();
     appendMessage('bot', accueil);
@@ -200,7 +213,7 @@
     for (const message of conversation.messages) {
       appendMessage(message.role, message.text, message.profils);
     }
-    contactBoxEl.hidden = !conversation.escalated || conversation.contactEnvoye;
+    afficherRappel(!!conversation.escalated);
   }
 
   afficherConversation();
@@ -265,6 +278,8 @@
       conversation.contactEnvoye = true;
       enregistrerConversation();
       contactBoxEl.reset();
+      agentBtn.hidden = true;
+      agentBtn.setAttribute('aria-expanded', 'false');
       etat.textContent = choisir('Votre demande a été transmise à l’équipe MA2M.', 'Your request has been sent to the MA2M team.');
       contactBoxEl.querySelectorAll('input, button').forEach((element) => { element.hidden = true; });
     } catch (_) {
@@ -323,7 +338,7 @@
       } else {
         if (data.escalated) {
           conversation.escalated = true;
-          contactBoxEl.hidden = !!conversation.contactEnvoye;
+          afficherRappel(true);
         }
         ajouterAuFil('assistant', data.reply, data.profils);
       }

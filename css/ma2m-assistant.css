@@ -326,3 +326,24 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
   color: #68442b;
   text-decoration: underline;
 }
+
+#ma2m-assistant-panel .ma2m-agent {
+  flex-shrink: 0;
+  align-self: flex-start;
+  min-height: 40px;
+  margin: 0 12px 4px;
+  padding: 5px 11px;
+  border: 1px solid var(--chat-line);
+  border-radius: 100px;
+  background: #fffdfa;
+  color: #68442b;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+#ma2m-assistant-panel .ma2m-agent:hover,
+#ma2m-assistant-panel .ma2m-agent[aria-expanded="true"] {
+  background: #f0e2cc;
+}
