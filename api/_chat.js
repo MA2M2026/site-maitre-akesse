@@ -59,7 +59,7 @@ async function insertSupabaseRow(supabaseUrl, serviceRoleKey, table, payload) {
   return response.json();
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   setCorsHeaders(res);
 
   if (req.method === 'OPTIONS') {
