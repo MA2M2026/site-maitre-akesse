@@ -79,12 +79,14 @@ function castingsPublies(html) {
 }
 
 async function contexteSite(message, pageActuelle) {
-  const plan = await lire('/sitemap.xml', 'xml').catch(() => '');
-  const pages = pagesPubliques(plan);
+  const lecturePlan = lire('/sitemap.xml', 'xml').catch(() => '');
   const demande = normaliser(message);
   const themes = THEMES.filter(([mots]) => mots.test(demande));
   const destinations = themes.map(([, liens]) => liens[0]);
   destinations.push(...themes.flatMap(([, liens]) => liens.slice(1)));
+  const lectures = new Map([...new Set(destinations)].slice(0, 3)
+    .map((chemin) => [chemin, lire(chemin, 'text/html').catch(() => '')]));
+  const pages = pagesPubliques(await lecturePlan);
   for (const page of pages) {
     const slug = page.match(/\/book\/([a-z0-9-]+)$/)?.[1];
     if (slug && demande.includes(slug.replace(/-/g, ' '))) destinations.unshift(page);
@@ -100,7 +102,7 @@ async function contexteSite(message, pageActuelle) {
   chemins.add('/qui-sommes-nous');
   const extraits = await Promise.all([...chemins].slice(0, 5).map(async (chemin) => {
     try {
-      const html = await lire(chemin, 'text/html');
+      const html = await (lectures.get(chemin) || lire(chemin, 'text/html'));
       const texte = textePublic(html);
       if (!texte) return '';
       const casting = /^\/(?:en\/)?candidature$/.test(chemin) ? castingsPublies(html) : '';

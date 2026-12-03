@@ -316,12 +316,11 @@
 
     const loadingDiv = document.createElement('div');
     loadingDiv.className = 'ma2m-msg bot';
-    loadingDiv.textContent = choisir('Réponse en cours…', 'Waiting for a reply…');
+    loadingDiv.textContent = '…';
+    loadingDiv.setAttribute('role', 'status');
+    loadingDiv.setAttribute('aria-label', choisir('Réponse en cours', 'Reply in progress'));
     messagesEl.appendChild(loadingDiv);
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    const attente = setTimeout(() => {
-      loadingDiv.textContent = choisir('Je cherche les informations utiles…', 'I’m checking the relevant information…');
-    }, 4500);
 
     try {
       const response = await fetch('/api/chat', {
@@ -367,7 +366,6 @@
           : choisir('Impossible de joindre le service. Vérifiez votre connexion et réessayez.', 'Could not reach the service. Check your connection and try again.')
       );
     } finally {
-      clearTimeout(attente);
       isSending = false;
       sendBtnEl.disabled = false;
     }
