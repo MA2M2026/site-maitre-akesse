@@ -2,218 +2,88 @@
   if (window.__MA2M_SMART_ASSISTANT_LOADED__) return;
   window.__MA2M_SMART_ASSISTANT_LOADED__ = true;
 
-  const STORAGE_KEY = 'ma2m_smart_assistant_session_v1';
+  const anglais = document.documentElement.lang.startsWith('en');
+  const choisir = (fr, en) => anglais ? en : fr;
+  const titre = choisir('Assistant MA2M', 'MA2M Assistant');
+  const accueil = choisir(
+    'Bonjour et bienvenue chez Maître Akesse Model Management. Comment puis-je vous accompagner aujourd’hui (formation, casting, ateliers ou renseignements) ?',
+    'Welcome to Maître Akesse Model Management. How can I help with training, casting, workshops or other questions?'
+  );
+  const demandeDirecte = new URLSearchParams(location.search).get('discussion') === 'ma2m';
+  const cleSession = 'ma2m_assistant_conversation_v2';
 
-  function getOrCreateSessionId() {
-    try {
-      const existing = localStorage.getItem(STORAGE_KEY);
-      if (existing) return existing;
-      const created = 'ma2m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-      localStorage.setItem(STORAGE_KEY, created);
-      return created;
-    } catch (_) {
-      return 'ma2m_' + Date.now();
+  function lireConversation(nouvelle = false) {
+    if (!nouvelle) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(cleSession));
+        if (saved && typeof saved.id === 'string' && Array.isArray(saved.messages)) return saved;
+      } catch (_) { /* Stockage indisponible. */ }
     }
+    return {
+      id: 'ma2m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12),
+      messages: []
+    };
   }
 
-  const sessionId = getOrCreateSessionId();
-  const history = [];
+  let conversation = lireConversation(demandeDirecte);
+
+  function enregistrerConversation() {
+    try {
+      sessionStorage.setItem(cleSession, JSON.stringify(conversation));
+    } catch (_) { /* La discussion reste disponible dans la page. */ }
+  }
+
+  if (demandeDirecte) {
+    enregistrerConversation();
+    const adresse = new URL(location.href);
+    adresse.searchParams.delete('discussion');
+    window.history.replaceState(window.history.state, '', adresse);
+  }
+
   let isSending = false;
 
-  const style = document.createElement('style');
-  style.textContent = `
-    #ma2m-assistant-launcher {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 99999;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 18px;
-      border: none;
-      border-radius: 999px;
-      background: #111111;
-      color: #ffffff;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
-      cursor: pointer;
-    }
-    #ma2m-assistant-launcher:hover {
-      background: #262626;
-    }
-    #ma2m-assistant-panel {
-      position: fixed;
-      right: 20px;
-      bottom: 84px;
-      z-index: 99999;
-      width: min(380px, calc(100vw - 32px));
-      max-height: min(560px, calc(100vh - 110px));
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-      border-radius: 16px;
-      background: #ffffff;
-      color: #111111;
-      border: 1px solid #e5e7eb;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-    #ma2m-assistant-panel.open {
-      display: flex;
-    }
-    .ma2m-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 16px;
-      background: #111111;
-      color: #ffffff;
-    }
-    .ma2m-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin: 0;
-    }
-    .ma2m-subtitle {
-      font-size: 11px;
-      color: #d1d5db;
-      margin: 2px 0 0;
-    }
-    .ma2m-close {
-      background: transparent;
-      border: none;
-      color: #ffffff;
-      font-size: 20px;
-      line-height: 1;
-      cursor: pointer;
-      padding: 4px 8px;
-    }
-    .ma2m-messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: #f9fafb;
-    }
-    .ma2m-msg {
-      max-width: 85%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      line-height: 1.45;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .ma2m-msg.user {
-      align-self: flex-end;
-      background: #111111;
-      color: #ffffff;
-    }
-    .ma2m-msg.bot {
-      align-self: flex-start;
-      background: #ffffff;
-      color: #111111;
-      border: 1px solid #e5e7eb;
-    }
-    .ma2m-contact-box {
-      padding: 10px 14px;
-      background: #fffbeb;
-      border-top: 1px solid #fde68a;
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .ma2m-contact-box.visible {
-      display: flex;
-    }
-    .ma2m-contact-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: #92400e;
-    }
-    .ma2m-contact-row {
-      display: flex;
-      gap: 6px;
-    }
-    .ma2m-contact-input {
-      flex: 1;
-      min-width: 0;
-      padding: 7px 9px;
-      font-size: 12px;
-      border: 1px solid #d1d5db;
-      border-radius: 8px;
-      background: #ffffff;
-    }
-    .ma2m-form {
-      display: flex;
-      gap: 8px;
-      padding: 10px 12px;
-      background: #ffffff;
-      border-top: 1px solid #e5e7eb;
-    }
-    .ma2m-input {
-      flex: 1;
-      min-width: 0;
-      padding: 9px 11px;
-      font-size: 13.5px;
-      border: 1px solid #d1d5db;
-      border-radius: 10px;
-      outline: none;
-    }
-    .ma2m-input:focus {
-      border-color: #111111;
-    }
-    .ma2m-send {
-      padding: 0 14px;
-      border: none;
-      border-radius: 10px;
-      background: #111111;
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .ma2m-send:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  `;
-  document.head.appendChild(style);
+  const chatIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <path d="M5 18.5 2.8 21v-5.7A8.5 8.5 0 1 1 12 20.5c-2.2 0-4.2-.7-5.7-2H5Z"/>
+    <path d="M8 11.5h8m-8 3h5" stroke-linecap="round"/>
+  </svg>`;
 
   const launcher = document.createElement('button');
   launcher.id = 'ma2m-assistant-launcher';
   launcher.type = 'button';
-  launcher.setAttribute('aria-label', 'Ouvrir MA2M SMART ASSISTANT');
-  launcher.innerHTML = '<span>MA2M SMART ASSISTANT</span>';
+  launcher.setAttribute('data-bouton-libre', '');
+  launcher.setAttribute('aria-controls', 'ma2m-assistant-panel');
+  launcher.setAttribute('aria-expanded', 'false');
+  launcher.innerHTML = `${chatIcon}<span>${titre}</span>`;
 
   const panel = document.createElement('section');
   panel.id = 'ma2m-assistant-panel';
-  panel.setAttribute('aria-label', 'Assistant virtuel MA2M');
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-labelledby', 'ma2m-assistant-title');
   panel.innerHTML = `
-    <div class="ma2m-header">
-      <div>
-        <h2 class="ma2m-title">MA2M SMART ASSISTANT</h2>
-        <p class="ma2m-subtitle">Maître Akesse Model Management • Abidjan</p>
+    <header class="ma2m-header">
+      <span class="ma2m-emblem" aria-hidden="true">MA2M</span>
+      <div class="ma2m-heading">
+        <p class="ma2m-subtitle">MAÎTRE AKESSE · ABIDJAN</p>
+        <h2 class="ma2m-title" id="ma2m-assistant-title">${titre}</h2>
       </div>
-      <button type="button" class="ma2m-close" aria-label="Fermer">&times;</button>
-    </div>
-    <div class="ma2m-messages" id="ma2m-messages"></div>
-    <div class="ma2m-contact-box" id="ma2m-contact-box">
-      <div class="ma2m-contact-title">Souhaitez-vous qu'un responsable vous recontacte ?</div>
+      <button type="button" class="ma2m-close" data-bouton-libre aria-label="${choisir('Fermer la discussion', 'Close chat')}">&times;</button>
+    </header>
+    <div class="ma2m-messages" id="ma2m-messages" role="log" aria-label="Messages"></div>
+    <div class="ma2m-contact-box" id="ma2m-contact-box" hidden>
+      <div class="ma2m-contact-title">${choisir('Souhaitez-vous qu’un responsable vous recontacte ?', 'Would you like someone from our team to contact you?')}</div>
       <div class="ma2m-contact-row">
-        <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="Votre nom" />
-        <input type="text" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="Téléphone / WhatsApp ou email" />
+        <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="${choisir('Votre nom', 'Your name')}" aria-label="${choisir('Votre nom', 'Your name')}" autocomplete="name" />
+        <input type="text" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="${choisir('WhatsApp ou e-mail', 'WhatsApp or email')}" aria-label="${choisir('Téléphone, WhatsApp ou e-mail', 'Phone, WhatsApp or email')}" />
       </div>
     </div>
     <form class="ma2m-form" id="ma2m-form">
-      <input type="text" class="ma2m-input" id="ma2m-input" placeholder="Écrivez votre message..." autocomplete="off" required />
-      <button type="submit" class="ma2m-send" id="ma2m-send">Envoyer</button>
+      <input type="text" class="ma2m-input" id="ma2m-input" placeholder="${choisir('Écrivez votre message…', 'Type your message…')}" aria-label="${choisir('Votre message', 'Your message')}" autocomplete="off" required />
+      <button type="submit" class="ma2m-send" id="ma2m-send" data-bouton-libre aria-label="${choisir('Envoyer le message', 'Send message')}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m5 12 15-7-5 15-3-7-7-1Zm7 1 8-8"/>
+        </svg>
+      </button>
     </form>
   `;
 
@@ -237,21 +107,50 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
-  appendMessage(
-    'bot',
-    'Bonjour et bienvenue chez Maître Akesse Model Management. Comment puis-je vous accompagner aujourd’hui (formation, casting, ateliers ou renseignements) ?'
-  );
+  function afficherConversation() {
+    messagesEl.replaceChildren();
+    appendMessage('bot', accueil);
+    for (const message of conversation.messages) {
+      appendMessage(message.role, message.text);
+    }
+    contactBoxEl.hidden = !conversation.escalated;
+  }
 
-  launcher.addEventListener('click', () => {
-    panel.classList.toggle('open');
-    if (panel.classList.contains('open')) {
-      inputEl.focus();
+  afficherConversation();
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted || isSending) return;
+    conversation = lireConversation();
+    afficherConversation();
+  });
+
+  function ajouterAuFil(role, text) {
+    appendMessage(role, text);
+    conversation.messages.push({ role, text });
+    conversation.messages = conversation.messages.slice(-24);
+    enregistrerConversation();
+  }
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    launcher.setAttribute('aria-expanded', String(open));
+    if (open) {
+      closeBtnEl.focus();
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    } else {
+      launcher.focus();
+    }
+  }
+
+  launcher.addEventListener('click', () => setOpen(panel.hidden));
+  closeBtnEl.addEventListener('click', () => setOpen(false));
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      setOpen(false);
     }
   });
 
-  closeBtnEl.addEventListener('click', () => {
-    panel.classList.remove('open');
-  });
+  if (demandeDirecte) setOpen(true);
 
   formEl.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -271,15 +170,16 @@
         : null;
 
     isSending = true;
+    inputEl.focus();
     sendBtnEl.disabled = true;
     inputEl.value = '';
 
-    appendMessage('user', text);
-    history.push({ role: 'user', text });
+    const messagesPrecedents = conversation.messages.slice(-12);
+    ajouterAuFil('user', text);
 
     const loadingDiv = document.createElement('div');
     loadingDiv.className = 'ma2m-msg bot';
-    loadingDiv.textContent = 'Réponse en cours...';
+    loadingDiv.textContent = choisir('Réponse en cours…', 'Waiting for a reply…');
     messagesEl.appendChild(loadingDiv);
     messagesEl.scrollTop = messagesEl.scrollHeight;
 
@@ -289,8 +189,8 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
-          history: history.slice(-12),
-          sessionId,
+          history: messagesPrecedents,
+          sessionId: conversation.id,
           contact
         })
       });
@@ -301,26 +201,24 @@
       if (!response.ok || !data.reply) {
         appendMessage(
           'bot',
-          data.error || 'Une erreur temporaire est survenue. Veuillez réessayer dans un instant.'
+          (!anglais && data.error) || choisir('Une erreur temporaire est survenue. Veuillez réessayer.', 'Something went wrong. Please try again.')
         );
       } else {
-        appendMessage('bot', data.reply);
-        history.push({ role: 'assistant', text: data.reply });
-
         if (data.escalated) {
-          contactBoxEl.classList.add('visible');
+          conversation.escalated = true;
+          contactBoxEl.hidden = false;
         }
+        ajouterAuFil('assistant', data.reply);
       }
     } catch (_) {
       loadingDiv.remove();
       appendMessage(
         'bot',
-        'Impossible de joindre le service pour le moment. Veuillez vérifier votre connexion et réessayer.'
+        choisir('Impossible de joindre le service. Vérifiez votre connexion et réessayez.', 'Could not reach the service. Check your connection and try again.')
       );
     } finally {
       isSending = false;
       sendBtnEl.disabled = false;
-      inputEl.focus();
     }
   });
 })();

@@ -21,6 +21,10 @@
   var CLE = 'ma2m_ecran_entree';
   function aMontrer() {
     try {
+      if (new URLSearchParams(location.search).get('discussion') === 'ma2m') {
+        sessionStorage.setItem(CLE, '1');
+        return false;
+      }
       if (sessionStorage.getItem(CLE)) return false;
       if (navigator.webdriver && localStorage.getItem('ma2m_test_ecran_entree') !== '1') return false;
       return true;

@@ -1,5 +1,11 @@
 # README-TECHNIQUE.md — Maître Akesse Model Management (MA2M)
 
+**Assistant des pages publiques** — `js/ma2m-assistant.js` ouvre une fenêtre de discussion
+non modale et appelle `/api/chat`. La discussion est conservée dans le stockage de session
+du navigateur, séparément des champs de rappel. Le lien partageable `/assistant` redirige
+vers l’accueil et ouvre une nouvelle discussion. Les textes du panneau suivent la langue
+de la page. `test-assistant-accueil.js` simule l’API, sans envoi réel.
+
 > **19/10/2026 (après-midi) — Administration v2.4, étape 1 en construction** (cahier v2.3 + mise à
 > jour v2.4 validée par la propriétaire, document confidentiel hors du dépôt). Adresse séparée
 > **admin.maitreakessemodelmanagement.com** (même projet Vercel ; redirections par hôte dans
