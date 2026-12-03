@@ -34,7 +34,11 @@ async function main() {
       let request;
       await page.route('**/api/chat', (route) => {
         request = route.request().postDataJSON();
-        return route.fulfill({ json: { reply: 'Réponse de contrôle.', escalated: true } });
+        return route.fulfill({ json: {
+          reply: request.message === 'Comment postuler ?' ? '**Réponse de contrôle.**' : 'Voici le lien : https://www.maitreakessemodelmanagement.com/cours-talons.',
+          escalated: true,
+          profils: [{ nom: 'Profil de contrôle', taille: 175, lien: 'https://www.maitreakessemodelmanagement.com/book/profil-controle' }]
+        } });
       });
       await page.goto(base + '/index.html', { waitUntil: 'domcontentloaded' });
       const launcher = page.getByRole('button', { name: 'Assistant MA2M' });
@@ -61,6 +65,8 @@ async function main() {
       await panel.getByRole('button', { name: 'Envoyer le message' }).click();
       await panel.getByText('Réponse de contrôle.').waitFor();
       assert.equal(request.message, 'Comment postuler ?');
+      assert.equal(await panel.getByRole('link', { name: 'Profil de contrôle · 175 cm' }).getAttribute('href'),
+        'https://www.maitreakessemodelmanagement.com/book/profil-controle');
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), true);
       await close.click();
       await launcher.click();
@@ -78,11 +84,26 @@ async function main() {
       await page.goto(base + '/assistant', { waitUntil: 'domcontentloaded' });
       await panel.waitFor();
       assert.equal(await panel.getByText('Réponse de contrôle.').count(), 0);
+      const suggestion = panel.getByRole('button', { name: 'Réserver un mannequin' });
+      await suggestion.click();
+      assert.equal(await panel.getByRole('textbox', { name: 'Votre message' }).inputValue(),
+        'Comment puis-je réserver un mannequin pour mon projet ?');
+      assert.equal(request.sessionId, previousSession);
       await panel.getByRole('textbox', { name: 'Votre message' }).fill('Quels sont les prochains castings ?');
       await panel.getByRole('button', { name: 'Envoyer le message' }).click();
-      await panel.getByText('Réponse de contrôle.').waitFor();
+      assert.equal(await panel.getByRole('link', { name: 'Ouvrir la page' }).getAttribute('href'),
+        'https://www.maitreakessemodelmanagement.com/cours-talons');
       assert.notEqual(request.sessionId, previousSession);
       assert.deepEqual(request.history, []);
+      assert.equal(await panel.getByRole('group', { name: 'Questions pour commencer' }).count(), 0);
+
+      const autre = await browser.newPage({ viewport: { width, height: 760 }, reducedMotion: 'reduce' });
+      await autre.route('**/*', (route) => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+      await autre.goto(base + '/cours-talons.html', { waitUntil: 'domcontentloaded' });
+      await autre.getByRole('button', { name: 'Assistant MA2M' }).click();
+      const suggestions = autre.getByRole('group', { name: 'Questions pour commencer' });
+      assert.equal(await suggestions.getByRole('button').first().textContent(), 'Les cours de talons');
+      await autre.close();
 
       if (width === 1280) {
         for (const publicPage of [...pages, 'inscription-mannequin.html', 'en/inscription-mannequin.html']) {

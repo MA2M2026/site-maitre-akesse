@@ -6,10 +6,29 @@
   const choisir = (fr, en) => anglais ? en : fr;
   const titre = choisir('Assistant MA2M', 'MA2M Assistant');
   const accueil = choisir(
-    'Bonjour et bienvenue chez Maître Akesse Model Management. Comment puis-je vous accompagner aujourd’hui (formation, casting, ateliers ou renseignements) ?',
-    'Welcome to Maître Akesse Model Management. How can I help with training, casting, workshops or other questions?'
+    'Bonjour ! Comment puis-je vous aider ?',
+    'Hello! How can I help?'
   );
-  const demandeDirecte = new URLSearchParams(location.search).get('discussion') === 'ma2m';
+  const parametres = new URLSearchParams(location.search);
+  const demandeDirecte = parametres.get('discussion') === 'ma2m';
+  const pageSource = new URL(location.pathname, location.origin);
+  for (const cle of ['actu', 'evenement']) {
+    if (parametres.has(cle)) pageSource.searchParams.set(cle, parametres.get(cle));
+  }
+  const questions = [
+    { route: /mannequin|selection|services|book/, fr: 'Réserver un mannequin', en: 'Book a model',
+      questionFr: 'Comment puis-je réserver un mannequin pour mon projet ?', questionEn: 'How can I book a model for my project?' },
+    { route: /academie|parcours/, fr: 'Se former au mannequinat', en: 'Model training',
+      questionFr: 'Quelles formations propose MA2M Academy ?', questionEn: 'What training does MA2M Academy offer?' },
+    { route: /candidature/, fr: 'Les castings', en: 'Casting calls',
+      questionFr: 'Y a-t-il un casting ouvert en ce moment ?', questionEn: 'Are there any open casting calls right now?' },
+    { route: /cours-talons/, fr: 'Les cours de talons', en: 'Heels workshops',
+      questionFr: 'Comment se passent les cours de talons ?', questionEn: 'How do the heels workshops work?' },
+    { route: /representation|integrer-agence/, fr: 'Intégrer l’agence', en: 'Join the agency',
+      questionFr: 'Quel parcours choisir pour intégrer l’agence ?', questionEn: 'Which route should I take to join the agency?' }
+  ];
+  const questionDePage = questions.find((question) => question.route.test(pageSource.pathname));
+  const questionsAccueil = [...new Set([questionDePage, ...questions].filter(Boolean))].slice(0, 3);
   const cleSession = 'ma2m_assistant_conversation_v2';
 
   function lireConversation(nouvelle = false) {
@@ -99,19 +118,84 @@
   const sendBtnEl = panel.querySelector('#ma2m-send');
   const closeBtnEl = panel.querySelector('.ma2m-close');
 
-  function appendMessage(role, text) {
+  function lienPublic(adresse) {
+    try {
+      const url = new URL(adresse);
+      const hote = url.hostname.replace(/^www\./, '');
+      if (url.protocol !== 'https:' || hote !== 'maitreakessemodelmanagement.com' || url.port || url.username || url.password) return null;
+      if (url.search || url.hash) return null;
+      const page = url.pathname.replace(/^\/en(?=\/)/, '');
+      if (/^\/(cours-talons|candidature|academie|representation|integrer-agence|mannequins|selection|contact|services|plaquette)\/?$/.test(page)
+        || /^\/book\/[a-z0-9-]{1,120}$/.test(page)
+        || /^\/assets\/documents\/MA2M-(?:Academy|Atelier-Talons|Casting|Integrer-Agence|Representation)-Documentation\.pdf$/.test(page)
+        || page === '/assets/documents/MA2M-Plaquette-entreprises.pdf') return url;
+    } catch (_) { /* Adresse sans lien. */ }
+    return null;
+  }
+
+  function ajouterLien(conteneur, url, libelle) {
+    const lien = document.createElement('a');
+    lien.href = url.href;
+    lien.textContent = libelle;
+    conteneur.appendChild(lien);
+  }
+
+  function appendMessage(role, text, profils = []) {
     const div = document.createElement('div');
     div.className = `ma2m-msg ${role === 'user' ? 'user' : 'bot'}`;
-    div.textContent = text;
+    if (role === 'user') {
+      div.textContent = text;
+    } else {
+      const message = text.replace(/^([ \t]*)\*+[ \t]+/gm, '$1• ').replace(/\*+/g, '');
+      let debut = 0;
+      for (const trouve of message.matchAll(/https:\/\/[^\s<>"()[\]]+/g)) {
+        const adresse = trouve[0].replace(/[.,;:!?]+$/, '');
+        const url = lienPublic(adresse);
+        if (!url) continue;
+        div.append(message.slice(debut, trouve.index));
+        ajouterLien(div, url, choisir('Ouvrir la page', 'Open the page'));
+        debut = trouve.index + adresse.length;
+      }
+      div.append(message.slice(debut));
+      for (const profil of Array.isArray(profils) ? profils.slice(0, 3) : []) {
+        const url = lienPublic(profil?.lien);
+        if (!url || !/^\/(?:en\/)?book\//.test(url.pathname) || typeof profil.nom !== 'string') continue;
+        const carte = document.createElement('div');
+        carte.className = 'ma2m-profil';
+        const taille = Number(profil.taille);
+        ajouterLien(carte, url, profil.nom + (taille > 0 ? ' · ' + taille + ' cm' : ''));
+        div.appendChild(carte);
+      }
+    }
     messagesEl.appendChild(div);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function afficherSuggestions() {
+    const suggestions = document.createElement('div');
+    suggestions.className = 'ma2m-suggestions';
+    suggestions.setAttribute('role', 'group');
+    suggestions.setAttribute('aria-label', choisir('Questions pour commencer', 'Questions to get started'));
+    for (const question of questionsAccueil) {
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.setAttribute('data-bouton-libre', '');
+      bouton.textContent = choisir(question.fr, question.en);
+      bouton.addEventListener('click', () => {
+        inputEl.value = choisir(question.questionFr, question.questionEn);
+        inputEl.focus();
+      });
+      suggestions.appendChild(bouton);
+    }
+    messagesEl.appendChild(suggestions);
   }
 
   function afficherConversation() {
     messagesEl.replaceChildren();
     appendMessage('bot', accueil);
+    if (!conversation.messages.length) afficherSuggestions();
     for (const message of conversation.messages) {
-      appendMessage(message.role, message.text);
+      appendMessage(message.role, message.text, message.profils);
     }
     contactBoxEl.hidden = !conversation.escalated;
   }
@@ -123,9 +207,9 @@
     afficherConversation();
   });
 
-  function ajouterAuFil(role, text) {
-    appendMessage(role, text);
-    conversation.messages.push({ role, text });
+  function ajouterAuFil(role, text, profils) {
+    appendMessage(role, text, profils);
+    conversation.messages.push({ role, text, profils });
     conversation.messages = conversation.messages.slice(-24);
     enregistrerConversation();
   }
@@ -175,6 +259,7 @@
     inputEl.value = '';
 
     const messagesPrecedents = conversation.messages.slice(-12);
+    messagesEl.querySelector('.ma2m-suggestions')?.remove();
     ajouterAuFil('user', text);
 
     const loadingDiv = document.createElement('div');
@@ -182,13 +267,18 @@
     loadingDiv.textContent = choisir('Réponse en cours…', 'Waiting for a reply…');
     messagesEl.appendChild(loadingDiv);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+    const attente = setTimeout(() => {
+      loadingDiv.textContent = choisir('Je cherche les informations utiles…', 'I’m checking the relevant information…');
+    }, 4500);
 
     try {
       const response = await fetch('/api/chat', {
+        signal: AbortSignal.timeout(35000),
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
+          page: pageSource.pathname + pageSource.search,
           history: messagesPrecedents,
           sessionId: conversation.id,
           contact
@@ -208,15 +298,19 @@
           conversation.escalated = true;
           contactBoxEl.hidden = false;
         }
-        ajouterAuFil('assistant', data.reply);
+        ajouterAuFil('assistant', data.reply, data.profils);
       }
-    } catch (_) {
+    } catch (erreur) {
       loadingDiv.remove();
+      if (!inputEl.value) inputEl.value = text;
       appendMessage(
         'bot',
-        choisir('Impossible de joindre le service. Vérifiez votre connexion et réessayez.', 'Could not reach the service. Check your connection and try again.')
+        erreur.name === 'TimeoutError'
+          ? choisir('La réponse prend trop de temps. Votre message est prêt à être renvoyé.', 'The reply is taking too long. Your message is ready to send again.')
+          : choisir('Impossible de joindre le service. Vérifiez votre connexion et réessayez.', 'Could not reach the service. Check your connection and try again.')
       );
     } finally {
+      clearTimeout(attente);
       isSending = false;
       sendBtnEl.disabled = false;
     }
