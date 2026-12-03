@@ -309,11 +309,6 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
   display: none;
 }
 
-#ma2m-assistant-panel .ma2m-attente {
-  width: max-content;
-  letter-spacing: 0.2em;
-}
-
 #ma2m-assistant-panel .ma2m-footer {
   display: flex;
   align-items: center;
