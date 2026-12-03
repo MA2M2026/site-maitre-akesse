@@ -330,6 +330,7 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
 
 #ma2m-assistant-panel .ma2m-contact-etat {
   margin: 5px 0 0;
+  color: #695d54;
   font-size: 13px;
 }
 

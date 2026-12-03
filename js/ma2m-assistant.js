@@ -106,7 +106,8 @@
           <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="${choisir('Votre nom', 'Your name')}" aria-label="${choisir('Votre nom', 'Your name')}" autocomplete="name" required maxlength="120" />
           <input type="tel" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="${choisir('Numéro WhatsApp', 'WhatsApp number')}" aria-label="${choisir('Numéro WhatsApp', 'WhatsApp number')}" autocomplete="tel" required maxlength="35" />
         </div>
-        <button type="submit" class="ma2m-rappel" data-bouton-libre>${choisir('Demander un rappel sur WhatsApp', 'Request a WhatsApp follow-up')}</button>
+        <p class="ma2m-contact-etat">${choisir('La demande part automatiquement quand les deux champs sont complets.', 'Your request is sent automatically when both fields are complete.')}</p>
+        <button type="submit" class="ma2m-rappel" data-bouton-libre hidden>${choisir('Réessayer', 'Try again')}</button>
         <button type="button" class="ma2m-rappel ma2m-rappel-fermer" data-bouton-libre>${choisir('Annuler', 'Cancel')}</button>
         <p class="ma2m-contact-etat" role="status"></p>
       </form>
@@ -124,6 +125,11 @@
   const agentBtn = panel.querySelector('.ma2m-agent');
   const contactNameEl = panel.querySelector('#ma2m-contact-name');
   const contactPhoneEl = panel.querySelector('#ma2m-contact-phone');
+  const rappelFermer = contactBoxEl.querySelector('.ma2m-rappel-fermer');
+  const rappelReessayer = contactBoxEl.querySelector('button[type="submit"]');
+  const etatRappel = contactBoxEl.querySelector('[role="status"]');
+  let delaiRappel;
+  let rappelEnCours = false;
   const formEl = panel.querySelector('#ma2m-form');
   const inputEl = panel.querySelector('#ma2m-input');
   const sendBtnEl = panel.querySelector('#ma2m-send');
@@ -205,7 +211,11 @@
     contactDialog.showModal();
     contactNameEl.focus();
   });
-  panel.querySelector('.ma2m-rappel-fermer').addEventListener('click', () => contactDialog.close());
+  rappelFermer.addEventListener('click', () => contactDialog.close());
+  contactDialog.addEventListener('cancel', (event) => {
+    if (rappelEnCours) event.preventDefault();
+  });
+  contactDialog.addEventListener('close', () => clearTimeout(delaiRappel));
 
   function afficherConversation() {
     messagesEl.replaceChildren();
@@ -253,12 +263,37 @@
 
   if (demandeDirecte) setOpen(true);
 
+  function rappelComplet(internationalTermine = false) {
+    const brut = contactPhoneEl.value.trim();
+    if (!contactBoxEl.checkValidity() || !contactNameEl.value.trim() || !/^[+0-9 .()-]+$/.test(brut)) return false;
+    const chiffres = brut.replace(/\D/g, '').replace(/^00/, '');
+    if (/^0[157]\d{8}$/.test(chiffres) || /^2250[157]\d{8}$/.test(chiffres)) return true;
+    return internationalTermine && /^(?:\+|00)/.test(brut) &&
+      /^(?!225)[1-9]\d{7,14}$/.test(chiffres);
+  }
+
+  function verifierRappel(internationalTermine = false) {
+    clearTimeout(delaiRappel);
+    rappelReessayer.hidden = true;
+    etatRappel.textContent = '';
+    if (rappelComplet(internationalTermine)) {
+      delaiRappel = setTimeout(() => {
+        if (contactDialog.open && rappelComplet(internationalTermine)) void envoyerRappel();
+      }, 750);
+    } else if (internationalTermine && contactPhoneEl.value.trim()) {
+      etatRappel.textContent = choisir('Saisissez les 10 chiffres du numéro ivoirien ou un numéro international complet.', 'Enter all 10 digits of the Ivorian number or a full international number.');
+    }
+  }
+
   async function envoyerRappel() {
-    const bouton = contactBoxEl.querySelector('button');
-    const etat = contactBoxEl.querySelector('[role="status"]');
-    if (bouton.disabled) return;
-    bouton.disabled = true;
-    etat.textContent = choisir('Envoi de la demande…', 'Sending your request…');
+    if (rappelEnCours || !contactDialog.open || !rappelComplet(true)) return;
+    clearTimeout(delaiRappel);
+    rappelEnCours = true;
+    rappelReessayer.hidden = true;
+    rappelFermer.disabled = true;
+    contactNameEl.readOnly = true;
+    contactPhoneEl.readOnly = true;
+    etatRappel.textContent = choisir('Envoi de la demande…', 'Sending your request…');
     try {
       const reponse = await fetch('/api/chat', {
         method: 'POST',
@@ -271,23 +306,30 @@
         })
       });
       if (reponse.status === 400) {
-        etat.textContent = choisir('Indiquez votre nom et un numéro WhatsApp complet, avec l’indicatif si besoin.', 'Enter your name and full WhatsApp number, including the country code if needed.');
+        etatRappel.textContent = choisir('Indiquez votre nom et un numéro WhatsApp complet, avec l’indicatif si besoin.', 'Enter your name and full WhatsApp number, including the country code if needed.');
         return;
       }
       if (!reponse.ok) throw new Error('Échec du rappel');
       conversation.contactEnvoye = true;
       enregistrerConversation();
       contactBoxEl.reset();
-      etat.textContent = '';
+      etatRappel.textContent = '';
       contactDialog.close();
       agentBtn.hidden = true;
       confirmationRappel.textContent = choisir('Votre demande a été transmise à l’équipe MA2M.', 'Your request has been sent to the MA2M team.');
     } catch (_) {
-      etat.textContent = choisir('La demande n’a pas abouti. Vous pouvez réessayer.', 'The request could not be sent. Please try again.');
+      rappelReessayer.hidden = false;
+      etatRappel.textContent = choisir('La demande n’a pas abouti. Vous pouvez réessayer.', 'The request could not be sent. Please try again.');
     } finally {
-      bouton.disabled = false;
+      rappelEnCours = false;
+      rappelFermer.disabled = false;
+      contactNameEl.readOnly = false;
+      contactPhoneEl.readOnly = false;
     }
   }
+
+  contactBoxEl.addEventListener('input', () => verifierRappel());
+  contactPhoneEl.addEventListener('change', () => verifierRappel(true));
 
   contactBoxEl.addEventListener('submit', (event) => {
     event.preventDefault();

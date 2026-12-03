@@ -84,12 +84,13 @@ async function main() {
         'https://www.maitreakessemodelmanagement.com/book/profil-controle');
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
       await boutonAgent.click();
-      const rappel = panel.getByRole('button', { name: 'Demander un rappel sur WhatsApp' });
-      await rappel.click();
-      assert.equal(request.action, undefined);
       await panel.getByRole('textbox', { name: 'Votre nom' }).fill('Visiteur de test');
-      await panel.getByRole('textbox', { name: 'Numéro WhatsApp' }).fill('+225 07 00 00 00 01');
-      await rappel.click();
+      const whatsapp = panel.getByRole('textbox', { name: 'Numéro WhatsApp' });
+      await whatsapp.fill('07 00 00 00 0');
+      await whatsapp.blur();
+      await panel.getByText('Saisissez les 10 chiffres du numéro ivoirien ou un numéro international complet.').waitFor();
+      assert.equal(request.action, undefined);
+      await whatsapp.fill('+225 07 00 00 00 01');
       await panel.getByText('Votre demande a été transmise à l’équipe MA2M.').waitFor();
       assert.equal(request.action, 'rappel');
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
@@ -140,7 +141,6 @@ async function main() {
       await autre.getByRole('textbox', { name: 'Votre nom' }).fill('Contact fictif');
       await autre.getByRole('textbox', { name: 'Numéro WhatsApp' }).fill('+225 01 11 22 33 44');
       assert.equal(envois.length, 0);
-      await autre.getByRole('button', { name: 'Demander un rappel sur WhatsApp' }).click();
       await autre.getByText('Votre demande a été transmise à l’équipe MA2M.').waitFor();
       assert.equal(envois.length, 1);
       assert.equal(await autre.getByRole('textbox', { name: 'Numéro WhatsApp' }).isVisible(), false);
