@@ -68,6 +68,13 @@ const capture = (p, nom) => process.env.CAPTURES ? p.screenshot({ path: process.
     await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { ma2mOuvrir: '/admin/#/site/b2-contacts' } })));
     await p.waitForTimeout(800);
     ok(/#\/site\/b2-contacts$/.test(await p.evaluate(() => location.hash)), n + 'notification touchée : la rubrique concernée s’ouvre dans l’Administration déjà ouverte');
+    await p.evaluate(() => { location.hash = '#/site/tuile-messages'; });
+    await p.getByRole('link', { name: /Assistant MA2M/ }).first().click();
+    await p.getByRole('link', { name: 'Lire la discussion' }).click();
+    await p.getByText('Réponse de test').waitFor();
+    const waAssistant = p.getByRole('link', { name: 'WhatsApp +2250711223344' });
+    ok(await waAssistant.getAttribute('href') === 'https://wa.me/2250711223344',
+      n + 'assistant : discussion et lien de rappel avec l’indicatif et le 07 complets');
     await p.goto(URL_ADMIN); await p.waitForSelector('.accueil-tete', { timeout: 10000 }); await p.waitForTimeout(1500);
 
     // 2. Accueil apaisé (11/11/2026, maquette validée par la propriétaire) : bonjour, recherche, à faire, prochain
