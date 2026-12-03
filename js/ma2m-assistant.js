@@ -95,6 +95,7 @@
         <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="${choisir('Votre nom', 'Your name')}" aria-label="${choisir('Votre nom', 'Your name')}" autocomplete="name" required maxlength="120" />
         <input type="tel" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="${choisir('Numéro WhatsApp', 'WhatsApp number')}" aria-label="${choisir('Numéro WhatsApp', 'WhatsApp number')}" autocomplete="tel" required maxlength="35" />
       </div>
+      <p class="ma2m-contact-etat">${choisir('Une fois les deux champs remplis, votre demande part avec le bouton de rappel ou votre prochain message.', 'Once both fields are filled in, your request is sent when you request a follow-up or send your next message.')}</p>
       <button type="submit" class="ma2m-rappel" data-bouton-libre>${choisir('Demander un rappel sur WhatsApp', 'Request a WhatsApp follow-up')}</button>
       <p class="ma2m-contact-etat" role="status"></p>
     </form>
@@ -252,8 +253,7 @@
 
   if (demandeDirecte) setOpen(true);
 
-  contactBoxEl.addEventListener('submit', async (event) => {
-    event.preventDefault();
+  async function envoyerRappel() {
     const bouton = contactBoxEl.querySelector('button');
     const etat = contactBoxEl.querySelector('[role="status"]');
     if (bouton.disabled) return;
@@ -287,6 +287,11 @@
     } finally {
       bouton.disabled = false;
     }
+  }
+
+  contactBoxEl.addEventListener('submit', (event) => {
+    event.preventDefault();
+    void envoyerRappel();
   });
 
   formEl.addEventListener('submit', async (event) => {
@@ -295,6 +300,10 @@
 
     const text = inputEl.value.trim();
     if (!text) return;
+
+    if (!contactBoxEl.hidden && !conversation.contactEnvoye && contactNameEl.value.trim() && contactPhoneEl.value.trim()) {
+      void envoyerRappel();
+    }
 
     isSending = true;
     inputEl.focus();

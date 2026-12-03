@@ -123,10 +123,30 @@ async function main() {
 
       const autre = await browser.newPage({ viewport: { width, height: 760 }, reducedMotion: 'reduce' });
       await autre.route('**/*', (route) => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+      const envois = [];
+      await autre.route('**/api/chat', (route) => {
+        const corps = route.request().postDataJSON();
+        envois.push(corps);
+        return route.fulfill({ json: corps.action === 'rappel' ? { ok: true } : { reply: 'Réponse de test.' } });
+      });
       await autre.goto(base + '/cours-talons.html', { waitUntil: 'domcontentloaded' });
       await autre.getByRole('button', { name: 'Assistant MA2M' }).click();
       const suggestions = autre.getByRole('group', { name: 'Questions pour commencer' });
       assert.equal(await suggestions.getByRole('button').first().textContent(), 'Les cours de talons');
+      await autre.getByRole('button', { name: 'Parler à un agent' }).click();
+      await autre.getByRole('textbox', { name: 'Votre nom' }).fill('Contact fictif');
+      await autre.getByRole('textbox', { name: 'Numéro WhatsApp' }).fill('+225 01 11 22 33 44');
+      assert.equal(envois.length, 0);
+      await autre.getByRole('textbox', { name: 'Votre message' }).fill('Où ont lieu les cours ?');
+      await autre.getByRole('button', { name: 'Envoyer le message' }).click();
+      await autre.getByText('Réponse de test.').waitFor();
+      await autre.getByText('Votre demande a été transmise à l’équipe MA2M.').waitFor();
+      assert.equal(envois.length, 2);
+      const contact = envois.find((envoi) => envoi.action === 'rappel');
+      const question = envois.find((envoi) => envoi.message);
+      assert.equal(contact.sessionId, question.sessionId);
+      assert.equal(contact.contact.phone, '+225 01 11 22 33 44');
+      assert.equal(question.contact, undefined);
       await autre.close();
 
       if (width === 1280) {
