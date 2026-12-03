@@ -178,11 +178,6 @@ body:has(.menu-overlay.active) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
   background: #fffaf3;
 }
 
-#ma2m-assistant-panel .ma2m-contact-title {
-  margin-bottom: 6px;
-  font-size: 13px;
-}
-
 #ma2m-assistant-panel :is(input, textarea) {
   --surface: #ffffff;
   --encre: #28211e;
@@ -306,16 +301,31 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
 
 #ma2m-assistant-panel .ma2m-contact-etat {
   margin: 5px 0 0;
-  font-size: 13px;
+  color: #695d54;
+  font-size: 11px;
 }
 
 #ma2m-assistant-panel .ma2m-contact-etat:empty {
   display: none;
 }
 
+#ma2m-assistant-panel .ma2m-attente {
+  width: max-content;
+  letter-spacing: 0.2em;
+}
+
+#ma2m-assistant-panel .ma2m-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 5px;
+  flex-shrink: 0;
+  background: #fffaf3;
+}
+
 #ma2m-assistant-panel .ma2m-confidentialite {
   margin: 0;
-  padding: 0 12px 9px;
+  padding: 0;
   background: #fffaf3;
   color: #695d54;
   font-size: 11px;
@@ -329,10 +339,10 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
 
 #ma2m-assistant-panel .ma2m-agent {
   flex-shrink: 0;
-  align-self: flex-start;
   min-height: 40px;
-  margin: 0 12px 4px;
-  padding: 5px 11px;
+  white-space: nowrap;
+  margin: 0;
+  padding: 3px 5px;
   border: 1px solid var(--chat-line);
   border-radius: 100px;
   background: #fffdfa;

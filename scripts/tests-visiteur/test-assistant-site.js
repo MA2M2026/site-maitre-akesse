@@ -114,6 +114,9 @@ global.fetch = async (url, options) => {
   assert.match(clarification, /rejoindre l’agence.*événement précis/);
   assert.equal(await envoyer('Est-ce qu’il y a un casting disponible ?'), clarification);
   assert.match(await envoyer('Are there any open castings?', [], '/en/'), /join the agency.*specific event/);
+  assert.equal(await envoyer('Bonjour !'), 'Bonjour ! Comment puis-je vous aider ?');
+  assert.equal(await envoyer('C’est bien ça, tu réponds bien'), 'Avec plaisir !');
+  assert.match(await envoyer('Je veux postuler à un casting'), /rejoindre l’agence.*événement précis/);
   assert.equal(appelsGemini.length, 0);
 
   const conversation = [...formation, { role: 'user', text: 'Comment passer au casting ?' },

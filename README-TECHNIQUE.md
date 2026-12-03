@@ -2,15 +2,23 @@
 
 **Assistant des pages publiques** — `js/ma2m-assistant.js` ouvre une fenêtre de discussion
 non modale et appelle `/api/chat`. La discussion est conservée dans le stockage de session
-du navigateur, séparément des champs de rappel. Le lien partageable `/assistant` redirige
+du navigateur, séparément des champs de rappel. Les salutations et remerciements
+courants sont traités par le serveur sans consulter le site ni Gemini. Le panneau
+affiche un indicateur discret et le formulaire de rappel s’ouvre au clic sur
+« Parler à un agent ». Le lien partageable `/assistant` redirige
 vers l’accueil et ouvre une nouvelle discussion. Les textes du panneau suivent la langue
 de la page. `api/_assistant-site.js` lit le plan et les pages publiques du site, puis transmet
-à Gemini les extraits pertinents, sans accès aux espaces privés. Les PDF publics sont indexés
+à Gemini les extraits pertinents, sans accès aux espaces privés. La question en cours
+prime dans la recherche des sources. Les demandes précédentes du visiteur servent
+à retrouver le sujet des relances courtes. Les pages déjà identifiées sont lues
+en parallèle du plan du site pour raccourcir la recherche sur cache froid. Les PDF publics sont indexés
 dans `api/_assistant-documents.json`. Après modification d’un PDF public, relancer
 `python3 scripts/indexer-documents-assistant.py` avec Poppler. La fiche des frais Academy
 est remise après l’envoi de la candidature selon le parcours existant. L’assistant lit les
 profils et mensurations de The Book public pour les demandes de casting client et fournit
 des liens vers les fiches publiées. La réservation suit le formulaire Sélection du site.
+Si une demande de casting est ambiguë, l’assistant demande s’il s’agit de rejoindre
+l’agence ou de participer à un événement avant de répondre sur les disponibilités.
 `supabase-assistant-suivi.sql` active la consultation des échanges et des demandes de rappel
 dans Administration → Messages → Assistant MA2M. Le visiteur fournit le nom et le numéro
 WhatsApp uniquement dans le formulaire de rappel. `test-assistant-accueil.js` simule l’API, sans envoi réel.

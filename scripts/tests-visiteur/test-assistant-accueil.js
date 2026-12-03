@@ -82,7 +82,8 @@ async function main() {
       assert.equal(request.message, 'Comment postuler ?');
       assert.equal(await panel.getByRole('link', { name: 'Profil de contrôle · 175 cm' }).getAttribute('href'),
         'https://www.maitreakessemodelmanagement.com/book/profil-controle');
-      assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), true);
+      assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
+      await boutonAgent.click();
       const rappel = panel.getByRole('button', { name: 'Demander un rappel sur WhatsApp' });
       await rappel.click();
       assert.equal(request.action, undefined);

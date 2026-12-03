@@ -87,6 +87,10 @@ function castingsPublies(html) {
 }
 
 async function contexteSite(message, pageActuelle, demandesPrecedentes = []) {
+  const destinations = destinationsPour(message);
+  // Démarrer les sources connues pendant la lecture du plan, sur cache froid.
+  const lectures = new Map(destinations.slice(0, 3)
+    .map((chemin) => [chemin, lire(chemin, 'text/html').catch(() => '')]));
   const plan = await lire('/sitemap.xml', 'xml').catch(() => '');
   const pages = pagesPubliques(plan);
   const demande = normaliser(message);
@@ -95,7 +99,7 @@ async function contexteSite(message, pageActuelle, demandesPrecedentes = []) {
     const slug = page.match(/\/book\/([a-z0-9-]+)$/)?.[1];
     if (slug && demande.includes(slug.replace(/-/g, ' '))) chemins.add(page);
   }
-  for (const chemin of destinationsPour(message)) chemins.add(chemin);
+  for (const chemin of destinations) chemins.add(chemin);
   for (const texte of demandesPrecedentes.slice(-4).reverse()) {
     for (const chemin of destinationsPour(texte)) chemins.add(chemin);
   }
@@ -107,7 +111,7 @@ async function contexteSite(message, pageActuelle, demandesPrecedentes = []) {
   chemins.add('/qui-sommes-nous');
   const extraits = await Promise.all([...chemins].slice(0, 5).map(async (chemin) => {
     try {
-      const html = await lire(chemin, 'text/html');
+      const html = await (lectures.get(chemin) || lire(chemin, 'text/html'));
       const texte = textePublic(html);
       if (!texte) return '';
       const casting = /^\/(?:en\/)?candidature$/.test(chemin) ? castingsPublies(html) : '';

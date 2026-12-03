@@ -90,12 +90,11 @@
     </header>
     <div class="ma2m-messages" id="ma2m-messages" role="log" aria-label="Messages"></div>
     <form class="ma2m-contact-box" id="ma2m-contact-box" hidden>
-      <div class="ma2m-contact-title">${choisir('Souhaitez-vous qu’un responsable vous recontacte ?', 'Would you like someone from our team to contact you?')}</div>
       <div class="ma2m-contact-row">
         <input type="text" class="ma2m-contact-input" id="ma2m-contact-name" placeholder="${choisir('Votre nom', 'Your name')}" aria-label="${choisir('Votre nom', 'Your name')}" autocomplete="name" required maxlength="120" />
         <input type="tel" class="ma2m-contact-input" id="ma2m-contact-phone" placeholder="${choisir('Numéro WhatsApp', 'WhatsApp number')}" aria-label="${choisir('Numéro WhatsApp', 'WhatsApp number')}" autocomplete="tel" required maxlength="35" />
       </div>
-      <p class="ma2m-contact-etat">${choisir('Une fois les deux champs remplis, votre demande part avec le bouton de rappel ou votre prochain message.', 'Once both fields are filled in, your request is sent when you request a follow-up or send your next message.')}</p>
+      <p class="ma2m-contact-etat">${choisir('Le prochain message envoie aussi votre demande de rappel.', 'Sending your next message also requests a follow-up.')}</p>
       <button type="submit" class="ma2m-rappel" data-bouton-libre>${choisir('Demander un rappel sur WhatsApp', 'Request a WhatsApp follow-up')}</button>
       <p class="ma2m-contact-etat" role="status"></p>
     </form>
@@ -107,8 +106,10 @@
         </svg>
       </button>
     </form>
-    <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-box" aria-expanded="false">${choisir('Parler à un agent', 'Talk to an agent')}</button>
-    <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
+    <div class="ma2m-footer">
+      <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-box" aria-expanded="false">${choisir('Parler à un agent', 'Talk to an agent')}</button>
+      <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
+    </div>
   `;
 
   document.body.appendChild(launcher);
@@ -214,7 +215,7 @@
     for (const message of conversation.messages) {
       appendMessage(message.role, message.text, message.profils);
     }
-    afficherRappel(!!conversation.escalated);
+    afficherRappel(false);
   }
 
   afficherConversation();
@@ -315,13 +316,12 @@
     ajouterAuFil('user', text);
 
     const loadingDiv = document.createElement('div');
-    loadingDiv.className = 'ma2m-msg bot';
-    loadingDiv.textContent = choisir('Réponse en cours…', 'Waiting for a reply…');
+    loadingDiv.className = 'ma2m-msg bot ma2m-attente';
+    loadingDiv.setAttribute('role', 'status');
+    loadingDiv.setAttribute('aria-label', choisir('Réponse en cours', 'Reply in progress'));
+    loadingDiv.innerHTML = '<span aria-hidden="true">•••</span>';
     messagesEl.appendChild(loadingDiv);
     messagesEl.scrollTop = messagesEl.scrollHeight;
-    const attente = setTimeout(() => {
-      loadingDiv.textContent = choisir('Je cherche les informations utiles…', 'I’m checking the relevant information…');
-    }, 4500);
 
     try {
       const response = await fetch('/api/chat', {
@@ -345,10 +345,6 @@
           (!anglais && data.error) || choisir('Une erreur temporaire est survenue. Veuillez réessayer.', 'Something went wrong. Please try again.')
         );
       } else {
-        if (data.escalated) {
-          conversation.escalated = true;
-          afficherRappel(true);
-        }
         ajouterAuFil('assistant', data.reply, data.profils);
         if (data.historiqueEnregistre === false) {
           appendMessage('bot', choisir(
@@ -367,7 +363,6 @@
           : choisir('Impossible de joindre le service. Vérifiez votre connexion et réessayez.', 'Could not reach the service. Check your connection and try again.')
       );
     } finally {
-      clearTimeout(attente);
       isSending = false;
       sendBtnEl.disabled = false;
     }

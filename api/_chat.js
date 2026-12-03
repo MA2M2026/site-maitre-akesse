@@ -24,11 +24,24 @@ Exemple : « Je débute en talons et j’ai peur de ne pas suivre. » → « C�
 Exemple : « Où êtes-vous ? » → « Nous sommes à la Riviera Faya, à Abidjan. »
 `.trim();
 
+function reponseCourtoisie(message) {
+  const texte = message.toLowerCase().replace(/[’']/g, "'").replace(/[.!?,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(?:bonjour|bonsoir|salut|coucou)(?: (?:comment (?:ca|ça) va|(?:ca|ça) va))?$/.test(texte)) {
+    return 'Bonjour ! Comment puis-je vous aider ?';
+  }
+  if (/^(?:merci(?: beaucoup)?|(?:c'est bien ça )?tu réponds bien|c'est parfait merci)$/.test(texte)) {
+    return 'Avec plaisir !';
+  }
+  if (/^(?:hello|hi|hey)(?: how are you)?$/.test(texte)) return 'Hello! How can I help?';
+  if (/^(?:thanks|thank you)(?: so much)?$/.test(texte)) return 'You’re welcome!';
+  return '';
+}
+
 function questionCasting(message, contexte, anglais) {
   const normaliser = (texte) => texte.normalize('NFD').replace(/\p{Diacritic}/gu, '')
     .toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const demande = normaliser(message);
-  const generique = /^(?:(?:est ce qu )?il y a (?:un|des) castings?(?: (?:disponibles?|ouverts?|en ce moment|actuellement))?|y a t il (?:un|des) castings?(?: (?:disponibles?|ouverts?))?|comment (?:passer (?:un|le|au)|participer (?:au|a un)|postuler (?:au|a un)) casting|castings?|are there any (?:open )?castings?|how (?:do i|can i) (?:apply for|attend) a casting)$/;
+  const generique = /^(?:(?:est ce qu )?il y a (?:un|des) castings?(?: (?:disponibles?|ouverts?|en ce moment|actuellement))?|y a t il (?:un|des) castings?(?: (?:disponibles?|ouverts?))?|comment (?:passer (?:un|le|au)|participer (?:au|a un)|postuler (?:au|a un)) casting|je veux postuler (?:a un|au) casting|castings?|are there any (?:open )?castings?|how (?:do i|can i) (?:apply for|attend) a casting)$/;
   const intention = /\b(?:integrer|rejoindre) (?:l agence|votre agence|l equipe)\b|\b(?:pour|de|du) (?:un |l |le |ce )?(?:evenement|defile|projet)\b|\b(?:join the agency|for (?:an|the) event)\b/;
   if (!generique.test(demande) || intention.test(normaliser(contexte))) return '';
   return anglais
@@ -198,7 +211,7 @@ module.exports = async function handler(req, res) {
     const anglais = /^\/en(?:\/|$)/.test(body.page || '');
     const demandesRecentes = history.slice(-6)
       .filter((entree) => entree?.role === 'user' && typeof entree.text === 'string').map((entree) => entree.text);
-    let reply = questionCasting(message, demandesRecentes.join(' '), anglais);
+    let reply = reponseCourtoisie(message) || questionCasting(message, demandesRecentes.join(' '), anglais);
     const resultats = reply ? null : await contexteSite.chercherMannequins(message, demandesRecentes);
     if (resultats) {
       reply = reponseBook(resultats, anglais);
