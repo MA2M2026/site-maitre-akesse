@@ -71,7 +71,11 @@ module.exports = async function handler(req, res) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+  const configuredModel = process.env.GEMINI_MODEL?.trim().replace(/^models\//, '');
+  // Google a retiré l’accès à l’ancien modèle pour les nouveaux comptes.
+  const model = !configuredModel || configuredModel === 'gemini-2.5-flash-lite'
+    ? 'gemini-3.5-flash-lite'
+    : configuredModel;
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
