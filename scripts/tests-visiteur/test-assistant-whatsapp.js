@@ -68,7 +68,7 @@ global.fetch = async (url, options) => {
     assert.match(instruction, /Répondre avec tact/);
     assert.match(JSON.stringify(corps.contents), /Réponse précédente de l’équipe MA2M/);
     if (pausePendantGeneration) { pause = true; revision++; }
-    return Response.json({ candidates: [{ content: { parts: [{ text: 'Bonjour, nous avons déjà reçu votre dossier.' }] } }] });
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ reply: 'Bonjour, nous avons déjà reçu votre dossier.', rechercheBook: '' }) }] } }] });
   }
   if (u.pathname.endsWith('/assistant_conversations')) {
     if (options.method !== 'POST') return Response.json(ancienHistorique);

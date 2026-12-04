@@ -82,17 +82,17 @@ global.fetch = async (url, options) => {
     if (adresse.hostname === 'generativelanguage.googleapis.com') {
       const requete = JSON.parse(options.body);
       appels.push(requete);
-      assert.equal(requete.tools[0].functionDeclarations[0].name, 'chercher_profils_publics');
+      assert.equal(requete.generationConfig.responseMimeType, 'application/json');
       if (requete.contents.at(-1).parts.at(-1).text === 'Je cherche des mannequins de 1m75') {
         return Response.json({ candidates: [{ content: { parts: [{
-          functionCall: { name: 'chercher_profils_publics', args: { demande: 'Mannequins de 1m75' } }
+          text: JSON.stringify({ reply: '', rechercheBook: 'Mannequins de 1m75' })
         }] } }] });
       }
       assert.equal(adresse.search, '');
       assert.equal(options.headers['x-goog-api-key'], 'simulation');
       if (incident === 'gemini') throw new DOMException('Délai simulé', 'TimeoutError');
       return Response.json({ candidates: [{ content: { parts: [
-        { thought: true, text: 'Raisonnement simulé' }, { text: 'Réponse simulée.' }
+        { thought: true, text: 'Raisonnement simulé' }, { text: JSON.stringify({ reply: 'Réponse simulée.', rechercheBook: '' }) }
       ] } }] });
     }
     return lireSite(url, options);

@@ -36,17 +36,13 @@ function reponseDirecte(message, historique) {
   return '';
 }
 
-const OUTIL_BOOK = {
-  name: 'chercher_profils_publics',
-  description: 'Recherche uniquement les profils déjà publiés que la personne veut consulter ou recruter. ' +
-    'Une description de soi, une démarche de candidature, une demande de formation ou de représentation ne sont pas des recherches de profils.',
-  parameters: {
-    type: 'OBJECT',
-    properties: {
-      demande: { type: 'STRING', description: 'Reformulation de la recherche actuelle avec le nom ou les critères confirmés. Garde les unités et les limites de taille.' }
-    },
-    required: ['demande']
-  }
+const SCHEMA_REPONSE = {
+  type: 'OBJECT',
+  properties: {
+    reply: { type: 'STRING', description: 'Réponse naturelle pour le visiteur.' },
+    rechercheBook: { type: 'STRING', description: 'Chaîne vide sauf si la personne demande clairement à consulter ou recruter des profils publiés. Dans ce cas, reformule sa recherche avec les critères confirmés et les unités.' }
+  },
+  required: ['reply', 'rechercheBook']
 };
 
 function reponseBook(resultat, anglais) {
@@ -201,8 +197,9 @@ async function genererReponse(message, history, page, canal = 'site', memoire = 
           parts: [{ text: instructions }]
         },
         contents,
-        tools: [{ functionDeclarations: [OUTIL_BOOK] }],
         generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: SCHEMA_REPONSE,
           temperature: 0.5,
           maxOutputTokens: 700
         }
@@ -222,7 +219,14 @@ async function genererReponse(message, history, page, canal = 'site', memoire = 
     const geminiData = await geminiResponse.json();
     dureeGemini = performance.now() - debutGemini;
     const parties = geminiData?.candidates?.[0]?.content?.parts || [];
-    const rechercheBook = parties.find(p => !p.thought && p.functionCall?.name === OUTIL_BOOK.name)?.functionCall.args?.demande;
+    const texteModele = parties.filter(p => !p.thought).map(p => p.text || '').join('');
+    let contenu;
+    try {
+      contenu = JSON.parse(texteModele);
+    } catch {
+      console.warn('Assistant Gemini : réponse structurée illisible');
+    }
+    const rechercheBook = contenu?.rechercheBook;
     if (typeof rechercheBook === 'string' && rechercheBook.trim()) {
       const debutBook = performance.now();
       resultats = await contexteSite.chercherMannequins(rechercheBook.trim().slice(0, 500), []);
@@ -231,12 +235,8 @@ async function genererReponse(message, history, page, canal = 'site', memoire = 
         : anglais ? 'Which profile or project did you have in mind?'
           : 'Quel profil ou quel type de projet avez-vous en tête ?';
     }
-    reply = reply || parties
-        ?.filter((p) => !p.thought)
-        .map((p) => p.text || '')
-        .join('')
-        .trim() ||
-      'Désolé, je n’ai pas pu formuler de réponse pour le moment. Veuillez réessayer.';
+    reply = reply || (typeof contenu?.reply === 'string' && contenu.reply.trim()) ||
+      (anglais ? 'I couldn’t prepare an answer. Please try again.' : 'Je n’ai pas pu formuler de réponse. Pouvez-vous réessayer ?');
 
   }
   return { reply, resultats, dureeSources, dureeGemini };

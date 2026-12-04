@@ -6086,6 +6086,6 @@ par le serveur.
 ### Contexte de la recherche dans le Book
 
 Le moteur commun à la messagerie du site et à WhatsApp transmet le contexte
-à Gemini avant toute recherche de profils. Le Book est consulté si Gemini
-demande l’outil de recherche pour une consultation ou un recrutement. Les
+à Gemini avant toute recherche de profils. Le Book est consulté lorsque la réponse structurée de Gemini contient une
+recherche de profils à consulter ou recruter. Les
 profils affichés viennent uniquement du Book public.
