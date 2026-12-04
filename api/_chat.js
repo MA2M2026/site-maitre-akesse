@@ -44,7 +44,7 @@ const SCHEMA_REPONSE = {
   type: 'OBJECT',
   properties: {
     reply: { type: 'STRING', description: 'Réponse naturelle pour le visiteur.' },
-    sticker: { type: 'STRING', enum: ['', 'sourire', 'merci'], description: 'Sticker seul pour une réaction sociale ou une demande explicite de sticker. Vide pour toute réponse qui doit contenir du texte.' },
+    sticker: { type: 'STRING', description: 'Utilise sourire ou merci pour un sticker seul. Laisse ce champ vide si une réponse en texte est nécessaire.' },
     sansReponse: { type: 'BOOLEAN', description: 'Vrai quand une reprise différée ou une réaction ne nécessite aucune réponse.' },
     rechercheBook: { type: 'STRING', description: 'Chaîne vide sauf si la personne demande clairement à consulter ou recruter des profils publiés. Dans ce cas, reformule sa recherche avec les critères confirmés et les unités.' }
   },
