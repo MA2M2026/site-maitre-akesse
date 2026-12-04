@@ -229,7 +229,8 @@ async function genererReponse(message, history, page, canal = 'site', memoire = 
     const rechercheBook = contenu?.rechercheBook;
     if (typeof rechercheBook === 'string' && rechercheBook.trim()) {
       const debutBook = performance.now();
-      resultats = await contexteSite.chercherMannequins(rechercheBook.trim().slice(0, 500), []);
+      resultats = await contexteSite.chercherMannequins(message, [])
+        || await contexteSite.chercherMannequins(rechercheBook.trim().slice(0, 500), []);
       dureeSources += performance.now() - debutBook;
       reply = resultats ? reponseBook(resultats, anglais)
         : anglais ? 'Which profile or project did you have in mind?'

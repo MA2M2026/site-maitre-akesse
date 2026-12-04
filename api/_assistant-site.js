@@ -199,8 +199,8 @@ async function chercherMannequins(message, historique) {
   const hauteur = taille ? Number(taille[3] || taille[1] + taille[2]) : null;
   const avantTaille = taille ? demande.slice(0, taille.index) : '';
   const apresTaille = taille ? demande.slice(taille.index + taille[0].length) : '';
-  const minimum = /(?:au moins|minimum|at least|a partir de)\s*$/.test(avantTaille) || /^\s*(?:ou plus|and above|or taller)\b/.test(apresTaille);
-  const maximum = /(?:au plus|maximum|at most|jusqu.a)\s*$/.test(avantTaille);
+  const minimum = /(?:au moins|minimum|at least|a partir de)\s*$/.test(avantTaille) || /^\s*(?:minimum|au moins|ou plus|and above|or taller)\b/.test(apresTaille);
+  const maximum = /(?:au plus|maximum|at most|jusqu.a)\s*$/.test(avantTaille) || /^\s*(?:maximum|au plus|ou moins|or shorter)\b/.test(apresTaille);
   const superieur = /(?:plus de|over|taller than)\s*$/.test(avantTaille);
   const inferieur = /(?:moins de|under|shorter than)\s*$/.test(avantTaille);
   const tailleCorrespond = (valeur) => {

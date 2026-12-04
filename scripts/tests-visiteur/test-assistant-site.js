@@ -64,7 +64,7 @@ global.fetch = async (url, options) => {
   assert.equal(inconnue.type, 'precision');
   const exacts = await contexteSite.chercherMannequins('Je cherche des mannequins hommes de 1m85', []);
   assert.deepEqual(exacts.profils.map((profil) => profil.lien), [origine + '/book/profil-masculin']);
-  const minimum = await contexteSite.chercherMannequins('Hommes de 1m85 ou plus', []);
+  const minimum = await contexteSite.chercherMannequins('Hommes de 1m85 minimum', []);
   assert.deepEqual(minimum.profils.map((profil) => profil.lien), [origine + '/book/osiris-n-goran', origine + '/book/profil-masculin']);
   // Exercices de conversation sans requête réelle vers Gemini ni vers l’historique.
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'simulation';
