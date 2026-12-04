@@ -83,7 +83,7 @@ global.fetch = async (url, options) => {
       assert.match(corps.p_empreinte, /^[a-f0-9]{64}$/);
       return Response.json({ pause: pauseWeb, revision: pauseWeb ? 'equipe' : 'assistant' });
     }
-    if (adresse.pathname.endsWith('/rpc/assistant_site_enregistrer_attente')) return Response.json(null);
+    if (adresse.pathname.endsWith('/rpc/assistant_site_enregistrer_attente')) return new Response(null, { status: 204 });
     if (adresse.pathname.endsWith('/rpc/assistant_site_historique')) return Response.json([]);
     if (adresse.pathname.endsWith('/rpc/assistant_site_messages_equipe')) {
       return Response.json([{ id: '123e4567-e89b-12d3-a456-426614174000', contenu: 'L’équipe reprend.' }]);

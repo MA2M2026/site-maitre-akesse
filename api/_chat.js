@@ -152,7 +152,7 @@ async function rpcRelaisSite(nom, valeurs) {
     signal: AbortSignal.timeout(3500), body: JSON.stringify(valeurs)
   });
   if (!resultat.ok) throw new Error('Relais du site indisponible');
-  return resultat.json();
+  return resultat.status === 204 ? null : resultat.json();
 }
 
 async function memoireAutreCanal(session, question) {
