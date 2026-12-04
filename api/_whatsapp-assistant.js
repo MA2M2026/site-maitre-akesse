@@ -18,6 +18,29 @@ async function base(chemin, options = {}) {
   return rep;
 }
 
+function sessionWhatsApp(phoneId, numero) {
+  return 'wa_' + createHash('sha256').update(phoneId + ':' + numero).digest('hex');
+}
+
+function identifiantMessage(id) {
+  return typeof id === 'string' && /^wamid\.[\w+=/-]{1,240}$/.test(id);
+}
+
+function numeroValide(numero) {
+  return typeof numero === 'string' && /^[1-9]\d{7,14}$/.test(numero);
+}
+
+async function etatReprise(session) {
+  const resultat = await base('assistant_whatsapp_reprises?session_id=eq.' + session + '&select=pause,modifie_le');
+  return (await resultat.json())[0];
+}
+
+async function enregistrerEchange(session, date, texte, contenu) {
+  const lignes = [{ session_id: session, role: 'user', contenu: texte, cree_le: new Date(date).toISOString() }];
+  if (contenu) lignes.push({ session_id: session, role: 'model', contenu, cree_le: new Date(date + 1).toISOString() });
+  await base('assistant_conversations', { method: 'POST', body: JSON.stringify(lignes) });
+}
+
 async function traiterMessage(message, config) {
   const id = encodeURIComponent(message.id);
   const evenement = 'assistant_whatsapp_receptions?message_id=eq.' + id;
@@ -28,18 +51,36 @@ async function traiterMessage(message, config) {
   });
   if (!(await reservation.json()).length) return;
 
-  const session = 'wa_' + createHash('sha256').update(config.phoneId + ':' + message.from).digest('hex');
+  const session = sessionWhatsApp(config.phoneId, message.from);
+  const date = Date.now();
   const texte = message.text.body.trim().slice(0, 8000);
   let envoiCommence = false;
   try {
+    const avant = await etatReprise(session);
+    if (avant?.pause) {
+      await enregistrerEchange(session, date, texte);
+      return;
+    }
     const historique = await base('assistant_conversations?session_id=eq.' + session +
-      '&select=role,contenu&order=cree_le.desc,id.desc&limit=12');
-    const history = (await historique.json()).reverse().map(e => ({ role: e.role, text: e.contenu }));
-    const { reply, resultats } = await genererReponse(texte, history, '/', 'whatsapp');
+      '&select=role,contenu,origine&order=cree_le.desc,id.desc&limit=12');
+    const history = (await historique.json()).reverse().map(e => ({ role: e.role, text: e.origine === 'equipe_whatsapp' ? 'Réponse précédente de l’équipe MA2M : ' + e.contenu : e.contenu }));
+    const contexte = await base('rpc/assistant_whatsapp_memoire', {
+      method: 'POST', body: JSON.stringify({ p_session: session, p_question: texte })
+    });
+    const { reply, resultats } = await genererReponse(texte, history, '/', 'whatsapp', await contexte.json());
     if (!reply) throw new Error('Réponse WhatsApp indisponible');
 
     const adresses = (resultats?.profils || []).map(p => p.nom + ' : ' + p.lien);
     const contenu = [reply, ...adresses].join('\n').slice(0, 4096);
+    const maintenant = await etatReprise(session);
+    if (maintenant?.pause || maintenant?.modifie_le !== avant?.modifie_le) {
+      await enregistrerEchange(session, date, texte);
+      return;
+    }
+    if (config.piloteDepuisAdmin) {
+      const pilote = await base('assistant_whatsapp_pilote?select=numero&limit=1');
+      if (!(await pilote.json()).some(p => p.numero === message.from)) return;
+    }
     // Une coupure réseau après le début de l’envoi ne prouve pas que Meta l’a refusé.
     // Laisser la réservation en base évite de renvoyer le même message.
     envoiCommence = true;
@@ -65,14 +106,7 @@ async function traiterMessage(message, config) {
     await base(evenement, {
       method: 'PATCH', body: JSON.stringify({ etat: 'envoye', reponse_id: idSortant })
     });
-    const date = Date.now();
-    await base('assistant_conversations', {
-      method: 'POST',
-      body: JSON.stringify([
-        { session_id: session, role: 'user', contenu: texte, cree_le: new Date(date).toISOString() },
-        { session_id: session, role: 'model', contenu, cree_le: new Date(date + 1).toISOString() }
-      ])
-    });
+    await enregistrerEchange(session, date, texte, contenu);
   } catch (_) {
     if (envoiCommence) {
       console.warn('WhatsApp Assistant : vérifier le résultat de l’envoi ou son historique');
@@ -112,23 +146,45 @@ module.exports = async function whatsappAssistant(req, res) {
   };
   const waba = env.WHATSAPP_ASSISTANT_WABA_ID;
   const mode = env.WHATSAPP_ASSISTANT_MODE;
-  if (mode !== 'pilot' && mode !== 'live') return res.status(200).json({ ok: true });
+  if (mode === 'off' || !cleService()) return res.status(200).json({ ok: true });
   if (!/^\d+$/.test(config.phoneId || '') || !/^\d+$/.test(waba || '')
       || !/^v\d+\.\d+$/.test(config.version) || !config.token || !cleService()) return res.status(503).end();
-  const autorises = new Set((env.WHATSAPP_ASSISTANT_PILOT_NUMBERS || '').split(',').map(n => n.trim()));
+  const autorises = new Set(mode === 'pilot'
+    ? (env.WHATSAPP_ASSISTANT_PILOT_NUMBERS || '').split(',').map(n => n.trim()).filter(numeroValide)
+    : []);
+  config.piloteDepuisAdmin = mode !== 'live' && mode !== 'pilot';
   try {
+    if (config.piloteDepuisAdmin) {
+      const pilote = await base('assistant_whatsapp_pilote?select=numero&limit=1');
+      for (const { numero } of await pilote.json()) autorises.add(numero);
+    }
+    if (mode !== 'live' && !autorises.size) return res.status(200).json({ ok: true });
     for (const entree of corps.entry) {
       if (entree?.id !== waba || !Array.isArray(entree.changes)) continue;
       for (const changement of entree.changes) {
         const v = changement?.value;
-        if (changement?.field !== 'messages' || v?.metadata?.phone_number_id !== config.phoneId
-          || v.messaging_product !== 'whatsapp' || !Array.isArray(v.messages)) continue;
+        if (v?.metadata?.phone_number_id !== config.phoneId || v.messaging_product !== 'whatsapp') continue;
+        if (changement.field === 'smb_message_echoes' && Array.isArray(v.message_echoes)) {
+          const agence = String(v.metadata.display_phone_number || '').replace(/\D/g, '');
+          for (const echo of v.message_echoes) {
+            const date = Number(echo?.timestamp) * 1000;
+            if (!identifiantMessage(echo?.id) || !numeroValide(echo.to) || !agence || echo.from !== agence
+              || !Number.isFinite(date) || date <= 0 || date > Date.now() + 300000
+              || (mode !== 'live' && !autorises.has(echo.to))) continue;
+            await base('rpc/assistant_whatsapp_echo', { method: 'POST', body: JSON.stringify({
+              p_session: sessionWhatsApp(config.phoneId, echo.to),
+              p_message: echo.id, p_texte: echo.type === 'text' && typeof echo.text?.body === 'string' ? echo.text.body.slice(0, 8000) : null,
+              p_date: new Date(date).toISOString()
+            }) });
+          }
+          continue;
+        }
+        if (changement.field !== 'messages' || !Array.isArray(v.messages)) continue;
         for (const m of v.messages) {
           if (m?.type !== 'text' || typeof m.text?.body !== 'string' || !m.text.body.trim()
-            || typeof m.id !== 'string' || !/^wamid\.[\w+=/-]{1,240}$/.test(m.id)
-            || typeof m.from !== 'string' || !/^[1-9]\d{7,14}$/.test(m.from)
+            || !identifiantMessage(m.id) || !numeroValide(m.from)
             || m.from === String(v.metadata.display_phone_number || '').replace(/\D/g, '')
-            || (mode === 'pilot' && !autorises.has(m.from))) continue;
+            || (mode !== 'live' && !autorises.has(m.from))) continue;
           const age = Date.now() / 1000 - Number(m.timestamp);
           if (!Number.isFinite(age) || age < -300 || age >= 23 * 3600) continue;
           await traiterMessage(m, config);
@@ -140,4 +196,26 @@ module.exports = async function whatsappAssistant(req, res) {
     return res.status(503).end();
   }
   return res.status(200).json({ ok: true });
+};
+
+module.exports.verifierCoexistence = async function verifierCoexistence() {
+  const { WHATSAPP_ASSISTANT_ACCESS_TOKEN: token, WHATSAPP_ASSISTANT_PHONE_NUMBER_ID: phoneId,
+    WHATSAPP_ASSISTANT_GRAPH_VERSION: version = 'v25.0' } = process.env;
+  if (!token || !/^\d+$/.test(phoneId || '') || !/^v\d+\.\d+$/.test(version)) {
+    return { error: 'Configuration Meta incomplète.' };
+  }
+  try {
+    const url = new URL('https://graph.facebook.com/' + version + '/' + phoneId);
+    url.searchParams.set('fields', 'id,is_on_biz_app,platform_type');
+    const rep = await fetch(url, {
+      headers: { Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(7000)
+    });
+    const data = await rep.json();
+    if (!rep.ok) return { error: 'Meta a refusé la lecture (HTTP ' + rep.status + ', code ' + (Number(data.error?.code) || 0) + ').' };
+    if (data.id !== phoneId) return { error: 'Meta a renvoyé un autre numéro.' };
+    return { sur_application: data.is_on_biz_app === true ? true : data.is_on_biz_app === false ? false : null,
+      sur_api: data.platform_type === 'CLOUD_API' };
+  } catch (_) {
+    return { error: 'Impossible de vérifier la coexistence auprès de Meta.' };
+  }
 };

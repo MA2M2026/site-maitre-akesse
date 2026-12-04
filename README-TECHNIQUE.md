@@ -29,6 +29,9 @@ puis se ferme après l’enregistrement. `test-assistant-accueil.js` simule l’
 
 ### MA2M ASSISTANT sur WhatsApp Cloud API
 
+Le [cahier des charges WhatsApp](docs/MA2M-ASSISTANT-WHATSAPP.md) précise
+la continuité des échanges, la priorité humaine, la mémoire et la recette avant ouverture.
+
 Le point d’entrée `/api/whatsapp-assistant` réutilise la fonction de réponse
 de `api/_chat.js` et les sources du site. Le webhook historique garde son
 adresse et son fonctionnement. Le nouveau webhook exige la signature brute
@@ -62,13 +65,15 @@ dans l’historique de l’assistant par une clé dérivée du numéro du corres
    **MA2M ASSISTANT**, avec le secret de vérification. Abonner l’app au
    champ `messages` et vérifier qu’elle est abonnée au compte attendu.
    Un aperçu Vercel derrière une connexion n’est pas joignable par Meta.
-5. Utiliser `WHATSAPP_ASSISTANT_MODE=pilot` et
-   `WHATSAPP_ASSISTANT_PILOT_NUMBERS` (numéros de test internationaux,
-   chiffres seuls, séparés par des virgules). Envoyer un message depuis un
+5. Installer `supabase-assistant-whatsapp-reprise.sql` et
+   `supabase-assistant-whatsapp-pilote.sql`. Depuis Administration → Assistant
+   MA2M, le compte principal peut autoriser un seul numéro dans « Essai privé
+   sur WhatsApp » lorsque le mode Vercel est absent. Les modes explicites
+   `off`, `pilot` et `live` sont prioritaires. Envoyer un message depuis un
    téléphone autorisé vers le numéro officiel. Vérifier la réception, la
    réponse sur ce même fil et l’absence de doublon. Vérifier également qu’un
    numéro hors pilote ne reçoit aucune réponse automatique. Passer le mode
-   à `live` seulement après validation. Mettre le mode à `off` pour
+   à `live` seulement après validation explicite. Mettre le mode à `off` pour
    désactiver les réponses WhatsApp.
 
 Essais simulés : `node scripts/tests-visiteur/test-assistant-whatsapp.js`.

@@ -587,6 +587,11 @@ module.exports = async function handler(req, res) {
     // n'a AUCUN accès tant que l'administratrice principale n'a pas accepté (staff_demandes ; la base refuse
     // tout le reste). Elle est prévenue par e-mail. 10 demandes en attente au plus par heure (contre les robots).
     if (action === 'demande_acces') return await demandeAcces(corps, res);
+    if (action === 'assistant_whatsapp_coexistence') {
+      if (!await principaleVerifiee(req, jeton, res, false)) return;
+      const resultat = await require('./_whatsapp-assistant').verifierCoexistence();
+      return res.status(resultat.error ? 502 : 200).json(resultat);
+    }
     if (action === 'formulaire') return await formulairePublic(req, corps, res);
     // ---------- administrateur principal ----------
     if (['inviter', 'reinitialiser_mfa', 'acces'].includes(action)) {
