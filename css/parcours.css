@@ -163,3 +163,27 @@
    page qui saute de 0,35 au téléphone). Les visites suivantes réservent la hauteur exacte
    (data-place-reservee, js/gabarit.js). */
 .parcours-scene:not(.joue) { min-height: 100vh; min-height: 100svh; }
+
+/* Les photos de projet ont leur propre médaillon. Les portraits et compteurs gardent leurs styles. */
+.parcours-projets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.parcours-projet { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.parcours-projet-medaillon {
+  display: block;
+  width: min(100%, 14rem);
+  aspect-ratio: 1;
+  margin: 0 auto 0.9rem;
+  border: 1px solid var(--gris-clair);
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--rouge-profond);
+}
+.parcours-projet-medaillon:empty { background: var(--rouge-profond) url('/assets/logo-dark-bg.png') center / 48% auto no-repeat; }
+.parcours-projet-medaillon img { width: 100%; height: 100%; object-fit: cover; }
+.parcours-projet-visages { justify-content: center; flex-wrap: wrap; gap: 0.2rem; }
+.parcours-projet-visages > :not(.parcours-projet-plus) { margin-right: 0; }
+@media (max-width: 700px) {
+  .parcours-projets { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.65rem; }
+  .parcours-projet { grid-column: span 3; padding-inline: 0.65rem; }
+  .parcours-projet:nth-child(3n) { grid-column: 2 / span 4; }
+  .parcours-projet-visages > :not(.parcours-projet-plus) { width: 2rem; height: 2rem; }
+}

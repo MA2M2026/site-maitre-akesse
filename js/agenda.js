@@ -15,10 +15,12 @@
   // photos). Les jours consécutifs d'un même événement forment une seule entrée ; un
   // événement déjà saisi dans l'agenda (même titre, mêmes dates) n'est pas doublé.
   // Lecture lancée en même temps que l'agenda (12 derniers mois, comme agenda_public).
-  function lireEvenementsDuSite() {
+  async function lireEvenementsDuSite() {
     const depuis = dateDuJour(ajouterJours(new Date(), -365));
-    return lireToutesLignes(() => sb.from('evenements').select('id, titre, date_evenement, lieu')
+    const lire = (colonnes) => lireToutesLignes(() => sb.from('evenements').select(colonnes)
       .gte('date_evenement', depuis).order('date_evenement').order('id'));
+    const courant = await lire('id, titre, date_evenement, lieu, image_url, agenda_projet_id');
+    return courant.error?.code === '42703' ? lire('id, titre, date_evenement, lieu, image_url') : courant;
   }
   // Calendrier de la page Agenda : un clic sur un jour remplit la liste détaillée.
   function brancherCalendrier(avenirBoite, avenir, passes) {
@@ -56,7 +58,8 @@
     const serveur = d && Array.isArray(d.agenda) && Array.isArray(d.evenements) ? d : null;
     if (!serveur && (typeof sb === 'undefined' || !sb)) return;
     const [{ data, error }, lectureEvenements] = serveur ? [{ data: serveur.agenda, error: null }, { data: serveur.evenements, error: null }] : await Promise.all([
-      sb.rpc('agenda_public', seulAccueil ? { seulement_a_venir: true, limite: 3 } : {}),
+      seulAccueil ? sb.rpc('agenda_public', { seulement_a_venir: true, limite: 3 }) :
+        sb.rpc('agenda_public_avec_visuels').then(r => r.error?.code === 'PGRST202' ? sb.rpc('agenda_public') : r),
       seulAccueil ? Promise.resolve(null) : lireEvenementsDuSite().catch(() => null)
     ]);
     // PGRST202 : fonction introuvable, l'agenda n'est pas encore activé (Extension 124) ;
@@ -70,7 +73,7 @@
     const { avenir, passes } = separerAgenda(projets);
     remplir(avenirBoite, avenir, enPanne ? T.erreur : T.vide, false, PAQUET);
     brancherCalendrier(avenirBoite, avenir, passes);
-    remplir(passesBoite, passes, T.videPasses, false, PAQUET);
+    remplir(passesBoite, passes, T.videPasses, false, 12, true);
     if (accueil) {
       // Sur l'accueil, l'encart n'apparaît que s'il y a des projets à venir.
       const bloc = accueil.closest('[data-agenda-accueil]');

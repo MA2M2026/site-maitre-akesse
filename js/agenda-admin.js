@@ -234,6 +234,7 @@ window.demarrerAgendaAdmin = function (racine) {
 
   function viderFormulaire() {
     form.reset();
+    $('agenda-visuel-etat').textContent = '';
     $('agenda-id').value = '';
     projetEnCours = null;
     $('agenda-visible').checked = true;
@@ -260,6 +261,8 @@ window.demarrerAgendaAdmin = function (racine) {
 
   function remplirFormulaire(p) {
     projetEnCours = p;
+    $('agenda-visuel').value = '';
+    $('agenda-visuel-etat').textContent = p.visuel_url ? 'Visuel enregistré. Choisissez un nouveau fichier pour le remplacer.' : '';
     $('agenda-id').value = p.id;
     $('agenda-type').value = p.type;
     $('agenda-titre').value = p.titre || '';
@@ -360,10 +363,25 @@ window.demarrerAgendaAdmin = function (racine) {
     });
     if (autresPartenaires.length || colonnePartenairesLibres) ligne.partenaires_libres = autresPartenaires;
     var id = $('agenda-id').value;
+    const visuel = $('agenda-visuel').files[0];
+    if (visuel && (!/^image\/(jpeg|png|webp)$/.test(visuel.type) || visuel.size > 15 * 1024 * 1024)) {
+      message('Choisissez une image JPEG, PNG ou WebP de 15 Mo maximum.', true);
+      return;
+    }
     enCours = true;
     $('agenda-enregistrer').disabled = true;
     message('Enregistrement…');
     try {
+      if (visuel) {
+        message('Envoi du visuel…');
+        const chemin = 'site/evenements/' + crypto.randomUUID() + '/' + nomFichierSur(visuel.name);
+        try {
+          ligne.visuel_url = await envoyerImageSite('evenements', chemin, visuel);
+        } catch (_) {
+          message('Le visuel n’a pas pu être envoyé. Le projet n’a pas été modifié.', true);
+          return;
+        }
+      }
       var r = id
         ? await sb.from('agenda_projets').update({ updated_at: new Date().toISOString(), ...ligne }).eq('id', id).select('id')
         : await sb.from('agenda_projets').insert(ligne).select('id');

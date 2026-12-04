@@ -16,6 +16,7 @@ window.GABARIT_AGENDA = `<h2 class="tdb-4">📅 Agenda du site</h2>
 <div class="form-champ"><label for="agenda-lieu">Lieu (visible)</label><input id="agenda-lieu" type="text" maxlength="160" placeholder="ex : Noom Hôtel, Parc des Expositions"></div>
 <div class="form-champ"><label for="agenda-pays">Pays (visible dans le Parcours MA2M)</label><input id="agenda-pays" type="text" maxlength="80" value="Côte d'Ivoire" placeholder="ex : Côte d'Ivoire"></div>
 </div>
+<div class="form-champ"><label for="agenda-visuel">Visuel public du projet (facultatif)</label><input id="agenda-visuel" type="file" accept="image/jpeg,image/png,image/webp"><span id="agenda-visuel-etat" class="doux"></span></div>
 <div class="form-champ"><label for="agenda-description">Quelques mots pour les clients (visible)</label><textarea id="agenda-description" rows="3" maxlength="1200" placeholder="ex : Nos mannequins portent la nouvelle collection de la marque."></textarea></div>
 <fieldset class="agenda-choix"><legend>Horaires et lieux, jour par jour</legend>
 <p class="agenda-aide">Une ligne par jour de l'activité. Les heures et le lieu peuvent changer d'un jour à l'autre, et un même jour peut avoir plusieurs lieux ou salles (séparez-les par une virgule). Laissez vide ce que vous ne connaissez pas encore.</p>

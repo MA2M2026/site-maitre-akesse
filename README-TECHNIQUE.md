@@ -6098,3 +6098,20 @@ La fiche charge le texte et les coordonnées enregistrés à l’ouverture. Le f
 public ne comporte pas de champ Objet distinct. Les éventuels objets saisis dans le
 texte du message apparaissent avec celui-ci. Les droits de lecture et de suppression
 restent contrôlés par les règles Supabase existantes.
+
+### Publications photo rattachées à l’Agenda
+
+Appliquer `supabase-evenements-agenda.sql` avant d’utiliser le champ « Rattacher à
+l’Agenda » dans Site → Événements. Ouvrir une publication existante pour la rattacher
+si le projet Agenda a été créé plus tard. Choisir le projet sans recréer la publication.
+La relation conserve la couverture et le lien de la publication sur la carte Agenda.
+L’Agenda reste la source des participations. Aucun rapprochement approché ne modifie
+les données sans sélection explicite dans l’administration.
+
+La grille des projets réalisés affiche 12 cartes à la fois. Le rendu serveur et
+le navigateur partagent la même fusion et le même affichage.
+
+Le formulaire Agenda accepte un visuel public facultatif, réutilisé dans le médaillon.
+Quand une publication est rattachée, le médaillon ouvre cette publication. Le visuel
+de l’Agenda est prioritaire et la couverture de la publication sert de repli.
+La sélection d’un projet préremplit les champs publics encore vides de l’événement.

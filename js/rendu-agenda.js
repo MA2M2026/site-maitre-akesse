@@ -77,9 +77,27 @@
     return g;
   }
 
-  function carte(p, compacte) {
+  function carte(p, compacte, medaillon = false) {
     const art = el('article', 'agenda-carte reveal');
-    art.appendChild(blocDate(p));
+    if (medaillon) {
+      art.classList.add('agenda-medaillon');
+      const photo = el(p.publicationId ? 'a' : 'div', 'agenda-medaillon-photo');
+      if (p.publicationId) {
+        photo.href = 'evenements.html?evenement=' + encodeURIComponent(p.publicationId);
+        photo.setAttribute('aria-label', T.voirPhotos + ' ' + p.titre);
+      }
+      const visuel = p.visuel_url || p.image_url;
+      if (/^https:\/\//i.test(visuel || '')) {
+        const image = el('img');
+        image.setAttribute('src', urlLegere(visuel));
+        image.setAttribute('alt', '');
+        image.setAttribute('loading', 'lazy');
+        photo.appendChild(image);
+      } else {
+        photo.appendChild(blocDate(p));
+      }
+      art.appendChild(photo);
+    } else art.appendChild(blocDate(p));
     const corps = el('div', 'agenda-corps');
     const meta = el('p', 'agenda-meta');
     meta.appendChild(el('span', 'agenda-type-public', libelleTypeAgenda(p.type, enAnglais)));
@@ -97,9 +115,9 @@
     }
     // Plus de noms de mannequins sur l'agenda public (décision de la propriétaire, 21/10/2026) :
     // ils restent dans le Parcours MA2M (médaillons), pas ici.
-    if (p.deSite) {
+    if (p.publicationId) {
       const lien = el('a', null, T.voirPhotos);
-      lien.href = 'evenements.html';
+      lien.href = 'evenements.html?evenement=' + encodeURIComponent(p.publicationId);
       const ligne = el('p', 'agenda-provenance');
       ligne.appendChild(lien);
       corps.appendChild(ligne);
@@ -110,7 +128,7 @@
 
   // Liste de cartes, affichée par paquets (parPaquet) avec un bouton « Voir plus » :
   // la page reste courte même avec des centaines de projets.
-  function remplir(boite, projets, vide, compacte, parPaquet) {
+  function remplir(boite, projets, vide, compacte, parPaquet, medaillon = false) {
     if (!boite) return;
     boite.textContent = '';
     let suite = boite.nextElementSibling && boite.nextElementSibling.classList.contains('agenda-plus') ? boite.nextElementSibling : null;
@@ -120,7 +138,7 @@
     const taille = parPaquet || projets.length;
     let montres = 0;
     const encore = () => {
-      projets.slice(montres, montres + taille).forEach(p => boite.appendChild(carte(p, compacte)));
+      projets.slice(montres, montres + taille).forEach(p => boite.appendChild(carte(p, compacte, medaillon)));
       montres = Math.min(projets.length, montres + taille);
       const reste = projets.length - montres;
       if (!reste) { if (suite) suite.hidden = true; return; }
@@ -144,14 +162,27 @@
     const groupes = [];
     data.forEach(e => {
       const cle = String(e.titre || '').trim().toLowerCase();
+      const projetLie = e.agenda_projet_id && projets.find(p => String(p.id) === String(e.agenda_projet_id));
+      if (projetLie) {
+        projetLie.publicationId = e.id;
+        projetLie.image_url = e.image_url;
+        return;
+      }
       // même titre : même jour (doublon) ou jour suivant (événement sur plusieurs jours)
       const dernier = groupes.find(g => g.cle === cle && e.date_evenement >= g.date_debut
         && e.date_evenement <= dateDuJour(ajouterJours(dateDe(g.date_fin || g.date_debut), 1)));
       if (dernier) { if (e.date_evenement > (dernier.date_fin || dernier.date_debut)) dernier.date_fin = e.date_evenement; return; }
-      groupes.push({ cle, id: 'ev-' + e.id, type: 'evenement', titre: titreLisible(e.titre), date_debut: e.date_evenement, date_fin: null, ville: null, lieu: e.lieu ? titreLisible(e.lieu) : null, deSite: true });
+      groupes.push({ cle, id: 'ev-' + e.id, type: 'evenement', titre: titreLisible(e.titre), date_debut: e.date_evenement, date_fin: null, ville: null, lieu: e.lieu ? titreLisible(e.lieu) : null, deSite: true, publicationId: e.id, image_url: e.image_url });
     });
-    return groupes.filter(g => !projets.some(p => String(p.titre || '').trim().toLowerCase() === g.cle
-      && p.date_debut <= (g.date_fin || g.date_debut) && (p.date_fin || p.date_debut) >= g.date_debut));
+    return groupes.filter(g => {
+      const projet = projets.find(p => String(p.titre || '').trim().toLowerCase() === g.cle
+        && p.date_debut <= (g.date_fin || g.date_debut) && (p.date_fin || p.date_debut) >= g.date_debut);
+      if (projet && !projet.publicationId) {
+        projet.publicationId = g.publicationId;
+        projet.image_url = g.image_url;
+      }
+      return !projet;
+    });
   }
 
 
@@ -463,7 +494,7 @@
     const { avenir, passes } = racine.Partage.separerAgenda(tous);
     const boiteAvenir = new Noeud('div'), boitePasses = new Noeud('div'), boiteCal = new Noeud('section');
     R.remplir(boiteAvenir, avenir, R.T.vide, false, R.PAQUET);
-    R.remplir(boitePasses, passes, R.T.videPasses, false, R.PAQUET);
+    R.remplir(boitePasses, passes, R.T.videPasses, false, 12, true);
     R.calendrier(boiteCal, passes.slice().reverse().concat(avenir), () => {});
     const suite = (n) => n.apres.map((x) => x.outerHTML).join('');
     return { avenir: htmlDe(boiteAvenir), avenirSuite: suite(boiteAvenir), passes: htmlDe(boitePasses), passesSuite: suite(boitePasses),

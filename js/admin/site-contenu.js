@@ -59,6 +59,19 @@
     if (id !== 'nouvelle' && !existante) return P.entete(c.titre) + '<div class="carte vide">Cette publication n’existe plus. <a href="#/site/' + type + '">Retour</a></div>';
     // photos déjà en ligne, dans l'ordre du site (created_at) : modifiables (chantier 9, 31/10/2026)
     const photos = existante ? await P.bd(sb.from(c.t.tablePhotos).select('id, url, chemin, created_at').eq(c.t.colonne, existante.id).order('created_at', { ascending: true })).catch(() => []) : [];
+    const projetsAgenda = type === 'evenements' ? await P.bd(sb.from('agenda_projets')
+      .select('id,titre,date_debut,date_fin,visible,lieu,description').eq('annule', false).order('date_debut', { ascending: false }).limit(500)) : [];
+    if (existante?.agenda_projet_id && !projetsAgenda.some(p => p.id === existante.agenda_projet_id)) {
+      const projet = await P.bd(sb.from('agenda_projets').select('id,titre,date_debut,date_fin,visible,lieu,description')
+        .eq('id', existante.agenda_projet_id).maybeSingle());
+      if (projet) projetsAgenda.unshift(projet);
+    }
+    const lienAgenda = type === 'evenements'
+      ? '<label class="fl large" for="pub-agenda">Rattacher à l’Agenda<select id="pub-agenda" name="agenda_projet_id"><option value="">Événement indépendant</option>' +
+        projetsAgenda.filter(p => (p.visible && (p.date_fin || p.date_debut) <= P.aujourdhui()) || p.id === existante?.agenda_projet_id)
+          .map(p => '<option value="' + P.esc(p.id) + '" data-date="' + P.esc(p.date_debut) + '" data-fin="' + P.esc(p.date_fin || p.date_debut) +
+            '" data-titre="' + P.esc(p.titre) + '" data-lieu="' + P.esc(p.lieu || '') + '" data-description="' + P.esc(p.description || '') + '"' + (p.id === existante?.agenda_projet_id ? ' selected' : '') + '>' +
+            P.esc(dateMidi(p.date_debut) + ' · ' + p.titre) + '</option>').join('') + '</select><span id="pub-agenda-suggestion" class="doux" aria-live="polite"></span></label>' : '';
     await outilsRedaction();
     if (redaction) redaction.enLigne.forEach((p) => { if (p.apercu) URL.revokeObjectURL(p.apercu); });  // (mémoire)
     const enLigne = photos.map((p) => ({ ...p, retiree: false }));
@@ -75,7 +88,7 @@
     return P.entete(existante ? 'Modifier' : 'Publier ' + c.un, '<a class="btn" href="#/site/' + type + '">← ' + c.titre + '</a>' +
         (existante ? '<a class="btn" href="' + c.lien + encodeURIComponent(existante.id) + '" target="_blank" rel="noopener">Voir sur le site ↗</a>' : '')) +
       '<div class="redaction-grille"><form class="carte f" data-form="publication-enregistrer">' +
-      '<label class="fl large" for="pub-titre">Titre' + (type === 'evenements' ? ' (obligatoire)' : '') + '<input id="pub-titre" name="titre" maxlength="200" value="' + v('titre') + '"' + (type === 'evenements' ? ' required' : '') + '></label>' + propres +
+      '<label class="fl large" for="pub-titre">Titre' + (type === 'evenements' ? ' (obligatoire)' : '') + '<input id="pub-titre" name="titre" maxlength="200" value="' + v('titre') + '"' + (type === 'evenements' ? ' required' : '') + '></label>' + propres + lienAgenda +
       '<div class="large"><span class="fl">Photos</span>' + (enLigne.length ? '<div class="pub-photos" id="pub-en-ligne"></div>' : '') + redaction.panier.champ('📷 <span id="pub-choisir">' + (existante ? 'Ajouter des photos' : 'Choisir les photos') + '</span>') +
       '<div class="pub-photos" id="pub-nouvelles"></div></div>' +
       '<div class="large"><span class="fl">Texte</span><div id="pub-editeur" class="editeur-riche"></div></div>' +
@@ -92,6 +105,17 @@
     document.getElementById('apercu-titre').textContent = val('pub-titre') || (type === 'evenements' ? 'Titre de l’événement' : 'Titre de l’actualité');
     const cat = document.getElementById('apercu-categorie');
     cat.textContent = val('pub-categorie'); cat.hidden = !val('pub-categorie');
+    const listeAgenda = document.getElementById('pub-agenda');
+    if (listeAgenda) {
+      const mots = (titre) => titre.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().match(/[a-z]{4,}/g) || [];
+      const titre = mots(val('pub-titre'));
+      const date = val('pub-date');
+      const correspondances = listeAgenda.value || !date ? [] : Array.from(listeAgenda.options).filter(option =>
+        option.value && date >= option.dataset.date && date <= option.dataset.fin &&
+        new Set(mots(option.dataset.titre).filter(mot => titre.includes(mot))).size >= 2);
+      document.getElementById('pub-agenda-suggestion').textContent = correspondances.length === 1
+        ? 'Projet correspondant à vérifier dans la liste : ' + correspondances[0].dataset.titre : '';
+    }
     document.getElementById('apercu-quand').textContent = type === 'evenements' ? [val('pub-date') ? dateMidi(val('pub-date')) : '', val('pub-lieu') ? '📍 ' + val('pub-lieu') : ''].filter(Boolean).join(' · ') : P.date(redaction.existante ? redaction.existante.created_at : new Date().toISOString());
     document.getElementById('apercu-texte').innerHTML = rendreContenuRiche(lireContenuEditeur(redaction.editeur));
   }
@@ -102,6 +126,18 @@
     if (redaction.editeur && typeof redaction.editeur.on === 'function') redaction.editeur.on('text-change', () => { apercu(); garderBrouillon(); });
     const form = document.querySelector('[data-form="publication-enregistrer"]');
     form.addEventListener('input', () => { apercu(); garderBrouillon(); });
+    form.elements.agenda_projet_id?.addEventListener('change', (e) => {
+      const projet = e.target.selectedOptions[0]?.dataset;
+      if (!e.target.value || !projet) return;
+      for (const [champ, cle] of [['titre', 'titre'], ['date', 'date'], ['lieu', 'lieu']]) {
+        if (!form.elements[champ].value.trim()) form.elements[champ].value = projet[cle] || '';
+      }
+      if (projet.description && !lireContenuEditeur(redaction.editeur).trim()) {
+        chargerContenuDansEditeur(redaction.editeur, P.esc(projet.description).replace(/\r?\n/g, '<br>'));
+      }
+      apercu();
+      garderBrouillon();
+    });
     form.addEventListener('change', apercu);
     montrerEnLigne();
     apercu();
@@ -116,11 +152,11 @@
   function etatTexte() {
     const form = document.querySelector('[data-form="publication-enregistrer"]');
     const champs = {};
-    if (form) ['titre', 'categorie', 'video', 'date', 'lieu'].forEach((n) => { if (form.elements[n]) champs[n] = form.elements[n].value; });
+    if (form) ['titre', 'categorie', 'video', 'date', 'lieu', 'agenda_projet_id'].forEach((n) => { if (form.elements[n]) champs[n] = form.elements[n].value; });
     return { champs, texte: lireContenuEditeur(redaction.editeur), cle: JSON.stringify([champs, lireContenuEditeur(redaction.editeur)]) };
   }
   // la publication telle qu'en base : un brouillon fait sur une autre version n'est pas repris en silence
-  const versionBase = (e) => (e ? JSON.stringify([e.titre, e.categorie, e.video_url, e.date_evenement, e.lieu, e.commentaire, e.description]) : '');
+  const versionBase = (e) => (e ? JSON.stringify([e.titre, e.categorie, e.video_url, e.date_evenement, e.lieu, e.agenda_projet_id, e.commentaire, e.description]) : '');
 
   // Photos choisies (pas encore envoyées) : mécanisme partagé js/admin/photos-choisies.js
   function montrerNouvelles() {
@@ -314,6 +350,18 @@
       if (!titre) { message('err', 'Le titre est obligatoire.'); return; }
       if (!gardees().length && !redaction.panier.fichiers.length && (!redaction.id || photosChangees())) { message('err', redaction.id ? 'Gardez au moins une photo ou ajoutez-en une.' : 'Choisissez au moins une photo.'); return; }
       champs = { titre, date_evenement: f.get('date') || null, lieu: String(f.get('lieu') || '').trim() || null, description: texte || null };
+      const projet = f.get('agenda_projet_id');
+      if (projet || redaction.existante?.agenda_projet_id) champs.agenda_projet_id = projet || null;
+      if (projet && !champs.date_evenement) {
+        champs.date_evenement = document.getElementById('pub-agenda')?.selectedOptions[0]?.dataset.date || null;
+      }
+    }
+    if (champs.agenda_projet_id) {
+      const liens = await P.bd(sb.from('evenements').select('id').eq('agenda_projet_id', champs.agenda_projet_id).limit(1));
+      if (liens.some(lien => lien.id !== redaction.id)) {
+        message('err', 'Ce projet est déjà rattaché à une publication. Modifiez cette publication pour y ajouter des photos.');
+        return;
+      }
     }
     const n = redaction.panier.fichiers.length;
     message('ok', n ? 'Envoi de ' + P.pluriel(n, 'photo', 'photos') + '… gardez la page ouverte.' : 'Enregistrement…');

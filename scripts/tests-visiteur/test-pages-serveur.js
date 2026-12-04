@@ -23,6 +23,10 @@ tables.evenements = [{ ...tables.evenements[0], date_evenement: new Date(Date.no
 const ceMois = new Date().toISOString().slice(0, 8) + '01';
 rpc.parcours_public = [{ id: 'pp1', type: 'evenement', titre: 'Gala <img src=x onerror=alert(1)>', date_debut: ceMois, date_fin: null, lieu: 'Sofitel', ville: 'Abidjan', pays: "Côte d'Ivoire", mannequins: [{ id: 'a1', nom: 'Awa <img src=x onerror=alert(1)>', slug: 'awa-kone' }] },
   { id: 'pp2', type: 'casting', titre: 'Casting ouvert', date_debut: ceMois, date_fin: null, mannequins: [] }];
+rpc.agenda_public_avec_visuels = rpc.agenda_public;
+rpc.parcours_public_avec_visuels = rpc.parcours_public.map((p, i) => i ? p : {
+  ...p, visuel_url: 'https://x/projet.jpg', publication_id: 'galerie-test'
+});
 rpc.photos_couverture_petites = [{ model_id: 'a1', url: 'https://x/1.jpg', url_petite: null }];
 // qui sommes-nous : portrait du fondateur, photos d'événements, photos des mannequins (2 pour a1, 1 pour a2)
 tables.mot_responsable = [{ id: 'principal', nom: 'Maître <img src=x onerror=alert(1)>', photo_url: 'https://x/fondateur.jpg' }];
@@ -87,13 +91,13 @@ const memePagePourRobot = async (dem, chemin) => { const a = await dem(chemin, {
         const visible = html.replace(/<script[\s\S]*?<\/script>/g, '');
         ok(/<div id="agenda-avenir" class="agenda-liste-publique"><article class="agenda-carte reveal">[\s\S]*?<h3 class="agenda-titre">Forum &lt;img src=x onerror=alert\(1\)&gt;<\/h3>/.test(visible) && /Sofitel, Abidjan/.test(visible),
           chemin + ' : les projets à venir (titre, dates, lieu) sont dans le HTML avant tout programme');
-        ok(/<div id="agenda-passes" class="agenda-liste-publique"><article class="agenda-carte reveal">/.test(visible) && /<section id="agenda-calendrier" class="cal"[^>]*><div class="cal-tete"><h2 class="cal-titre">/.test(visible),
+        ok(/<div id="agenda-passes" class="agenda-liste-publique"><article class="agenda-carte reveal agenda-medaillon">/.test(visible) && /<section id="agenda-calendrier" class="cal"[^>]*><div class="cal-tete"><h2 class="cal-titre">/.test(visible),
           chemin + ' : les projets réalisés (événement du site) et le calendrier du mois aussi');
       }
       // étape A (01/11/2026) : parcours — le mois et ses projets (titre, lieu, mannequins) sont dans le HTML
       if (page === 'parcours') {
         const visible = html.replace(/<script[\s\S]*?<\/script>/g, '');
-        ok(/<h2 class="parcours-titre-mois" id="parcours-titre-mois">[^<]+20\d\d<\/h2>/.test(visible) && /<article class="parcours-projet">[\s\S]*?<h3>Gala &lt;img src=x onerror=alert\(1\)&gt;<\/h3><p class="parcours-projet-meta">[^<]*Sofitel, Abidjan/.test(visible) && /alt="Awa &lt;img/.test(visible),
+        ok(/<h2 class="parcours-titre-mois" id="parcours-titre-mois">[^<]+20\d\d<\/h2>/.test(visible) && /<article class="parcours-projet">[\s\S]*?<h3>Gala &lt;img src=x onerror=alert\(1\)&gt;<\/h3><p class="parcours-projet-meta">[^<]*Sofitel, Abidjan/.test(visible) && /alt="Awa &lt;img/.test(visible) && /parcours-projet-medaillon[^>]*href="evenements.html\?evenement=galerie-test/.test(visible),
           chemin + ' : le mois et ses projets (titre, lieu, mannequins) sont dans le HTML avant tout programme');
       }
       // étape A (01/11/2026) : qui sommes-nous — les cartes des événements déjà réalisés sont dans le HTML

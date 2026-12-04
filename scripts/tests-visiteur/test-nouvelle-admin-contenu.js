@@ -25,7 +25,9 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console : ' + m.text().slice(0, 140)); });
     p.on('dialog', (dl) => dl.accept());
-    await brancher(p, donnees('principal'), journal); await photosLocales(p);
+    const simulation = donnees('principal');
+    simulation.tables.agenda_projets.push({ id: 'agenda-gala', titre: 'Gala MA2M', date_debut: '2026-01-05', annule: false, visible: true });
+    await brancher(p, simulation, journal); await photosLocales(p);
     await seConnecter(p, URL_ADMIN); await p.waitForSelector('.accueil-tete');
 
     // 1. Galerie des actualités
@@ -74,9 +76,12 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     await p.click('form[data-form="publication-enregistrer"] [type=submit]'); await p.waitForTimeout(400);
     ok(/au moins une photo/.test(await p.textContent('#pub-msg')), n + 'événement : photo obligatoire');
     ok(/5 décembre 2026.*Plateau/.test(await p.textContent('#apercu-quand')), n + 'aperçu : date et lieu');
+    await p.selectOption('#pub-agenda', 'agenda-gala');
+    await p.fill('#pub-date', '');
     await p.setInputFiles('input[data-change="photos-choisies-ajouter"]', [photo(3)]);
     await p.click('form[data-form="publication-enregistrer"] [type=submit]'); await p.waitForTimeout(3000);
-    ok(ecrits(journal, 'POST', 'evenements').some((j) => /"date_evenement":"2026-12-05"/.test(j[3]) && /"lieu":"Plateau"/.test(j[3])), n + 'événement publié');
+    ok(ecrits(journal, 'POST', 'evenements').some((j) => /"date_evenement":"2026-01-05"/.test(j[3]) && /"lieu":"Plateau"/.test(j[3]) &&
+      /"agenda_projet_id":"agenda-gala"/.test(j[3])), n + 'événement publié et rattaché, avec la date de l’Agenda');
     await capture(p, 'evenements' + suffixe);
 
     // 5. Partenaires : logos (ou initiale), ajout, changement de logo (l'ancien fichier est effacé), suppression

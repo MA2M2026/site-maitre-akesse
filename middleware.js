@@ -905,9 +905,13 @@ async function partenairesRemplis(url, anglais) {
 // des 12 derniers mois (bloc « agenda-donnees »). Plus de 1000 événements : la page les lit elle-même.
 async function agendaRempli(url, anglais) {
   const depuis = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const suffixeEvenements = '&date_evenement=gte.' + depuis + '&order=date_evenement.asc,id.asc&limit=1000';
+  const lireEvenements = (colonnes) => lireSupabase('evenements?select=' + colonnes + suffixeEvenements, null, ATTENTE_FICHE);
+  const colonnesEvenements = 'id,titre,date_evenement,lieu,image_url';
   const lecture = enMemoire('agenda-' + depuis, () => Promise.all([
-    lireSupabase('rpc/agenda_public', {}, ATTENTE_FICHE),
-    lireSupabase('evenements?select=id,titre,date_evenement,lieu&date_evenement=gte.' + depuis + '&order=date_evenement.asc,id.asc&limit=1000', null, ATTENTE_FICHE)
+    lireSupabase('rpc/agenda_public_avec_visuels', {}, ATTENTE_FICHE)
+      .then(lignes => lignes ?? lireSupabase('rpc/agenda_public', {}, ATTENTE_FICHE)),
+    lireEvenements(colonnesEvenements + ',agenda_projet_id').then(lignes => lignes ?? lireEvenements(colonnesEvenements))
   ]).then(([agenda, evenements]) => (Array.isArray(agenda) && Array.isArray(evenements) && evenements.length < 1000 ? { agenda, evenements } : null)));
   return pageRemplie(url, (anglais ? '/en' : '') + '/agenda', 'agenda-donnees', lecture, async (html, d) => {
     // (phase 2, 02/11/2026) la page complète écrite ici, par le même dessin que la page (js/rendu-agenda.js) : calendrier
@@ -929,7 +933,9 @@ async function parcoursRempli(url, anglais) {
   const debut = debutMois.toISOString().slice(0, 10), fin = jour.toISOString().slice(0, 10);
   const limite = Date.now() + ATTENTE_FICHE, reste = () => Math.max(limite - Date.now(), 1);
   const lecture = enMemoire('parcours-' + debut + '-' + fin, async () => {
-    const projets = await lireSupabase('rpc/parcours_public', { p_debut: debut, p_fin: fin, p_model: null }, reste());
+    const params = { p_debut: debut, p_fin: fin };
+    const enrichis = await lireSupabase('rpc/parcours_public_avec_visuels', params, reste()).catch(() => null);
+    const projets = Array.isArray(enrichis) ? enrichis : await lireSupabase('rpc/parcours_public', { ...params, p_model: null }, reste());
     if (!Array.isArray(projets)) return null;
     const ids = [...new Set(projets.flatMap((p) => (p.mannequins || []).map((m) => m.id).filter(Boolean)))];
     const photos = ids.length ? await lireCouvertures(ids, reste) : [];

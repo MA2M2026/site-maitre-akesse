@@ -207,7 +207,12 @@
     oublier(zone);
     zone.innerHTML = duMois.map((p) => {
       const visages = (p.mannequins || []);
-      return '<article class="parcours-projet">'
+      const image = /^https:\/\//i.test(p.visuel_url || '')
+        ? '<img src="' + echapperHtml(p.visuel_url) + '" alt="" loading="lazy">' : '';
+      const medaillon = p.publication_id
+        ? '<a class="parcours-projet-medaillon" href="evenements.html?evenement=' + encodeURIComponent(p.publication_id) + '" aria-label="' + echapperHtml(T('Voir les photos de ', 'See photos of ') + p.titre) + '">' + image + '</a>'
+        : '<div class="parcours-projet-medaillon" aria-hidden="true">' + image + '</div>';
+      return '<article class="parcours-projet">' + medaillon
         + `<span class="parcours-type">${echapperHtml(libelleTypeAgenda(p.type, EN))}</span>`
         + `<h3>${echapperHtml(p.titre)}</h3>`
         + `<p class="parcours-projet-meta">${echapperHtml(dateLieuProjet(p))}</p>`
@@ -274,7 +279,11 @@
     // préparé par le serveur (middleware.js, 01/11/2026) pour la même période : projets et visages déjà là
     const d = donneesServeur('parcours-donnees');  // (js/app.js)
     const serveur = d?.debut === dateLocaleIso(debut) && d.fin === dateLocaleIso(fin) && Array.isArray(d.projets) && Array.isArray(d.photos) ? d : null;
-    const projets = serveur ? projetsAvecNoms(serveur.projets) : await ma2mParcours(dateLocaleIso(debut), dateLocaleIso(fin));
+    const params = { p_debut: dateLocaleIso(debut), p_fin: dateLocaleIso(fin) };
+    const avecVisuels = !serveur && typeof sb !== 'undefined' && sb
+      ? await sb.rpc('parcours_public_avec_visuels', params) : null;
+    const projets = serveur ? projetsAvecNoms(serveur.projets)
+      : Array.isArray(avecVisuels?.data) ? projetsAvecNoms(avecVisuels.data) : await ma2mParcours(params.p_debut, params.p_fin);
     const photos = {};
     const ids = [...new Set(projets.flatMap(p => (p.mannequins || []).map(m => m.id).filter(Boolean)))];
     if (serveur) serveur.photos.forEach(c => { photos[c.model_id] = urlLegere(urlGrille(c, true)); });
