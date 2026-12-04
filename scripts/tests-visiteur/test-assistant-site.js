@@ -75,6 +75,7 @@ global.fetch = async (url, options) => {
   let incident = '';
   let pauseWeb = false;
   let agirPendantGeneration = false;
+  const ecrituresConversation = [];
   global.fetch = async (url, options) => {
     const adresse = new URL(url);
     if (adresse.pathname.endsWith('/assistant_whatsapp_reglage')) return Response.json([{ site_actif: true }]);
@@ -93,6 +94,7 @@ global.fetch = async (url, options) => {
     }
     if (adresse.pathname.endsWith('/assistant_conversations')) {
       if (incident === 'historique') throw new Error('base simulée indisponible');
+      ecrituresConversation.push(JSON.parse(options.body));
       return { ok: true };
     }
     if (adresse.hostname === 'generativelanguage.googleapis.com') {
@@ -198,7 +200,15 @@ global.fetch = async (url, options) => {
   assert.equal((await envoyer('Quels sont vos services ?')).code, 200);
   assert.equal(appels.length, nombreAppels + 2);
   incident = 'gemini';
-  const delai = await envoyer('Quels sont vos services ?');
+  const delai = await envoyer('Quels sont vos services ?', [], null, sessionRelais);
+  assert.equal(ecrituresConversation.at(-1).session_id, sessionRelais.sessionId);
+  assert.equal(ecrituresConversation.at(-1).role, 'user');
+  assert.equal(ecrituresConversation.at(-1).contenu, 'Quels sont vos services ?');
+  const rappel = await envoyer('Je voudrais parler à un collaborateur humain.', [], null, sessionRelais);
+  assert.match(rappel.donnees.reply, /choisissez « Parler à un agent »/);
+  const identite = await envoyer('Est-ce que je parle à un membre humain ?', [], null, sessionRelais);
+  assert.match(identite.donnees.reply, /assistant virtuel/);
+  assert.equal((await envoyer('a'.repeat(8001), [], null, sessionRelais)).code, 400);
   assert.equal(delai.code, 503);
   assert.match(delai.donnees.error, /Réessayez/);
   incident = 'historique';
