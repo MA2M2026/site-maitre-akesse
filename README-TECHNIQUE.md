@@ -6082,3 +6082,10 @@ Le serveur compare cet identifiant à l’expéditeur et au destinataire des ré
 humaines. Le numéro international reste la référence de l’historique. Changer ou
 arrêter le pilote révoque l’association. Aucun préfixe d’opérateur n’est supprimé
 par le serveur.
+
+### Contexte de la recherche dans le Book
+
+Le moteur commun à la messagerie du site et à WhatsApp transmet le contexte
+à Gemini avant toute recherche de profils. Le Book est consulté si Gemini
+demande l’outil de recherche pour une consultation ou un recrutement. Les
+profils affichés viennent uniquement du Book public.

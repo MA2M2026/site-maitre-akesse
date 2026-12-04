@@ -56,9 +56,11 @@ global.fetch = async (url, options) => {
     return new Response(null, { status: 204 });
   }
   if (u.pathname.endsWith('/rpc/assistant_whatsapp_memoire')) {
+    if (!ancienHistorique.length) return Response.json({});
     return Response.json({ relation: 'Client habituel', consignes: ['Répondre avec tact.'],
       passe: [{ contenu: 'Le dossier de casting a déjà été reçu.' }] });
   }
+  if (u.hostname === 'www.maitreakessemodelmanagement.com') return new Response('', { status: 404 });
   if (u.hostname === 'generativelanguage.googleapis.com') {
     const instruction = corps.systemInstruction.parts[0].text;
     assert.match(instruction, /Client habituel/);

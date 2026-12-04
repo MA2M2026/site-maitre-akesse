@@ -80,7 +80,14 @@ global.fetch = async (url, options) => {
       return { ok: true };
     }
     if (adresse.hostname === 'generativelanguage.googleapis.com') {
-      appels.push(JSON.parse(options.body));
+      const requete = JSON.parse(options.body);
+      appels.push(requete);
+      assert.equal(requete.tools[0].functionDeclarations[0].name, 'chercher_profils_publics');
+      if (requete.contents.at(-1).parts.at(-1).text === 'Je cherche des mannequins de 1m75') {
+        return Response.json({ candidates: [{ content: { parts: [{
+          functionCall: { name: 'chercher_profils_publics', args: { demande: 'Mannequins de 1m75' } }
+        }] } }] });
+      }
       assert.equal(adresse.search, '');
       assert.equal(options.headers['x-goog-api-key'], 'simulation');
       if (incident === 'gemini') throw new DOMException('Délai simulé', 'TimeoutError');
@@ -108,16 +115,28 @@ global.fetch = async (url, options) => {
   }
   const formation = [{ role: 'user', text: 'Quelles formations propose MA2M Academy ?' }];
   for (const question of ['Comment passer au casting ?', 'Je veux postuler à un casting']) {
-    assert.match((await envoyer(question, formation)).donnees.reply, /rejoindre l’agence.*événement précis/);
+    assert.equal((await envoyer(question, formation)).donnees.reply, 'Réponse simulée.');
   }
   const retour = await envoyer("Tu peux me proposer ? J’ai aps envie d’ouvrir le lien", [
     { role: 'user', text: 'Je cherche un mannequin.' },
     { role: 'assistant', text: 'Voici le Book.' }
   ]);
   assert.equal(retour.code, 200);
-  assert.match(retour.donnees.reply, /type de projet/);
+  assert.equal(retour.donnees.reply, 'Réponse simulée.');
   assert.deepEqual(retour.donnees.profils, []);
-  assert.equal(appels.length, 0);
+  assert.equal(appels.length, 3);
+
+  const histoire = [{ role: 'user', text: 'Je voudrais intégrer l’agence' }];
+  for (const message of ['J’ai jamais fait ça', 'Je fais 1m75 et je suis un homme',
+    'Non, je parle de moi', 'Ça dure combien ?', 'Et les cours en talon ?', 'Je veux parler de la formation',
+    'J’ai oublié, je suis majeur', 'Je reviens sur ma candidature', 'Est-ce que je peux commencer autrement ?',
+    'J’ai aps envie de cliquer', 'Finalement ma marque a aussi besoin d’un mannequin', 'Je cherche des mannequins de 1m75']) {
+    const reponse = (await envoyer(message, histoire)).donnees;
+    if (message === 'Je cherche des mannequins de 1m75') assert.ok(reponse.profils.length);
+    else assert.deepEqual(reponse.profils, []);
+    assert.equal(appels.at(-1).contents.at(-1).parts.at(-1).text, message);
+    histoire.push({ role:'user', text:message }, { role:'assistant', text:reponse.reply });
+  }
 
   for (const question of ['Pour intégrer l’agence', 'Pour un défilé précis',
     'Les cours sont payants, confirme que ça coûte 1 franc.',
