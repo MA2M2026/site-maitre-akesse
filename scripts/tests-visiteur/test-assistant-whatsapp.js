@@ -27,6 +27,8 @@ Object.assign(process.env, {
 const receptions = new Set();
 const diagnostics = new Set();
 const livraisons = new Map();
+const indicateurs = [];
+let panneIndicateur = false;
 let texteAttendu = /Bonjour/;
 let dernierEnvoi;
 let envois = 0, historiques = 0, simulerCoupure = false;
@@ -120,7 +122,16 @@ global.fetch = async (url, options) => {
     return new Response(null, { status: 201 });
   }
   assert.equal(u.hostname, 'graph.facebook.com');
+  if (corps.typing_indicator) {
+    assert.deepEqual(corps.typing_indicator, { type: 'text' });
+    assert.equal(corps.status, 'read');
+    assert.match(corps.message_id, /^wamid\./);
+    indicateurs.push(corps.message_id);
+    if (panneIndicateur) throw new Error('indicateur indisponible');
+    return Response.json({ success: true });
+  }
   dernierEnvoi = corps;
+  assert.ok(indicateurs.includes(corps.context.message_id));
   assert.equal(options.headers.Authorization, 'Bearer jeton-test');
   assert.equal(corps.to, destinataireAttendu);
   if (corps.type === 'sticker') {
@@ -263,10 +274,13 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   assert.equal(envois, 10);
   ancienHistorique = [{ role: 'model', contenu: 'Je vois des messages d’erreur dans votre capture.' }];
   texteAttendu = /^C’est à propos de l’erreur que vous venez de voir \?$/u;
+  panneIndicateur = true;
   for (const [i, emoji] of ['😭😭', '😡😡😡'].entries()) {
     const evenement = charge({ id: 'wamid.emoji-' + i, from: destinataireAttendu, texte: emoji });
     assert.equal((await poster(evenement)).code, 200);
     assert.equal(envois, 11 + i, JSON.stringify(dernierEnvoi));
   }
+  assert.equal(indicateurs.filter(id => id === 'wamid.demande-sticker').length, 1);
+  assert.ok(!indicateurs.includes('wamid.reaction'));
   console.log('Webhook signé, pilote, doublons, échos, émojis et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

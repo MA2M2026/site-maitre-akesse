@@ -219,6 +219,22 @@ async function traiterMessage(message, config, numeroSession, attente) {
     });
     const memoire = await contexte.json();
     const media = await lireMediaWhatsApp(message.mediaId, config);
+    const urlMessages = 'https://graph.facebook.com/' + config.version + '/' + config.phoneId + '/messages';
+    const enTetesMeta = { Authorization: 'Bearer ' + config.token, 'Content-Type': 'application/json' };
+    // Une réaction ou une reprise différée peut se conclure sans réponse.
+    if (!attente && !message.reaction) {
+      await fetch(urlMessages, {
+        method: 'POST',
+        signal: AbortSignal.timeout(1000),
+        headers: enTetesMeta,
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          status: 'read',
+          message_id: message.id,
+          typing_indicator: { type: 'text' }
+        })
+      }).catch(() => {});
+    }
     const { reply, sticker, resultats, sansReponse } = await genererReponse(texte, history, '/', 'whatsapp',
       { ...memoire, repriseDifferee: Boolean(attente), media, mediaIndisponible: Boolean(message.mediaId && !media),
         reaction: Boolean(message.reaction) });
@@ -248,10 +264,10 @@ async function traiterMessage(message, config, numeroSession, attente) {
     // Une coupure réseau après le début de l’envoi ne prouve pas que Meta l’a refusé.
     // Laisser la réservation en base évite de renvoyer le même message.
     envoiCommence = true;
-    const resultat = await fetch('https://graph.facebook.com/' + config.version + '/' + config.phoneId + '/messages', {
+    const resultat = await fetch(urlMessages, {
       method: 'POST',
       signal: AbortSignal.timeout(6000),
-      headers: { Authorization: 'Bearer ' + config.token, 'Content-Type': 'application/json' },
+      headers: enTetesMeta,
       body: JSON.stringify({
         messaging_product: 'whatsapp', to: message.from,
         context: { message_id: message.id },
