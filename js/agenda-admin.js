@@ -9,14 +9,14 @@
 // Écran partagé (js/agenda-gabarit.js) : l'ancien tableau de bord le démarre tout seul et le
 // charge à l'ouverture de la rubrique ; la nouvelle Administration appelle
 // window.demarrerAgendaAdmin(racine) à chaque affichage de la page (chargement immédiat).
-window.demarrerAgendaAdmin = function (racine) {
+window.demarrerAgendaAdmin = function (racine, ouverture) {
   var section = racine || document.querySelector('[data-section="b3c-agenda"]');
   var form = document.getElementById('agenda-form');
   if (!section || !form || typeof sb === 'undefined' || !sb) return;
 
   var $ = function (id) { return document.getElementById(id); };
   var charge = false, enCours = false, listesOk = false;
-  var projets = [], mannequins = [], partenaires = [];
+  var projets = [], mannequins = [], partenaires = [], publications = [];
   var colonneAutres = false; // colonne « Autres mannequins » présente (Extension 137 collée)
   var colonnePartenairesLibres = false; // colonne « Autres partenaires » présente (Extension 138 collée)
   var convocationsActives = false; // tables des convocations présentes (Extension 141 collée)
@@ -223,13 +223,62 @@ window.demarrerAgendaAdmin = function (racine) {
     afficherListe();
   }
 
+  function afficherRattachement() {
+    const select = $('agenda-publication');
+    const id = projetEnCours?.id;
+    const liee = id && publications.find(p => p.agenda_projet_id === id);
+    select.replaceChildren(new Option('Aucun événement rattaché', ''));
+    for (const p of publications) {
+      if (!p.agenda_projet_id || p.agenda_projet_id === id) {
+        select.add(new Option([p.titre, p.date_evenement].filter(Boolean).join(' · '), p.id));
+      }
+    }
+    select.value = liee?.id || '';
+    select.disabled = !!liee;
+    $('agenda-publication-etat').textContent = liee ? 'Publication rattachée : ' + liee.titre : '';
+  }
+
+  async function chargerPublications() {
+    const r = await sb.from('evenements').select('id,titre,date_evenement,lieu,agenda_projet_id')
+      .order('date_evenement', { ascending: false }).limit(500);
+    if (r.error) {
+      $('agenda-publication').disabled = true;
+      $('agenda-publication-etat').textContent = 'Impossible de charger les événements à rattacher.';
+      return;
+    }
+    publications = r.data || [];
+    afficherRattachement();
+  }
+
+  $('agenda-publication').addEventListener('change', function () {
+    const p = publications.find(x => x.id === this.value);
+    if (!p) return;
+    for (const [champ, valeur] of [['agenda-titre', p.titre], ['agenda-date', p.date_evenement], ['agenda-lieu', p.lieu]]) {
+      if (!$(champ).value.trim() && valeur) $(champ).value = valeur;
+    }
+    dessinerSeances();
+  });
+
   async function charger() {
     charge = true;
     try { await chargerChoix(); } catch (e) {
       console.warn('Agenda : listes non chargées', e);
       message('Les listes des mannequins et des partenaires n’ont pas pu être chargées. Rechargez la page avant d’enregistrer.', true);
     }
-    await chargerProjets();
+    await Promise.all([chargerProjets(), chargerPublications()]);
+    if (ouverture?.projet) {
+      const projet = projets.find(p => p.id === ouverture.projet);
+      if (projet) remplirFormulaire(projet);
+    } else if (ouverture?.publication) {
+      const publication = publications.find(p => p.id === ouverture.publication);
+      if (publication?.agenda_projet_id) {
+        const projet = projets.find(p => p.id === publication.agenda_projet_id);
+        if (projet) remplirFormulaire(projet);
+      } else if (publication) {
+        $('agenda-publication').value = publication.id;
+        $('agenda-publication').dispatchEvent(new Event('change'));
+      }
+    }
   }
 
   function viderFormulaire() {
@@ -237,6 +286,7 @@ window.demarrerAgendaAdmin = function (racine) {
     $('agenda-visuel-etat').textContent = '';
     $('agenda-id').value = '';
     projetEnCours = null;
+    afficherRattachement();
     $('agenda-visible').checked = true;
     $('agenda-pays').value = "Côte d'Ivoire";
     $('agenda-intervenants').textContent = '';
@@ -261,6 +311,7 @@ window.demarrerAgendaAdmin = function (racine) {
 
   function remplirFormulaire(p) {
     projetEnCours = p;
+    afficherRattachement();
     $('agenda-visuel').value = '';
     $('agenda-visuel-etat').textContent = p.visuel_url ? 'Visuel enregistré. Choisissez un nouveau fichier pour le remplacer.' : '';
     $('agenda-id').value = p.id;
@@ -396,6 +447,20 @@ window.demarrerAgendaAdmin = function (racine) {
       }
       // Aucune ligne touchée = session expirée ou compte non admin : rien n'a été enregistré.
       if (!r.data || !r.data.length) { message('Rien n’a été enregistré : reconnectez-vous au tableau de bord puis réessayez.', true); return; }
+      const publication = $('agenda-publication').disabled ? '' : $('agenda-publication').value;
+      if (publication) {
+        const projetId = r.data[0].id;
+        const lien = await sb.from('evenements').update({ agenda_projet_id: projetId })
+          .eq('id', publication).is('agenda_projet_id', null).select('id');
+        if (lien.error || !lien.data?.length) {
+          $('agenda-id').value = projetId;
+          $('agenda-visuel').value = '';
+          $('agenda-enregistrer').textContent = 'Réessayer le rattachement';
+          message('Projet enregistré. Le rattachement a échoué. Vérifiez la publication puis réessayez.', true);
+          return;
+        }
+        await chargerPublications();
+      }
       viderFormulaire();
       var visibleSite = ligne.visible ? ' Il est visible sur la page Agenda du site.' : ' Il est caché du site.';
       message((id ? 'Projet modifié.' : 'Projet ajouté à l’agenda.') + visibleSite

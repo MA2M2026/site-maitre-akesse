@@ -26,7 +26,7 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console : ' + m.text().slice(0, 140)); });
     p.on('dialog', (dl) => dl.accept());
     const simulation = donnees('principal');
-    simulation.tables.agenda_projets.push({ id: 'agenda-gala', titre: 'Gala MA2M', date_debut: '2026-01-05', annule: false, visible: true });
+    simulation.tables.agenda_projets.push({ id: 'agenda-gala', titre: 'Gala MA2M', date_debut: '2026-01-05', annule: false, visible: true, intervenants: [{ nom: 'Camille Test', role: 'Styliste' }] });
     await brancher(p, simulation, journal); await photosLocales(p);
     await seConnecter(p, URL_ADMIN); await p.waitForSelector('.accueil-tete');
 
@@ -77,6 +77,7 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     ok(/au moins une photo/.test(await p.textContent('#pub-msg')), n + 'événement : photo obligatoire');
     ok(/5 décembre 2026.*Plateau/.test(await p.textContent('#apercu-quand')), n + 'aperçu : date et lieu');
     await p.selectOption('#pub-agenda', 'agenda-gala');
+    ok(/Styliste : Camille Test/.test(await p.textContent('#pub-participants')), n + 'intervenants du projet visibles dans Événements');
     await p.fill('#pub-date', '');
     await p.setInputFiles('input[data-change="photos-choisies-ajouter"]', [photo(3)]);
     await p.click('form[data-form="publication-enregistrer"] [type=submit]'); await p.waitForTimeout(3000);
@@ -138,6 +139,15 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     await p.click('#agenda-liste-avenir [data-modifier="p2"]'); await p.waitForTimeout(500);
     ok(!(await p.isHidden('#agenda-en-cours')) && /SHOOTING CACAO/.test(await p.textContent('#agenda-en-cours')), n + 'agenda : « Modifier » ouvre le bon projet');
     await capture(p, 'agenda' + suffixe);
+    const originId = simulation.tables.evenements[0].id;
+    await p.goto(URL_ADMIN + '#/site/b3c-agenda/publication/' + originId);
+    await p.waitForFunction((id) => document.querySelector('#agenda-publication')?.value === id, originId);
+    ok(await p.inputValue('#agenda-titre') === 'Abidjan Fashion Night', n + 'Agenda prérempli depuis une publication existante');
+    await p.click('#agenda-enregistrer');
+    await p.waitForTimeout(1200);
+    ok(ecrits(journal, 'PATCH', 'evenements').some(j => j[2].includes('id=eq.' + originId) && /"agenda_projet_id":"/.test(j[3])),
+      n + 'Agenda : rattachement dans le sens inverse');
+    await p.goto(URL_ADMIN + '#/site/b3c-agenda');
     await p.click('#agenda-liste-avenir [data-convoquer="p1"]').catch(() => {}); await p.waitForTimeout(1500);
     ok(/b2-convocations/.test(p.url()), n + 'agenda : « Convoquer » ouvre les convocations');
 

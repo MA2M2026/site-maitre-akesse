@@ -53,6 +53,25 @@
   }
 
   // ---------- Rédaction (nouvelle publication ou modification) ----------
+  function participantsPublication() {
+    const zone = document.getElementById('pub-participants');
+    const select = document.getElementById('pub-agenda');
+    if (!zone || !select || !redaction) return;
+    const projet = redaction.projetsAgenda.find(p => p.id === select.value);
+    const personnes = [
+      ['Mannequins', (projet?.mannequin_ids || []).map(id => redaction.nomsMannequins[id]).concat(projet?.mannequins_libres || []).filter(Boolean)],
+      ['Intervenants', (projet?.intervenants || []).map(p => [p.role, p.nom].filter(Boolean).join(' : ')).filter(Boolean)]
+    ];
+    const listes = personnes.map(([titre, noms]) => '<p><strong>' + titre + '</strong> ' +
+      P.esc(noms.join(', ') || 'Aucun renseigné') + '</p>').join('');
+    const chemin = '#/site/b3c-agenda/';
+    const ouvrir = projet ? chemin + 'projet/' + encodeURIComponent(projet.id)
+      : redaction.id ? chemin + 'publication/' + encodeURIComponent(redaction.id) : '';
+    zone.innerHTML = (projet ? listes : '') + (ouvrir
+      ? '<a class="btn petit" href="' + ouvrir + '">' + (projet ? 'Gérer les participants dans l’Agenda' : 'Créer le projet Agenda et choisir les participants') + '</a>'
+      : '<label><input type="checkbox" name="ouvrir_participants"> Choisir les participants après publication</label>');
+  }
+
   async function rediger(type, id) {
     const c = TYPES[type];
     const existante = id === 'nouvelle' ? null : await P.bd(sb.from(c.t.table).select('*').eq('id', id).maybeSingle());
@@ -60,11 +79,17 @@
     // photos déjà en ligne, dans l'ordre du site (created_at) : modifiables (chantier 9, 31/10/2026)
     const photos = existante ? await P.bd(sb.from(c.t.tablePhotos).select('id, url, chemin, created_at').eq(c.t.colonne, existante.id).order('created_at', { ascending: true })).catch(() => []) : [];
     const projetsAgenda = type === 'evenements' ? await P.bd(sb.from('agenda_projets')
-      .select('id,titre,date_debut,date_fin,visible,lieu,description').eq('annule', false).order('date_debut', { ascending: false }).limit(500)) : [];
+      .select('id,titre,date_debut,date_fin,visible,lieu,description,mannequin_ids,mannequins_libres,intervenants').eq('annule', false).order('date_debut', { ascending: false }).limit(500)) : [];
     if (existante?.agenda_projet_id && !projetsAgenda.some(p => p.id === existante.agenda_projet_id)) {
-      const projet = await P.bd(sb.from('agenda_projets').select('id,titre,date_debut,date_fin,visible,lieu,description')
+      const projet = await P.bd(sb.from('agenda_projets').select('id,titre,date_debut,date_fin,visible,lieu,description,mannequin_ids,mannequins_libres,intervenants')
         .eq('id', existante.agenda_projet_id).maybeSingle());
       if (projet) projetsAgenda.unshift(projet);
+    }
+    const idsMannequins = [...new Set(projetsAgenda.flatMap(p => p.mannequin_ids || []))];
+    const nomsMannequins = {};
+    for (let i = 0; i < idsMannequins.length; i += 100) {
+      const profils = await P.bd(sb.from('model_profiles').select('id,full_name').in('id', idsMannequins.slice(i, i + 100)));
+      profils.forEach(p => { nomsMannequins[p.id] = p.full_name; });
     }
     const lienAgenda = type === 'evenements'
       ? '<label class="fl large" for="pub-agenda">Rattacher à l’Agenda<select id="pub-agenda" name="agenda_projet_id"><option value="">Événement indépendant</option>' +
@@ -78,7 +103,7 @@
     const couverture = existante ? existante.image_url || null : null;
     redaction = { type, id: existante ? existante.id : null, existante, editeur: null, enLigne, couverture,
       panier: P.photosChoisies('publication', { max: MAX_PHOTOS, quandChange: () => { montrerNouvelles(); garderBrouillon(); } }),
-      origine: { ordre: enLigne.map((p) => p.id).join(','), couverture } };
+      projetsAgenda, nomsMannequins, origine: { ordre: enLigne.map((p) => p.id).join(','), couverture } };
     const v = (k) => P.esc(existante && existante[k] ? existante[k] : '');
     const propres = type === 'actualites'
       ? '<label class="fl" for="pub-categorie">Catégorie<select id="pub-categorie" name="categorie"><option value="">Choisir</option>' + CATEGORIES_ACTUALITES.map((k) => '<option' + (existante && existante.categorie === k ? ' selected' : '') + '>' + P.esc(k) + '</option>').join('') + '</select></label>' +
@@ -88,7 +113,7 @@
     return P.entete(existante ? 'Modifier' : 'Publier ' + c.un, '<a class="btn" href="#/site/' + type + '">← ' + c.titre + '</a>' +
         (existante ? '<a class="btn" href="' + c.lien + encodeURIComponent(existante.id) + '" target="_blank" rel="noopener">Voir sur le site ↗</a>' : '')) +
       '<div class="redaction-grille"><form class="carte f" data-form="publication-enregistrer">' +
-      '<label class="fl large" for="pub-titre">Titre' + (type === 'evenements' ? ' (obligatoire)' : '') + '<input id="pub-titre" name="titre" maxlength="200" value="' + v('titre') + '"' + (type === 'evenements' ? ' required' : '') + '></label>' + propres + lienAgenda +
+      '<label class="fl large" for="pub-titre">Titre' + (type === 'evenements' ? ' (obligatoire)' : '') + '<input id="pub-titre" name="titre" maxlength="200" value="' + v('titre') + '"' + (type === 'evenements' ? ' required' : '') + '></label>' + propres + lienAgenda + (type === 'evenements' ? '<div id="pub-participants" class="large"></div>' : '') +
       '<div class="large"><span class="fl">Photos</span>' + (enLigne.length ? '<div class="pub-photos" id="pub-en-ligne"></div>' : '') + redaction.panier.champ('📷 <span id="pub-choisir">' + (existante ? 'Ajouter des photos' : 'Choisir les photos') + '</span>') +
       '<div class="pub-photos" id="pub-nouvelles"></div></div>' +
       '<div class="large"><span class="fl">Texte</span><div id="pub-editeur" class="editeur-riche"></div></div>' +
@@ -128,6 +153,7 @@
     form.addEventListener('input', () => { apercu(); garderBrouillon(); });
     form.elements.agenda_projet_id?.addEventListener('change', (e) => {
       const projet = e.target.selectedOptions[0]?.dataset;
+      participantsPublication();
       if (!e.target.value || !projet) return;
       for (const [champ, cle] of [['titre', 'titre'], ['date', 'date'], ['lieu', 'lieu']]) {
         if (!form.elements[champ].value.trim()) form.elements[champ].value = projet[cle] || '';
@@ -140,6 +166,7 @@
     });
     form.addEventListener('change', apercu);
     montrerEnLigne();
+    participantsPublication();
     apercu();
     // état de départ, une fois l'éditeur posé (il retouche le texte chargé juste après) : tant que rien ne
     // change par rapport à lui, aucun brouillon n'est écrit (ouvrir un article pour le lire n'en crée pas)
@@ -375,8 +402,9 @@
     else P.message(redaction.id ? 'Modifications enregistrées.' : 'Publié sur le site' + (r.photos ? ' avec ' + P.pluriel(r.photos, 'photo', 'photos') : '') + '.');
     clearTimeout(minuteurBrouillon);
     if (P.brouillon) await P.brouillon.effacer(cleBrouillon());
+    const ouvrirParticipants = type === 'evenements' && f.get('ouvrir_participants') && !champs.agenda_projet_id;
     redaction = null;
-    location.hash = '#/site/' + type;
+    location.hash = ouvrirParticipants ? '#/site/b3c-agenda/publication/' + encodeURIComponent(r.id) : '#/site/' + type;
   };
   P.actions['publication-supprimer'] = async () => {
     if (!redaction || !redaction.id) return;

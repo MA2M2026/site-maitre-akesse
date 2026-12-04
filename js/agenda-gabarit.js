@@ -6,6 +6,7 @@ window.GABARIT_AGENDA = `<h2 class="tdb-4">📅 Agenda du site</h2>
 <form id="agenda-form" class="agenda-form" novalidate>
 <input type="hidden" id="agenda-id">
 <p class="agenda-en-cours" id="agenda-en-cours" role="status" hidden></p>
+<div class="form-champ"><label for="agenda-publication">Rattacher à un événement publié</label><select id="agenda-publication"><option value="">Aucun événement rattaché</option></select><p class="doux" id="agenda-publication-etat" role="status"></p></div>
 <div class="agenda-grille">
 <div class="form-champ"><label for="agenda-type">Type de projet</label>
 <select id="agenda-type"></select></div>

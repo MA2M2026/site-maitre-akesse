@@ -6115,3 +6115,9 @@ Le formulaire Agenda accepte un visuel public facultatif, réutilisé dans le m�
 Quand une publication est rattachée, le médaillon ouvre cette publication. Le visuel
 de l’Agenda est prioritaire et la couverture de la publication sert de repli.
 La sélection d’un projet préremplit les champs publics encore vides de l’événement.
+
+Le champ « Rattacher à un événement publié » permet aussi de créer le lien depuis
+l’Agenda. Événements lit les mannequins et intervenants du projet rattaché et ouvre
+le formulaire Agenda correspondant pour les modifier. Une publication seule peut
+ouvrir un nouveau projet prérempli. Le rattachement est enregistré après le projet
+et peut être réessayé sur ce même projet si la publication n’a pas pu être liée.

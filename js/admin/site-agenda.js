@@ -16,6 +16,9 @@
     const ouvrir = () => { form.classList.remove('replie'); bouton.hidden = true; };
     bouton.addEventListener('click', () => { ouvrir(); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.getElementById('agenda-titre').focus(); });
     ecran.addEventListener('click', (e) => { if (e.target.closest('[data-modifier]')) ouvrir(); }, true);
-    window.demarrerAgendaAdmin(ecran);
+    const [, , voie, identifiant] = location.hash.replace(/^#\//, '').split('/');
+    const ouverture = identifiant && ['projet', 'publication'].includes(voie) ? { [voie]: identifiant } : null;
+    if (ouverture) ouvrir();
+    window.demarrerAgendaAdmin(ecran, ouverture);
   };
 })();
