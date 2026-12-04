@@ -188,14 +188,11 @@ async function genererReponse(message, history, page, canal = 'site', memoire = 
     )}:generateContent`;
 
     const debutGemini = performance.now();
-    const geminiResponse = await fetch(geminiUrl, {
+    const optionsGemini = {
       method: 'POST',
-      signal: AbortSignal.timeout(14000),
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: instructions }]
-        },
+        systemInstruction: { parts: [{ text: instructions }] },
         contents,
         generationConfig: {
           responseMimeType: 'application/json',
@@ -204,10 +201,19 @@ async function genererReponse(message, history, page, canal = 'site', memoire = 
           maxOutputTokens: 700
         }
       })
+    };
+    const appelerGemini = (delai) => fetch(geminiUrl, {
+      ...optionsGemini,
+      signal: AbortSignal.timeout(delai)
     }).catch((erreur) => {
       console.warn('Assistant Gemini :', erreur.name);
       return null;
     });
+    let geminiResponse = await appelerGemini(7000);
+    if (!geminiResponse || [429, 500, 502, 503, 504].includes(geminiResponse.status)) {
+      const restant = Math.floor(14000 - (performance.now() - debutGemini));
+      if (restant > 1000) geminiResponse = await appelerGemini(restant);
+    }
 
     if (!geminiResponse?.ok) {
       console.warn('Assistant Gemini : statut', geminiResponse?.status ?? 'indisponible');

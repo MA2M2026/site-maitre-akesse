@@ -90,6 +90,7 @@ global.fetch = async (url, options) => {
       }
       assert.equal(adresse.search, '');
       assert.equal(options.headers['x-goog-api-key'], 'simulation');
+      if (incident === 'gemini-transitoire') { incident = ''; return new Response(null, { status: 503 }); }
       if (incident === 'gemini') throw new DOMException('Délai simulé', 'TimeoutError');
       return Response.json({ candidates: [{ content: { parts: [
         { thought: true, text: 'Raisonnement simulé' }, { text: JSON.stringify({ reply: 'Réponse simulée.', rechercheBook: '' }) }
@@ -151,6 +152,10 @@ global.fetch = async (url, options) => {
     assert.match(requete.systemInstruction.parts[0].text, /L’envoi ne confirme pas une réservation/);
   }
 
+  incident = 'gemini-transitoire';
+  const nombreAppels = appels.length;
+  assert.equal((await envoyer('Quels sont vos services ?')).code, 200);
+  assert.equal(appels.length, nombreAppels + 2);
   incident = 'gemini';
   const delai = await envoyer('Quels sont vos services ?');
   assert.equal(delai.code, 503);
