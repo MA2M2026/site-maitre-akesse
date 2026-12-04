@@ -215,16 +215,20 @@ a.agenda-puce:hover, a.agenda-puce:focus-visible { border-color: var(--titre-cla
 @media (min-width: 600px) { #agenda-calendrier:empty { min-height: 1080px; } }
 @media (min-width: 1024px) { #agenda-calendrier:empty { min-height: 740px; } }
 
-/* Les projets réalisés forment une galerie, avec une date lisible même sans photo. */
-#agenda-passes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#agenda-passes > .agenda-vide { grid-column: 1 / -1; }
-#agenda-passes .agenda-medaillon { display: grid; grid-template-columns: minmax(0, 1fr); text-align: center; align-content: start; }
+/* Chaque projet réalisé occupe une ligne à la hauteur de son descriptif. */
+#agenda-passes { grid-template-columns: minmax(0, 1fr); }
+#agenda-passes .agenda-medaillon {
+  grid-template-columns: clamp(3.5rem, 19vw, 10rem) minmax(0, 1fr);
+  align-items: start;
+  text-align: start;
+}
 .agenda-medaillon-photo {
-  display: grid; place-items: center; width: min(100%, 10rem); aspect-ratio: 1;
-  margin: 0 auto; overflow: hidden; border-radius: 50%; background: var(--rouge-profond);
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1;
+  overflow: hidden; border-radius: 50%; background: var(--rouge-profond);
 }
 .agenda-medaillon-photo img { width: 100%; height: 100%; object-fit: cover; }
 .agenda-medaillon .agenda-corps { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 1000px) { #agenda-passes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 700px) { #agenda-passes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 360px) { #agenda-passes { grid-template-columns: minmax(0, 1fr); } }
+.agenda-medaillon .agenda-puce { white-space: normal; }
+@media (max-width: 480px) {
+  #agenda-passes .agenda-medaillon { gap: 0.75rem; padding: 0.85rem; }
+}

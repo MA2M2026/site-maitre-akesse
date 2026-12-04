@@ -3409,13 +3409,13 @@ html.relief .book-v2 #grille .book-carte-legende { z-index: 3; }
 .menu-contact .ma2m-mobiles { display: flex; justify-content: center; }
 .ma2m-mobiles > a { display: inline; white-space: nowrap; }
 
-/* Actualités : la grande couverture utilise toujours .news-une. */
-#actus-grille.news-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
-#actus-grille .news-carte { align-items: center; text-align: center; min-width: 0; }
-#actus-grille .news-img, #actus-grille .news-carte:hover .news-img,
-#actus-grille .news-carte:focus-within .news-img { width: min(100%, 15rem); aspect-ratio: 1; border-radius: 50%; }
-#actus-grille .news-img img { object-fit: cover; }
-#actus-grille .news-corps { overflow-wrap: anywhere; }
+/* Les vignettes des deux rubriques sont rondes. La grande couverture utilise .news-une. */
+:is(#actus-grille, #evenements-grille).news-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 1rem; }
+:is(#actus-grille, #evenements-grille) .news-carte { align-items: center; text-align: center; min-width: 0; }
+:is(#actus-grille, #evenements-grille) .news-img, :is(#actus-grille, #evenements-grille) .news-carte:hover .news-img,
+:is(#actus-grille, #evenements-grille) .news-carte:focus-within .news-img { width: min(100%, 15rem); aspect-ratio: 1; border-radius: 50%; }
+:is(#actus-grille, #evenements-grille) .news-img img { object-fit: cover; }
+:is(#actus-grille, #evenements-grille) .news-corps { overflow-wrap: anywhere; }
 @media (min-width: 960px) {
-  #actus-grille.news-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.2rem; }
+  :is(#actus-grille, #evenements-grille).news-grille { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.2rem; }
 }
