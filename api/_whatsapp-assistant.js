@@ -34,6 +34,17 @@ function numeroPourPilote(numero) {
   return numero.replace(/^225([157]\d{8})$/, '2250$1');
 }
 
+async function lirePilote() {
+  const resultat = await base('assistant_whatsapp_pilote?select=numero,identifiant_meta&limit=1');
+  return (await resultat.json())[0];
+}
+
+function correspondAuPilote(pilote, expediteur) {
+  if (!pilote) return false;
+  if (pilote.identifiant_meta) return pilote.identifiant_meta === expediteur;
+  return numeroPourPilote(pilote.numero) === numeroPourPilote(expediteur);
+}
+
 async function etatReprise(session) {
   const resultat = await base('assistant_whatsapp_reprises?session_id=eq.' + session + '&select=pause,modifie_le');
   return (await resultat.json())[0];
@@ -45,7 +56,7 @@ async function enregistrerEchange(session, date, texte, contenu) {
   await base('assistant_conversations', { method: 'POST', body: JSON.stringify(lignes) });
 }
 
-async function traiterMessage(message, config) {
+async function traiterMessage(message, config, numeroSession) {
   const id = encodeURIComponent(message.id);
   const evenement = 'assistant_whatsapp_receptions?message_id=eq.' + id;
   const reservation = await base('assistant_whatsapp_receptions?on_conflict=message_id', {
@@ -55,7 +66,7 @@ async function traiterMessage(message, config) {
   });
   if (!(await reservation.json()).length) return;
 
-  const session = sessionWhatsApp(config.phoneId, config.pilote ? numeroPourPilote(message.from) : message.from);
+  const session = sessionWhatsApp(config.phoneId, numeroSession);
   const date = Date.now();
   const texte = message.text.body.trim().slice(0, 8000);
   let envoiCommence = false;
@@ -82,8 +93,8 @@ async function traiterMessage(message, config) {
       return;
     }
     if (config.piloteDepuisAdmin) {
-      const pilote = await base('assistant_whatsapp_pilote?select=numero&limit=1');
-      if (!(await pilote.json()).some(p => numeroPourPilote(p.numero) === numeroPourPilote(message.from))) return;
+      const pilote = await lirePilote();
+      if (!correspondAuPilote(pilote, message.from) || numeroPourPilote(pilote.numero) !== numeroSession) return;
     }
     // Une coupure réseau après le début de l’envoi ne prouve pas que Meta l’a refusé.
     // Laisser la réservation en base évite de renvoyer le même message.
@@ -163,11 +174,13 @@ module.exports = async function whatsappAssistant(req, res) {
     if (mode !== 'live') etapes.add(etape);
   };
   try {
-    if (config.piloteDepuisAdmin) {
-      const pilote = await base('assistant_whatsapp_pilote?select=numero&limit=1');
-      for (const { numero } of await pilote.json()) autorises.add(numeroPourPilote(numero));
-    }
-    if (mode !== 'live' && !autorises.size) {
+    const pilote = config.piloteDepuisAdmin ? await lirePilote() : null;
+    const autorise = numero => config.piloteDepuisAdmin
+      ? correspondAuPilote(pilote, numero)
+      : mode === 'live' || autorises.has(numeroPourPilote(numero));
+    const numeroSession = numero => pilote ? numeroPourPilote(pilote.numero)
+      : config.pilote ? numeroPourPilote(numero) : numero;
+    if (mode !== 'live' && !pilote && !autorises.size) {
       tracer('pilote_absent');
       return res.status(200).json({ ok: true });
     }
@@ -189,9 +202,9 @@ module.exports = async function whatsappAssistant(req, res) {
             const date = Number(echo?.timestamp) * 1000;
             if (!identifiantMessage(echo?.id) || !numeroValide(echo.to) || !agence || echo.from !== agence
               || !Number.isFinite(date) || date <= 0 || date > Date.now() + 300000
-              || (mode !== 'live' && !autorises.has(numeroPourPilote(echo.to)))) continue;
+              || !autorise(echo.to)) continue;
             await base('rpc/assistant_whatsapp_echo', { method: 'POST', body: JSON.stringify({
-              p_session: sessionWhatsApp(config.phoneId, config.pilote ? numeroPourPilote(echo.to) : echo.to),
+              p_session: sessionWhatsApp(config.phoneId, numeroSession(echo.to)),
               p_message: echo.id, p_texte: echo.type === 'text' && typeof echo.text?.body === 'string' ? echo.text.body.slice(0, 8000) : null,
               p_date: new Date(date).toISOString()
             }) });
@@ -206,17 +219,17 @@ module.exports = async function whatsappAssistant(req, res) {
             tracer('message_non_eligible');
             continue;
           }
-          if (mode !== 'live' && !autorises.has(numeroPourPilote(m.from))) {
-            tracer('hors_pilote');
-            continue;
-          }
           const age = Date.now() / 1000 - Number(m.timestamp);
           if (!Number.isFinite(age) || age < -300 || age >= 23 * 3600) {
             tracer('message_perime');
             continue;
           }
+          if (!autorise(m.from)) {
+            tracer('hors_pilote');
+            continue;
+          }
           tracer('message_admis');
-          await traiterMessage(m, config);
+          await traiterMessage(m, config, numeroSession(m.from));
         }
       }
     }

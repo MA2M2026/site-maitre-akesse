@@ -6075,3 +6075,10 @@ Le filtre du pilote compare les numéros ivoiriens en tolérant uniquement l’o
 du zéro pour les préfixes mobiles 01, 05 et 07. La comparaison conserve le chiffre
 de l’opérateur et tous les autres chiffres. Le serveur utilise le numéro reçu de
 Meta pour l’envoi et le format complet pour l’historique du pilote.
+
+Pour un pilote dont Graph a confirmé un identifiant WhatsApp différent du numéro
+international, la colonne privée `identifiant_meta` conserve l’identifiant exact.
+Le serveur compare cet identifiant à l’expéditeur et au destinataire des réponses
+humaines. Le numéro international reste la référence de l’historique. Changer ou
+arrêter le pilote révoque l’association. Aucun préfixe d’opérateur n’est supprimé
+par le serveur.

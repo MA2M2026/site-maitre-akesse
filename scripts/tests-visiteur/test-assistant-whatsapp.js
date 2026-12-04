@@ -9,6 +9,7 @@ const contact = '2250100000000';
 const contactSansZero = '225100000000';
 let destinataireAttendu = contact;
 let numerosAdmin = [];
+const identifiantMeta = '22512345678';
 const secret = 'secret-test';
 Object.assign(process.env, {
   WHATSAPP_ASSISTANT_APP_SECRET: secret,
@@ -159,5 +160,12 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   destinataireAttendu = contactSansZero;
   assert.equal((await poster(charge({ id: 'wamid.sans-zero', from: contactSansZero }))).code, 200);
   assert.equal(envois, 4);
+  numerosAdmin = [{ numero: contact, identifiant_meta: identifiantMeta }];
+  await poster(charge({ id: 'wamid.autre-identifiant-meta', from: '22512345679' }));
+  await poster(charge({ id: 'wamid.ancien-numero', from: contact }));
+  assert.equal(envois, 4);
+  destinataireAttendu = identifiantMeta;
+  await poster(charge({ id: 'wamid.compte-associe', from: identifiantMeta }));
+  assert.equal(envois, 5);
   console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
