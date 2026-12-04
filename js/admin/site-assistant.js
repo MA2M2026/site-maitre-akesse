@@ -182,20 +182,22 @@
 
   async function cartePilote() {
     if (P.moi?.role !== 'principal') return '';
-    const [numero, delai, bilan, disponibilite, historique] = await Promise.all([
+    const [numero, delai, bilan, disponibilite, historique, whatsAppPublic] = await Promise.all([
       P.bd(sb.rpc('assistant_whatsapp_gerer_pilote')),
       P.bd(sb.rpc('assistant_whatsapp_delai')),
       P.bd(sb.rpc('assistant_whatsapp_bilan_livraison')),
       P.bd(sb.rpc('assistant_regler_disponibilite')),
-      P.bd(sb.rpc('assistant_whatsapp_historique_etat'))
+      P.bd(sb.rpc('assistant_whatsapp_historique_etat')),
+      P.bd(sb.rpc('assistant_whatsapp_public_etat'))
     ]);
-    return '<section class="carte"><h2>Essai privé sur WhatsApp</h2>' +
+    return '<section class="carte"><h2>WhatsApp</h2>' +
+      '<p>' + (whatsAppPublic ? 'Mode public' : 'Mode pilote') + '</p>' +
       '<button type="button" class="btn" data-action="assistant-whatsapp-coexistence">Vérifier la coexistence dans Meta</button>' +
-      '<p>' + (numero ? 'Pilote configuré pour +' + E(numero) : 'Aucun numéro pilote configuré.') + '</p>' +
-      '<label for="assistant-numero-pilote">Numéro de test avec indicatif international</label>' +
+      '<p>' + (numero ? 'Compte pilote conservé : +' + E(numero) : 'Aucun numéro pilote configuré.') + '</p>' +
+      (whatsAppPublic ? '' : '<label for="assistant-numero-pilote">Numéro de test avec indicatif international</label>' +
       '<input type="tel" id="assistant-numero-pilote" maxlength="24">' +
       ' <button type="button" class="btn" data-action="assistant-whatsapp-pilote">Autoriser ce numéro</button>' +
-      (numero ? ' <button type="button" class="btn" data-action="assistant-whatsapp-pilote" data-arreter="true">Arrêter le pilote</button>' : '') +
+      (numero ? ' <button type="button" class="btn" data-action="assistant-whatsapp-pilote" data-arreter="true">Arrêter le pilote</button>' : '')) +
       '<p><label for="assistant-delai-pilote">Délai de reprise après une intervention (en minutes)</label>' +
       '<input type="number" min="1" max="120" step="1" id="assistant-delai-pilote" value="' + E(delai) + '">' +
       ' <button type="button" class="btn" data-action="assistant-whatsapp-delai">Enregistrer le délai</button></p>' +
@@ -205,7 +207,7 @@
       '<button type="button" class="btn" data-action="assistant-disponibilite">Enregistrer la disponibilité</button></fieldset>' +
       '<p>Livraisons des sept derniers jours · ' + E(bilan.recues) + ' confirmées · ' +
       E(bilan.en_attente) + ' à confirmer · ' + E(bilan.echecs) + ' échecs</p>' +
-      (numero ? '<p>' + (historique?.dernier_lot_le
+      (numero && !whatsAppPublic ? '<p>' + (historique?.dernier_lot_le
         ? E(historique.messages_importes) + ' anciens messages pilotes importés' +
           (historique.erreur_meta ? ' · code Meta ' + E(historique.erreur_meta) : '')
         : 'Aucun lot historique reçu pour le pilote.') + '</p>' +

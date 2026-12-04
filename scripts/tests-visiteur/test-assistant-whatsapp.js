@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { createHmac } = require('node:crypto');
+const { createHash, createHmac } = require('node:crypto');
 const { Readable } = require('node:stream');
 const webhook = require('../../api/_whatsapp-assistant');
 
@@ -8,6 +8,8 @@ const numero = '1476896322163373';
 const contact = '2250100000000';
 const contactSansZero = '225100000000';
 let destinataireAttendu = contact;
+let publicAutorise = false;
+let sessionAttendue;
 let numerosAdmin = [];
 const identifiantMeta = '22512345678';
 const secret = 'secret-test';
@@ -32,7 +34,7 @@ let reactionTraitee = false;
 let pause = false, revision = 0, pausePendantGeneration = false, ancienHistorique = [];
 global.fetch = async (url, options) => {
   const u = new URL(url);
-  if (u.pathname.endsWith('/assistant_whatsapp_reglage')) return Response.json([{ whatsapp_actif: true }]);
+  if (u.pathname.endsWith('/assistant_whatsapp_reglage')) return Response.json([{ whatsapp_actif: true, whatsapp_public: publicAutorise }]);
   const corps = options.body && JSON.parse(options.body);
   if (u.pathname.endsWith('/assistant_whatsapp_receptions')) {
     if (options.method === 'POST') {
@@ -106,6 +108,7 @@ global.fetch = async (url, options) => {
     if (options.method !== 'POST') return Response.json(ancienHistorique);
     historiques++;
     assert.match(corps[0].session_id, /^wa_[a-f0-9]{64}$/);
+    if (sessionAttendue) assert.equal(corps[0].session_id, sessionAttendue);
     return new Response(null, { status: 201 });
   }
   assert.equal(u.hostname, 'graph.facebook.com');
@@ -228,5 +231,17 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   assert.equal((await poster(JSON.stringify(reaction))).code, 200);
   assert.equal(reactionTraitee, true);
   assert.equal(envois, 7);
+  const calculSession = n => 'wa_' + createHash('sha256').update(numero + ':' + n).digest('hex');
+  process.env.WHATSAPP_ASSISTANT_MODE = 'live';
+  await poster(charge({ id: 'wamid.public-ferme', from: '33600000001' }));
+  assert.equal(envois, 7);
+  publicAutorise = true;
+  sessionAttendue = calculSession(contact);
+  await poster(charge({ id: 'wamid.pilote-en-public', from: identifiantMeta }));
+  assert.equal(envois, 8);
+  destinataireAttendu = '33600000001';
+  sessionAttendue = calculSession(destinataireAttendu);
+  await poster(charge({ id: 'wamid.autre-conversation', from: destinataireAttendu }));
+  assert.equal(envois, 9);
   console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

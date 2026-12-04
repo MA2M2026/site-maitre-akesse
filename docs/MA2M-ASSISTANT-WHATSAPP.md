@@ -227,3 +227,12 @@ retirer depuis le site ou en écrivant `MA2M-DISSOCIER` sur WhatsApp. Seuls les
 extraits anciens pertinents sont proposés au modèle. La liaison ne fusionne pas
 les historiques ni les commandes de prise en charge. Cette migration est
 installée après `supabase-assistant-relais-site.sql`.
+
+### Ouverture générale sur WhatsApp
+
+`supabase-assistant-whatsapp-public.sql` ajoute le réglage privé
+`whatsapp_public`. Après validation du déploiement, son activation élargit la
+réception à tous les expéditeurs sur le numéro officiel. Le réglage peut être
+désactivé indépendamment du déploiement. La disponibilité WhatsApp dans
+l’administration permet de suspendre toutes les réponses si nécessaire.
+Le compte pilote demeure associé à sa conversation existante après l’ouverture.

@@ -34,15 +34,12 @@ function numeroPourPilote(numero) {
   return numero.replace(/^225([157]\d{8})$/, '2250$1');
 }
 
-function modeWhatsApp(env) {
-  const mode = env.WHATSAPP_ASSISTANT_MODE;
-  if (mode === 'live' && env.WHATSAPP_ASSISTANT_PUBLIC_AUTORISE !== 'true') return undefined;
-  return mode;
-}
-
-async function whatsappActif() {
-  const resultat = await base('assistant_whatsapp_reglage?select=whatsapp_actif&limit=1');
-  return (await resultat.json())[0]?.whatsapp_actif === true;
+async function reglagesWhatsApp() {
+  const resultat = await base('assistant_whatsapp_reglage?select=whatsapp_actif,whatsapp_public&limit=1');
+  const reglages = (await resultat.json())[0];
+  const env = process.env.WHATSAPP_ASSISTANT_MODE;
+  const mode = env === 'off' ? 'off' : reglages?.whatsapp_public ? 'live' : env === 'pilot' ? 'pilot' : undefined;
+  return { actif: reglages?.whatsapp_actif === true && mode !== 'off', mode };
 }
 
 async function lirePilote() {
@@ -54,6 +51,11 @@ function correspondAuPilote(pilote, expediteur) {
   if (!pilote) return false;
   if (pilote.identifiant_meta) return pilote.identifiant_meta === expediteur;
   return numeroPourPilote(pilote.numero) === numeroPourPilote(expediteur);
+}
+
+function numeroConversation(numero, pilote, mode) {
+  if (correspondAuPilote(pilote, numero)) return numeroPourPilote(pilote.numero);
+  return mode === 'live' ? numero : numeroPourPilote(numero);
 }
 
 async function etatReprise(session) {
@@ -197,7 +199,7 @@ async function traiterMessage(message, config, numeroSession, attente) {
     const avant = await etatReprise(session);
     if (avant?.pause || (!attente && avant?.expire_le && Number(message.timestamp) * 1000 < Date.parse(avant.expire_le))) {
       if (!attente) {
-        if (avant?.expire_le && !message.reaction && modeWhatsApp(process.env) !== 'pilot') await enregistrerAttente(session, message, texte);
+        if (avant?.expire_le && !message.reaction && config.mode !== 'pilot') await enregistrerAttente(session, message, texte);
         else await enregistrerEchange(session, date, texte);
       }
       return;
@@ -230,7 +232,7 @@ async function traiterMessage(message, config, numeroSession, attente) {
     const maintenant = await etatReprise(session);
     if (maintenant?.pause || maintenant?.modifie_le !== avant?.modifie_le) {
       if (!attente) {
-        if (maintenant?.expire_le && !message.reaction && modeWhatsApp(process.env) !== 'pilot') await enregistrerAttente(session, message, texte);
+        if (maintenant?.expire_le && !message.reaction && config.mode !== 'pilot') await enregistrerAttente(session, message, texte);
         else await enregistrerEchange(session, date, texte);
       }
       return;
@@ -239,7 +241,8 @@ async function traiterMessage(message, config, numeroSession, attente) {
       const pilote = await lirePilote();
       if (!correspondAuPilote(pilote, message.from) || numeroPourPilote(pilote.numero) !== numeroSession) return;
     }
-    if (!(await whatsappActif())) return;
+    const disponibilite = await reglagesWhatsApp();
+    if (!disponibilite.actif || (config.mode === 'live' && disponibilite.mode !== 'live')) return;
     if (attente && (!maintenant?.modifie_le || !(await terminerAttente(attente, maintenant.modifie_le)))) return;
     if (sansReponse) {
       if (!attente) await enregistrerEchange(session, date, texte);
@@ -291,8 +294,10 @@ async function traiterReveil(req, res) {
   if (typeof cle !== 'string' || !/^[a-f0-9]{64}$/.test(cle)) return res.status(401).end();
   if (!cleService() || !env.WHATSAPP_ASSISTANT_ACCESS_TOKEN ||
     !/^\d+$/.test(env.WHATSAPP_ASSISTANT_PHONE_NUMBER_ID || '') ||
-    ['off', 'pilot'].includes(modeWhatsApp(env))) return res.status(204).end();
+    env.WHATSAPP_ASSISTANT_MODE === 'off') return res.status(204).end();
   try {
+    const { actif, mode } = await reglagesWhatsApp();
+    if (!actif || mode === 'pilot') return res.status(204).end();
     const resultat = await base('rpc/assistant_whatsapp_attente_prendre', {
       method: 'POST', body: JSON.stringify({ p_cle: cle })
     });
@@ -302,10 +307,10 @@ async function traiterReveil(req, res) {
       phoneId: env.WHATSAPP_ASSISTANT_PHONE_NUMBER_ID,
       token: env.WHATSAPP_ASSISTANT_ACCESS_TOKEN,
       version: env.WHATSAPP_ASSISTANT_GRAPH_VERSION || 'v25.0',
-      piloteDepuisAdmin: modeWhatsApp(env) !== 'live'
+      mode, piloteDepuisAdmin: mode !== 'live'
     };
-    const pilote = config.piloteDepuisAdmin ? await lirePilote() : null;
-    const numeroSession = pilote ? numeroPourPilote(pilote.numero) : attente.expediteur;
+    const pilote = await lirePilote();
+    const numeroSession = numeroConversation(attente.expediteur, pilote, mode);
     if ((config.piloteDepuisAdmin && !correspondAuPilote(pilote, attente.expediteur)) ||
         sessionWhatsApp(config.phoneId, numeroSession) !== attente.session_id) {
       await terminerAttente(attente);
@@ -348,27 +353,25 @@ module.exports = async function whatsappAssistant(req, res) {
     version: env.WHATSAPP_ASSISTANT_GRAPH_VERSION || 'v25.0'
   };
   const waba = env.WHATSAPP_ASSISTANT_WABA_ID;
-  const mode = modeWhatsApp(env);
-  if (mode === 'off' || !cleService()) return res.status(200).json({ ok: true });
+  if (env.WHATSAPP_ASSISTANT_MODE === 'off' || !cleService()) return res.status(200).json({ ok: true });
   if (!/^\d+$/.test(config.phoneId || '') || !/^\d+$/.test(waba || '')
-      || !/^v\d+\.\d+$/.test(config.version) || !config.token || !cleService()) return res.status(503).end();
-  const autorises = new Set(mode === 'pilot'
-    ? (env.WHATSAPP_ASSISTANT_PILOT_NUMBERS || '').split(',').map(n => n.trim()).filter(numeroValide).map(numeroPourPilote)
-    : []);
-  config.pilote = mode !== 'live';
-  config.piloteDepuisAdmin = mode !== 'live' && mode !== 'pilot';
+      || !/^v\d+\.\d+$/.test(config.version) || !config.token) return res.status(503).end();
   const etapes = new Set();
   const tracer = (etape) => {
-    if (mode !== 'live') etapes.add(etape);
+    etapes.add(etape);
   };
   try {
-    const actif = await whatsappActif();
-    const pilote = config.piloteDepuisAdmin ? await lirePilote() : null;
+    const { actif, mode } = await reglagesWhatsApp();
+    config.mode = mode;
+    config.piloteDepuisAdmin = mode !== 'live' && mode !== 'pilot';
+    const autorises = new Set(mode === 'pilot'
+      ? (env.WHATSAPP_ASSISTANT_PILOT_NUMBERS || '').split(',').map(n => n.trim()).filter(numeroValide).map(numeroPourPilote)
+      : []);
+    const pilote = mode === 'pilot' ? null : await lirePilote();
     const autorise = numero => config.piloteDepuisAdmin
       ? correspondAuPilote(pilote, numero)
       : mode === 'live' || autorises.has(numeroPourPilote(numero));
-    const numeroSession = numero => pilote ? numeroPourPilote(pilote.numero)
-      : config.pilote ? numeroPourPilote(numero) : numero;
+    const numeroSession = numero => numeroConversation(numero, pilote, mode);
     if (mode !== 'live' && !pilote && !autorises.size) {
       tracer('pilote_absent');
       return res.status(200).json({ ok: true });
