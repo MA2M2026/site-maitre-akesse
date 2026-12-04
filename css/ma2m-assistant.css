@@ -435,7 +435,7 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
     margin-inline: auto;
     bottom: calc(var(--chat-clavier, 0px) + var(--chat-marge-mobile));
     width: 84%;
-    height: min(650px, max(300px, var(--chat-vue-mobile) * 0.62),
+    height: min(650px, max(300px, var(--chat-vue-mobile) * 0.675),
       calc(var(--chat-vue-mobile) - var(--chat-marge-mobile) - max(12px, env(safe-area-inset-top))));
   }
 }

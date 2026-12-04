@@ -80,7 +80,7 @@ async function main() {
       assert.ok(tailleMessages.height / taillePanel.height >= (width <= 600 ? 0.70 : 0.75), JSON.stringify({ taillePanel, tailleMessages }));
       if (width <= 600) {
         assert.ok(taillePanel.x >= 20 && width - taillePanel.x - taillePanel.width >= 20);
-        assert.ok(taillePanel.height / 760 > 0.57 && taillePanel.height / 760 < 0.65);
+        assert.ok(taillePanel.height / 760 > 0.66 && taillePanel.height / 760 < 0.69);
         assert.ok(taillePanel.y + taillePanel.height <= 760 - 20);
       }
       assert.equal(await panel.locator('input[type=file]').isVisible(), false);
