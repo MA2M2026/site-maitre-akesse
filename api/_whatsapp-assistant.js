@@ -218,12 +218,9 @@ async function traiterMessage(message, config, numeroSession, attente) {
       method: 'POST', body: JSON.stringify({ p_session: session, p_question: texte })
     });
     const memoire = await contexte.json();
-    const autreCanal = await base('rpc/assistant_memoire_autre_canal', {
-      method: 'POST', body: JSON.stringify({ p_session: session, p_question: texte })
-    }).then(r => r.json()).catch(() => []);
     const media = await lireMediaWhatsApp(message.mediaId, config);
     const { reply, resultats, sansReponse } = await genererReponse(texte, history, '/', 'whatsapp',
-      { ...memoire, autreCanal, repriseDifferee: Boolean(attente), media, mediaIndisponible: Boolean(message.mediaId && !media),
+      { ...memoire, repriseDifferee: Boolean(attente), media, mediaIndisponible: Boolean(message.mediaId && !media),
         reaction: Boolean(message.reaction) });
     if (!reply && !sansReponse) throw new Error('Réponse WhatsApp indisponible');
 
@@ -438,14 +435,6 @@ module.exports = async function whatsappAssistant(req, res) {
           }
           if (!autorise(m.from)) {
             tracer('hors_pilote');
-            continue;
-          }
-          if (m.type === 'text' && /^(?:MA2M-LIEN-[a-f0-9]{32}|MA2M-DISSOCIER)$/.test(contenu.texte)) {
-            const empreinte = contenu.texte === 'MA2M-DISSOCIER' ? null : createHash('sha256').update(contenu.texte).digest('hex');
-            await base('rpc/assistant_liaison_whatsapp', { method: 'POST', body: JSON.stringify({
-              p_session: sessionWhatsApp(config.phoneId, numeroSession(m.from)),
-              p_empreinte_code: empreinte, p_fin: m.from.slice(-4), p_message: m.id
-            }) });
             continue;
           }
           tracer('message_admis');

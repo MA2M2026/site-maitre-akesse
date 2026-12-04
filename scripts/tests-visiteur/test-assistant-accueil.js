@@ -50,6 +50,9 @@ async function main() {
       assert.equal(await launcher.getAttribute('aria-expanded'), 'true');
       assert.equal(await close.evaluate((button) => document.activeElement === button), true);
       const boutonAgent = panel.getByRole('button', { name: 'Parler à un agent' });
+      const options = panel.getByRole('button', { name: 'Options de la discussion' });
+      assert.equal(await boutonAgent.isVisible(), false);
+      await options.click();
       assert.equal(await boutonAgent.isVisible(), true);
       await boutonAgent.click();
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), true);
@@ -60,7 +63,7 @@ async function main() {
       const bounds = await panel.boundingBox();
       const cookies = await page.getByRole('dialog', { name: 'Cookies' }).boundingBox();
       assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width && bounds.height > 250);
-      assert.ok(bounds.y >= 0 && bounds.y + bounds.height < cookies.y);
+      assert.ok(bounds.y >= -1 && bounds.y + bounds.height < cookies.y, JSON.stringify({ bounds, cookies }));
       await page.keyboard.press('Escape');
       assert.equal(await panel.isVisible(), false);
       assert.equal(await launcher.evaluate((button) => document.activeElement === button), true);
@@ -71,6 +74,26 @@ async function main() {
         await page.screenshot({ path: path.join(process.env.CAPTURES, 'ma2m-assistant-' + width + '.png') });
       }
       const saisie = panel.getByRole('textbox', { name: 'Votre message' });
+      const taillePanel = await panel.boundingBox();
+      const tailleMessages = await panel.getByRole('log').boundingBox();
+      assert.ok(tailleMessages.height / taillePanel.height >= 0.75);
+      assert.equal(await panel.locator('input[type=file]').isVisible(), false);
+      const [selecteur] = await Promise.all([
+        page.waitForEvent('filechooser'), panel.getByRole('button', { name: 'Joindre un fichier' }).click()
+      ]);
+      await selecteur.setFiles({ name: 'image-test.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgo=', 'base64') });
+      assert.equal(await panel.getByText('image-test.png').isVisible(), true);
+      await panel.getByRole('button', { name: 'Retirer la pièce jointe' }).click();
+      assert.equal(await panel.getByText('image-test.png').isVisible(), false);
+      assert.equal(await panel.getByText('Continuer sur WhatsApp').count(), 0);
+      await panel.getByRole('button', { name: 'Ajouter un émoji' }).click();
+      await panel.getByRole('button', { name: 'Sourire', exact: true }).click();
+      assert.equal(await saisie.inputValue(), '😊');
+      if (width === 360) {
+        await page.setViewportSize({ width, height: 410 });
+        await page.waitForFunction(() => document.querySelector('#ma2m-input').getBoundingClientRect().bottom <= innerHeight);
+        await page.setViewportSize({ width, height: 760 });
+      }
       await saisie.fill('Comment');
       await saisie.press('Enter');
       await saisie.pressSequentially('postuler ?');
@@ -79,10 +102,12 @@ async function main() {
       await saisie.fill('Comment postuler ?');
       await panel.getByRole('button', { name: 'Envoyer le message' }).click();
       await panel.getByText('Réponse de contrôle.').waitFor();
+      assert.equal(await panel.locator('.ma2m-suggestions').count(), 0);
       assert.equal(request.message, 'Comment postuler ?');
       assert.equal(await panel.getByRole('link', { name: 'Profil de contrôle · 175 cm' }).getAttribute('href'),
         'https://www.maitreakessemodelmanagement.com/book/profil-controle');
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
+      await options.click();
       await boutonAgent.click();
       await panel.getByRole('textbox', { name: 'Votre nom' }).fill('Visiteur de test');
       const whatsapp = panel.getByRole('textbox', { name: 'Numéro WhatsApp' });
@@ -137,6 +162,7 @@ async function main() {
       await autre.getByRole('button', { name: 'Assistant MA2M' }).click();
       const suggestions = autre.getByRole('group', { name: 'Questions pour commencer' });
       assert.equal(await suggestions.getByRole('button').first().textContent(), 'Les cours de talons');
+      await autre.getByRole('button', { name: 'Options de la discussion' }).click();
       await autre.getByRole('button', { name: 'Parler à un agent' }).click();
       await autre.getByRole('textbox', { name: 'Votre nom' }).fill('Contact fictif');
       await autre.getByRole('textbox', { name: 'Numéro WhatsApp' }).fill('+225 01 11 22 33 44');

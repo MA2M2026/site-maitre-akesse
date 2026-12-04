@@ -86,36 +86,33 @@
   panel.innerHTML = `
     <header class="ma2m-header">
       <span class="ma2m-emblem" aria-hidden="true">MA2M</span>
-      <div class="ma2m-heading">
-        <p class="ma2m-subtitle">MAÎTRE AKESSE · ABIDJAN</p>
-        <h2 class="ma2m-title" id="ma2m-assistant-title">${titre}</h2>
+      <h2 class="ma2m-title" id="ma2m-assistant-title">${titre}</h2>
+      <button type="button" class="ma2m-icon ma2m-options" data-bouton-libre aria-expanded="false" aria-controls="ma2m-options" aria-label="${choisir('Options de la discussion', 'Chat options')}">⋮</button>
+      <button type="button" class="ma2m-icon ma2m-close" data-bouton-libre aria-label="${choisir('Fermer la discussion', 'Close chat')}">&times;</button>
+      <div class="ma2m-menu" id="ma2m-options" hidden>
+        <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-dialog" aria-haspopup="dialog">${choisir('Parler à un agent', 'Talk to an agent')}</button>
+        <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a>
       </div>
-      <button type="button" class="ma2m-close" data-bouton-libre aria-label="${choisir('Fermer la discussion', 'Close chat')}">&times;</button>
     </header>
     <div class="ma2m-messages" id="ma2m-messages" role="log" aria-label="Messages"></div>
-    <form class="ma2m-form" id="ma2m-form">
-      <textarea rows="2" class="ma2m-input" id="ma2m-input" placeholder="${choisir('Écrivez votre message…', 'Type your message…')}" aria-label="${choisir('Votre message', 'Your message')}" autocomplete="off" maxlength="8000"></textarea>
-      <button type="submit" class="ma2m-send" id="ma2m-send" data-bouton-libre aria-label="${choisir('Envoyer le message', 'Send message')}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="m5 12 15-7-5 15-3-7-7-1Zm7 1 8-8"/>
-        </svg>
-      </button>
-    </form>
-    <label class="ma2m-confidentialite">${choisir('Joindre une image ou une courte vidéo (2 Mo max.)', 'Attach an image or short video (2 MB max.)')}
-      <input id="ma2m-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4">
-    </label>
-    <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-dialog" aria-haspopup="dialog">${choisir('Parler à un agent', 'Talk to an agent')}</button>
-    <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
-    <details class="ma2m-confidentialite" id="ma2m-liaison">
-      <summary>${choisir('Continuer sur WhatsApp', 'Continue on WhatsApp')}</summary>
-      <p>${choisir('Cette option permet à l’assistant de tenir compte des échanges associés sur les deux canaux.', 'This option lets the assistant use linked conversations across both channels.')}</p>
-      <p id="ma2m-liaison-etat" role="status"></p>
-      <input id="ma2m-liaison-code" aria-label="${choisir('Code à envoyer', 'Code to send')}" readonly hidden>
-      <button type="button" data-liaison="creer">${choisir('Créer un code', 'Create a code')}</button>
-      <button type="button" data-liaison="lire">${choisir('Vérifier', 'Check')}</button>
-      <button type="button" data-liaison="confirmer" hidden>${choisir('Confirmer ce compte', 'Confirm this account')}</button>
-      <button type="button" data-liaison="retirer" hidden>${choisir('Dissocier', 'Unlink')}</button>
-    </details>
+    <div class="ma2m-composer">
+      <div class="ma2m-attachment" hidden><span></span><button type="button" class="ma2m-icon ma2m-remove-file" data-bouton-libre aria-label="${choisir('Retirer la pièce jointe', 'Remove attachment')}">&times;</button></div>
+      <div class="ma2m-emojis" id="ma2m-emojis" aria-label="${choisir('Émojis', 'Emoji')}" hidden></div>
+      <form class="ma2m-form" id="ma2m-form">
+        <input id="ma2m-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" hidden>
+        <button type="button" class="ma2m-icon ma2m-attach" data-bouton-libre aria-label="${choisir('Joindre un fichier', 'Attach a file')}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m9 13 6-6a2 2 0 0 1 3 3l-8 8a4 4 0 0 1-6-6l9-9"/></svg>
+        </button>
+        <textarea rows="1" class="ma2m-input" id="ma2m-input" placeholder="${choisir('Votre message…', 'Your message…')}" aria-label="${choisir('Votre message', 'Your message')}" autocomplete="off" maxlength="8000"></textarea>
+        <button type="button" class="ma2m-icon ma2m-emoji" data-bouton-libre aria-expanded="false" aria-controls="ma2m-emojis" aria-label="${choisir('Ajouter un émoji', 'Add emoji')}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 14a4 4 0 0 0 8 0M9 9h.01M15 9h.01"/></svg>
+        </button>
+        <button type="submit" class="ma2m-icon ma2m-send" id="ma2m-send" data-bouton-libre aria-label="${choisir('Envoyer le message', 'Send message')}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 15-7-5 15-3-7-7-1Zm7 1 8-8"/></svg>
+        </button>
+      </form>
+      <p class="ma2m-confidentialite">${choisir('Échanges consultables par l’équipe MA2M.', 'Chat may be reviewed by the MA2M team.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
+    </div>
     <dialog class="ma2m-contact-dialog" id="ma2m-contact-dialog" aria-labelledby="ma2m-rappel-title">
       <form class="ma2m-contact-box" id="ma2m-contact-box">
         <div class="ma2m-contact-title" id="ma2m-rappel-title">${choisir('Souhaitez-vous qu’un responsable vous recontacte ?', 'Would you like someone from our team to contact you?')}</div>
@@ -155,6 +152,7 @@
   function lienPublic(adresse) {
     try {
       const url = new URL(adresse);
+      if (url.href === 'https://wa.me/2250545656687') return url;
       const hote = url.hostname.replace(/^www\./, '');
       if (url.protocol !== 'https:' || hote !== 'maitreakessemodelmanagement.com' || url.port || url.username || url.password) return null;
       if (url.search || url.hash) return null;
@@ -175,6 +173,7 @@
   }
 
   function appendMessage(role, text, profils = []) {
+    const suivre = role === 'user' || messagesEl.scrollHeight - messagesEl.clientHeight - messagesEl.scrollTop < 100;
     const div = document.createElement('div');
     div.className = `ma2m-msg ${role === 'user' ? 'user' : 'bot'}`;
     if (role === 'equipe') {
@@ -191,7 +190,8 @@
         const url = lienPublic(adresse);
         if (!url) continue;
         div.append(message.slice(debut, trouve.index));
-        ajouterLien(div, url, choisir('Ouvrir la page', 'Open the page'));
+        ajouterLien(div, url, url.hostname === 'wa.me' ? choisir('Écrire sur WhatsApp', 'Message us on WhatsApp')
+          : choisir('Ouvrir la page', 'Open the page'));
         debut = trouve.index + adresse.length;
       }
       div.append(message.slice(debut));
@@ -206,7 +206,7 @@
       }
     }
     messagesEl.appendChild(div);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
+    if (suivre) messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
   function afficherSuggestions() {
@@ -221,6 +221,7 @@
       bouton.textContent = choisir(question.fr, question.en);
       bouton.addEventListener('click', () => {
         inputEl.value = choisir(question.questionFr, question.questionEn);
+        ajusterSaisie();
         inputEl.focus();
       });
       suggestions.appendChild(bouton);
@@ -232,11 +233,14 @@
     contactDialog.showModal();
     contactNameEl.focus();
   });
-  rappelFermer.addEventListener('click', () => contactDialog.close());
+  rappelFermer.addEventListener('click', () => { contactDialog.close(); menuBtn.focus(); });
   contactDialog.addEventListener('cancel', (event) => {
     if (rappelEnCours) event.preventDefault();
   });
-  contactDialog.addEventListener('close', () => clearTimeout(delaiRappel));
+  contactDialog.addEventListener('close', () => {
+    clearTimeout(delaiRappel);
+    if (!panel.hidden) menuBtn.focus();
+  });
 
   function afficherConversation() {
     messagesEl.replaceChildren();
@@ -262,13 +266,74 @@
     enregistrerConversation();
   }
 
+  const menuBtn = panel.querySelector('.ma2m-options');
+  const menu = panel.querySelector('#ma2m-options');
+  const emojiBtn = panel.querySelector('.ma2m-emoji');
+  const emojis = panel.querySelector('#ma2m-emojis');
+  const champMedia = panel.querySelector('#ma2m-media');
+  const fichierChoisi = panel.querySelector('.ma2m-attachment');
+  function basculer(bouton, contenu, ouvert) {
+    contenu.hidden = !ouvert;
+    bouton.setAttribute('aria-expanded', String(ouvert));
+  }
+
+  function ajusterSaisie() {
+    inputEl.style.height = '';
+    inputEl.style.height = Math.min(inputEl.scrollHeight + 2, 108) + 'px';
+  }
+  inputEl.addEventListener('input', ajusterSaisie);
+  menuBtn.addEventListener('click', () => basculer(menuBtn, menu, menu.hidden));
+  agentBtn.addEventListener('click', () => basculer(menuBtn, menu, false));
+  emojiBtn.addEventListener('click', () => basculer(emojiBtn, emojis, emojis.hidden));
+  for (const [symbole, libelle] of [['😊','Sourire'],['😂','Rire'],['❤️','Cœur'],['👍','Pouce levé'],['🙏','Merci'],['✨','Étoiles'],['🙂','Sourire léger'],['👋','Salut']]) {
+    const bouton = document.createElement('button');
+    bouton.type = 'button';
+    bouton.className = 'ma2m-icon';
+    bouton.textContent = symbole;
+    bouton.setAttribute('aria-label', libelle);
+    bouton.addEventListener('click', () => {
+      if (inputEl.value.length + symbole.length <= inputEl.maxLength) {
+        inputEl.setRangeText(symbole, inputEl.selectionStart, inputEl.selectionEnd, 'end');
+      }
+      basculer(emojiBtn, emojis, false);
+      inputEl.focus();
+      ajusterSaisie();
+    });
+    emojis.append(bouton);
+  }
+  panel.querySelector('.ma2m-attach').addEventListener('click', () => champMedia.click());
+  function afficherPieceJointe() {
+    fichierChoisi.hidden = !champMedia.files.length;
+    fichierChoisi.querySelector('span').textContent = champMedia.files[0]?.name || '';
+  }
+  champMedia.addEventListener('change', afficherPieceJointe);
+  panel.querySelector('.ma2m-remove-file').addEventListener('click', () => {
+    champMedia.value = '';
+    afficherPieceJointe();
+    inputEl.focus();
+  });
+
+  const vue = window.visualViewport;
+  function ajusterFenetre() {
+    if (!vue) return;
+    panel.style.setProperty('--chat-hauteur-vue', vue.height + 'px');
+    panel.style.setProperty('--chat-clavier', Math.max(0, window.innerHeight - vue.height - vue.offsetTop) + 'px');
+  }
+  vue?.addEventListener('resize', ajusterFenetre);
+  vue?.addEventListener('scroll', ajusterFenetre);
+  ajusterFenetre();
+
   function setOpen(open) {
     panel.hidden = !open;
     launcher.setAttribute('aria-expanded', String(open));
     if (open) {
+      ajusterFenetre();
+      ajusterSaisie();
       closeBtnEl.focus();
       messagesEl.scrollTop = messagesEl.scrollHeight;
     } else {
+      basculer(menuBtn, menu, false);
+      basculer(emojiBtn, emojis, false);
       launcher.focus();
     }
   }
@@ -278,7 +343,9 @@
   panel.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !contactDialog.open) {
       event.stopPropagation();
-      setOpen(false);
+      if (!menu.hidden) { basculer(menuBtn, menu, false); menuBtn.focus(); }
+      else if (!emojis.hidden) { basculer(emojiBtn, emojis, false); emojiBtn.focus(); }
+      else setOpen(false);
     }
   });
 
@@ -357,48 +424,6 @@
     void envoyerRappel();
   });
 
-  const liaison = panel.querySelector('#ma2m-liaison');
-  let liaisonEnCours = false;
-  async function gererLiaison(action) {
-    if (liaisonEnCours) return;
-    const etat = liaison.querySelector('#ma2m-liaison-etat');
-    if (!conversation.jetonRelais || !conversation.messages.length) {
-      etat.textContent = choisir('Commencez la discussion sur le site avant de l’associer.', 'Start a conversation on the site before linking it.');
-      return;
-    }
-    liaisonEnCours = true;
-    const champ = liaison.querySelector('#ma2m-liaison-code');
-    try {
-      const rep = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(6000), body: JSON.stringify({ action: 'liaison-' + action,
-          sessionId: conversation.id, jetonRelais: conversation.jetonRelais }) });
-      if (!rep.ok) throw new Error('Liaison indisponible');
-      const resultat = await rep.json();
-      champ.hidden = !resultat.code;
-      champ.value = resultat.code || '';
-      liaison.querySelector('[data-liaison="confirmer"]').hidden = resultat.etat !== 'a_confirmer';
-      liaison.querySelector('[data-liaison="retirer"]').hidden = resultat.etat === 'absent';
-      const fin = resultat.fin_whatsapp || '';
-      etat.textContent = resultat.etat === 'a_confirmer'
-        ? choisir('Le compte WhatsApp se termine par ' + fin + '. Confirmez seulement si c’est le vôtre.',
-          'The WhatsApp account ends in ' + fin + '. Confirm only if it is yours.')
-        : resultat.etat === 'confirme'
-          ? choisir('Compte WhatsApp associé.', 'WhatsApp account linked.')
-          : resultat.etat === 'attente'
-            ? choisir('Envoyez uniquement le code au WhatsApp officiel de l’agence, puis appuyez sur Vérifier. Le code expire après 10 minutes.',
-              'Send only the code to the agency’s official WhatsApp account, then select Check. The code expires after 10 minutes.')
-            : choisir('Aucun compte WhatsApp associé.', 'No WhatsApp account linked.');
-      if (resultat.code) { champ.focus(); champ.select(); }
-    } catch {
-      etat.textContent = choisir('Association indisponible pour le moment.', 'Linking is currently unavailable.');
-    } finally { liaisonEnCours = false; }
-  }
-  liaison.addEventListener('click', event => {
-    const bouton = event.target.closest('[data-liaison]');
-    if (bouton) void gererLiaison(bouton.dataset.liaison);
-  });
-  liaison.addEventListener('toggle', () => { if (liaison.open) void gererLiaison('lire'); });
-
   let lectureEquipe = false;
   window.setInterval(async () => {
     if (lectureEquipe || isSending || !conversation.jetonRelais || !conversation.messages.length ||
@@ -424,7 +449,6 @@
     if (isSending) return;
 
     const text = inputEl.value.trim();
-    const champMedia = panel.querySelector('#ma2m-media');
     const fichier = champMedia.files[0];
     if (!text && !fichier) return;
     if (fichier && (fichier.size > 2_000_000 || !['image/jpeg', 'image/png', 'image/webp', 'video/mp4'].includes(fichier.type))) {
@@ -436,10 +460,25 @@
     inputEl.focus();
     sendBtnEl.disabled = true;
     inputEl.value = '';
+    ajusterSaisie();
+    basculer(emojiBtn, emojis, false);
 
     const messagesPrecedents = conversation.messages.slice(-12);
     messagesEl.querySelector('.ma2m-suggestions')?.remove();
     ajouterAuFil('user', fichier ? [text, choisir('[Pièce jointe]', '[Attachment]')].filter(Boolean).join('\n') : text);
+
+    if (fichier) {
+      const apercu = document.createElement(fichier.type.startsWith('image/') ? 'img' : 'video');
+      const url = URL.createObjectURL(fichier);
+      apercu.className = 'ma2m-media-apercu';
+      apercu.setAttribute('aria-label', fichier.name);
+      if (apercu.tagName === 'IMG') apercu.alt = fichier.name;
+      else { apercu.controls = true; apercu.playsInline = true; }
+      apercu.src = url;
+      if (apercu.tagName === 'IMG') apercu.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+      window.addEventListener('pagehide', () => URL.revokeObjectURL(url), { once: true });
+      messagesEl.lastElementChild?.append(apercu);
+    }
 
     const loadingDiv = document.createElement('div');
     loadingDiv.className = 'ma2m-msg bot';
@@ -457,6 +496,7 @@
         lecteur.readAsDataURL(fichier);
       }) : undefined;
       champMedia.value = '';
+      afficherPieceJointe();
       const response = await fetch('/api/chat', {
         signal: AbortSignal.timeout(35000),
         method: 'POST',

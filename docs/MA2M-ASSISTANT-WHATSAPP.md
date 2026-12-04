@@ -215,18 +215,12 @@ n’entre pas dans les instructions du modèle. La validation enregistre le
 texte final comme consigne commune aux deux canaux. Les propositions refusées
 et les consignes retirées ne sont pas utilisées pour répondre.
 
-### Continuité entre le site et WhatsApp
+### Mémoire par canal
 
-Après une première conversation sur le site, le visiteur peut demander un code
-à usage unique. Il l’envoie depuis son WhatsApp au numéro officiel, puis vérifie
-et confirme le compte dans le navigateur d’origine. Le code expire après dix
-minutes. Son empreinte est effacée dès la première présentation valide.
-L’association s’appuie sur la session du navigateur et sur l’événement WhatsApp
-signé. Elle ne compare pas des noms ou des numéros saisis librement. On peut la
-retirer depuis le site ou en écrivant `MA2M-DISSOCIER` sur WhatsApp. Seuls les
-extraits anciens pertinents sont proposés au modèle. La liaison ne fusionne pas
-les historiques ni les commandes de prise en charge. Cette migration est
-installée après `supabase-assistant-relais-site.sql`.
+Le site et WhatsApp utilisent leurs historiques respectifs. Ils partagent le
+moteur, les sources publiques et les consignes validées. La migration
+`supabase-assistant-separer-canaux.sql` retire les anciens codes et associations
+sans modifier les messages, le relais humain ni les sessions de sécurité.
 
 ### Ouverture générale sur WhatsApp
 
