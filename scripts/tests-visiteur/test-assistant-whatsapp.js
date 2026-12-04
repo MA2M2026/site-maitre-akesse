@@ -6,6 +6,9 @@ const webhook = require('../../api/_whatsapp-assistant');
 const compte = '1408354257517667';
 const numero = '1476896322163373';
 const contact = '2250100000000';
+const contactSansZero = '225100000000';
+let destinataireAttendu = contact;
+let numerosAdmin = [];
 const secret = 'secret-test';
 Object.assign(process.env, {
   WHATSAPP_ASSISTANT_APP_SECRET: secret,
@@ -34,7 +37,7 @@ global.fetch = async (url, options) => {
     assert.equal(options.method, 'PATCH');
     return new Response(null, { status: 204 });
   }
-  if (u.pathname.endsWith('/assistant_whatsapp_pilote')) return Response.json([]);
+  if (u.pathname.endsWith('/assistant_whatsapp_pilote')) return Response.json(numerosAdmin);
   if (u.pathname.endsWith('/assistant_whatsapp_diagnostic')) {
     for (const ligne of corps) {
       assert.deepEqual(Object.keys(ligne), ['etape', 'dernier_le']);
@@ -72,7 +75,7 @@ global.fetch = async (url, options) => {
   }
   assert.equal(u.hostname, 'graph.facebook.com');
   assert.equal(options.headers.Authorization, 'Bearer jeton-test');
-  assert.equal(corps.to, contact);
+  assert.equal(corps.to, destinataireAttendu);
   assert.match(corps.text.body, /Bonjour/);
   envois++;
   if (simulerCoupure) throw new Error('coupure simulée après envoi');
@@ -148,5 +151,13 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   for (const etape of ['pilote_absent', 'numero_filtre', 'hors_pilote', 'message_admis']) {
     assert.ok(diagnostics.has(etape), etape);
   }
+  delete process.env.WHATSAPP_ASSISTANT_MODE;
+  numerosAdmin = [{ numero: contact }];
+  await poster(charge({ id: 'wamid.autre-operateur', from: '225500000000' }));
+  await poster(charge({ id: 'wamid.ancien-format', from: '22500000000' }));
+  assert.equal(envois, 3);
+  destinataireAttendu = contactSansZero;
+  assert.equal((await poster(charge({ id: 'wamid.sans-zero', from: contactSansZero }))).code, 200);
+  assert.equal(envois, 4);
   console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

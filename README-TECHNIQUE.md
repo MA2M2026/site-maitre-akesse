@@ -6068,3 +6068,10 @@ paiement à « réussi », sur la réponse que le SERVEUR obtient lui-même de G
 - SQL : même fichier `supabase-paiement-talons.sql` (étape C à la fin). Essais : `essais-paiement-talons.sql` (section 12),
   `test-paiement-serveur.js`, `test-paiement-inscription.js` (site FR, site EN, application).
 - Reste : les **cachets versés aux mannequins** (argent qui sort) par les « Payouts » de GeniusPay, chantier suivant.
+
+### Pilote de l’assistant WhatsApp (04/12/2026)
+
+Le filtre du pilote compare les numéros ivoiriens en tolérant uniquement l’omission
+du zéro pour les préfixes mobiles 01, 05 et 07. La comparaison conserve le chiffre
+de l’opérateur et tous les autres chiffres. Le serveur utilise le numéro reçu de
+Meta pour l’envoi et le format complet pour l’historique du pilote.
