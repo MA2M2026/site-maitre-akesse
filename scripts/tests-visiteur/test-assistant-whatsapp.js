@@ -24,10 +24,15 @@ Object.assign(process.env, {
 
 const receptions = new Set();
 const diagnostics = new Set();
+const livraisons = new Map();
 let envois = 0, historiques = 0, simulerCoupure = false;
+let expiration = null;
+let mediaTransmis = false;
+let reactionTraitee = false;
 let pause = false, revision = 0, pausePendantGeneration = false, ancienHistorique = [];
 global.fetch = async (url, options) => {
   const u = new URL(url);
+  if (u.pathname.endsWith('/assistant_whatsapp_reglage')) return Response.json([{ whatsapp_actif: true }]);
   const corps = options.body && JSON.parse(options.body);
   if (u.pathname.endsWith('/assistant_whatsapp_receptions')) {
     if (options.method === 'POST') {
@@ -39,6 +44,11 @@ global.fetch = async (url, options) => {
     return new Response(null, { status: 204 });
   }
   if (u.pathname.endsWith('/assistant_whatsapp_pilote')) return Response.json(numerosAdmin);
+  if (u.pathname.endsWith('/assistant_whatsapp_livraison')) {
+    assert.match(options.headers.Prefer, /ignore-duplicates/);
+    for (const statut of corps) livraisons.set(statut.reponse_id + ':' + statut.statut, statut);
+    return new Response(null, { status: 204 });
+  }
   if (u.pathname.endsWith('/assistant_whatsapp_diagnostic')) {
     for (const ligne of corps) {
       assert.deepEqual(Object.keys(ligne), ['etape', 'dernier_le']);
@@ -46,8 +56,13 @@ global.fetch = async (url, options) => {
     }
     return new Response(null, { status: 201 });
   }
-  if (u.pathname.endsWith('/assistant_whatsapp_reprises')) {
-    return Response.json([{ pause, modifie_le: String(revision) }]);
+  if (u.pathname.endsWith('/rpc/assistant_whatsapp_mettre_en_attente')) {
+    historiques++;
+    return new Response(null, { status: 204 });
+  }
+  if (u.pathname.endsWith('/assistant_whatsapp_attente')) return Response.json([]);
+  if (u.pathname.endsWith('/assistant_whatsapp_reprise_active')) {
+    return Response.json([{ pause, modifie_le: String(revision), expire_le: expiration }]);
   }
   if (u.pathname.endsWith('/rpc/assistant_whatsapp_echo')) {
     assert.equal(corps.p_texte, 'Je vais reprendre votre dossier.');
@@ -61,7 +76,24 @@ global.fetch = async (url, options) => {
       passe: [{ contenu: 'Le dossier de casting a déjà été reçu.' }] });
   }
   if (u.hostname === 'www.maitreakessemodelmanagement.com') return new Response('', { status: 404 });
+  if (u.hostname === 'lookaside.fbsbx.com') {
+    assert.equal(options.headers.Authorization, 'Bearer jeton-test');
+    assert.equal(options.redirect, 'error');
+    return new Response(Buffer.from('WebP simulé'));
+  }
+  if (u.hostname === 'graph.facebook.com' && u.pathname.endsWith('/123456789')) {
+    return Response.json({ url: 'https://lookaside.fbsbx.com/media', mime_type: 'image/webp', file_size: 13 });
+  }
   if (u.hostname === 'generativelanguage.googleapis.com') {
+    const morceaux = corps.contents.at(-1).parts;
+    if (morceaux.some(partie => partie.inlineData)) {
+      assert.equal(morceaux.find(partie => partie.inlineData).inlineData.mimeType, 'image/webp');
+      mediaTransmis = true;
+    }
+    if (morceaux.some(partie => partie.text?.includes('Réaction du client'))) {
+      reactionTraitee = true;
+      return Response.json({candidates:[{content:{parts:[{text:JSON.stringify({reply:'', rechercheBook:'', sansReponse:true})}]}}]});
+    }
     const instruction = corps.systemInstruction.parts[0].text;
     assert.match(instruction, /Client habituel/);
     assert.match(instruction, /Le dossier de casting a déjà été reçu/);
@@ -85,10 +117,10 @@ global.fetch = async (url, options) => {
   return Response.json({ messages: [{ id: 'wamid.sortant' }] });
 };
 
-function charge({ id = 'wamid.entrant', from = contact, phone = numero, champ = 'messages', type = 'text', texte = 'Bonjour' } = {}) {
+function charge({ id = 'wamid.entrant', from = contact, phone = numero, champ = 'messages', type = 'text', texte = 'Bonjour', date = Date.now() } = {}) {
   return JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: compte, changes: [{ field: champ,
     value: { messaging_product: 'whatsapp', metadata: { phone_number_id: phone },
-      messages: [{ id, from, type, timestamp: String(Math.floor(Date.now() / 1000)), text: { body: texte } }] }
+      messages: [{ id, from, type, timestamp: String(Math.floor(date / 1000)), text: { body: texte } }] }
   }] }] });
 }
 
@@ -169,5 +201,32 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   destinataireAttendu = identifiantMeta;
   await poster(charge({ id: 'wamid.compte-associe', from: identifiantMeta }));
   assert.equal(envois, 5);
+  expiration = new Date(Date.now() - 60000).toISOString();
+  await poster(charge({ id: 'wamid.retarde', from: identifiantMeta, date: Date.now() - 120000 }));
+  assert.equal(envois, 5);
+  await poster(charge({ id: 'wamid.apres-expiration', from: identifiantMeta }));
+  assert.equal(envois, 6);
+  const retourLivraison = JSON.parse(charge());
+  const livraison = retourLivraison.entry[0].changes[0].value;
+  delete livraison.messages;
+  livraison.statuses = [
+    { id: 'wamid.sortant', status: 'delivered', recipient_id: identifiantMeta, timestamp: Math.floor(Date.now() / 1000) },
+    { id: 'wamid.externe', status: 'delivered', recipient_id: '22512345679', timestamp: Math.floor(Date.now() / 1000) }
+  ];
+  await poster(JSON.stringify(retourLivraison));
+  await poster(JSON.stringify(retourLivraison));
+  assert.equal(livraisons.size, 1);
+  assert.equal(livraisons.get('wamid.sortant:delivered').statut, 'delivered');
+  assert.equal(envois, 6);
+  const sticker = JSON.parse(charge({ id: 'wamid.sticker', from: identifiantMeta, type: 'sticker' }));
+  sticker.entry[0].changes[0].value.messages[0].sticker = { id: '123456789' };
+  assert.equal((await poster(JSON.stringify(sticker))).code, 200);
+  assert.equal(mediaTransmis, true);
+  assert.equal(envois, 7);
+  const reaction = JSON.parse(charge({ id: 'wamid.reaction', from: identifiantMeta, type: 'reaction' }));
+  reaction.entry[0].changes[0].value.messages[0].reaction = { message_id: 'wamid.sortant', emoji: '❤️' };
+  assert.equal((await poster(JSON.stringify(reaction))).code, 200);
+  assert.equal(reactionTraitee, true);
+  assert.equal(envois, 7);
   console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

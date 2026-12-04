@@ -38,9 +38,24 @@ personne autorisée dans l’administration. Quand l’équipe prend la main, ce
 conversation passe en mode humain. Les nouveaux messages restent consultables.
 Vérifier cet état au moment de l’envoi pour arrêter une réponse IA encore en
 préparation. Après un envoi déjà accepté par Meta, les réponses à venir sont
-suspendues. La reprise par l’assistant demande une action explicite de l’équipe
-et conserve l’historique pertinent. Enregistrer ces changements avec leur date
-et leur auteur dans le journal d’administration.
+suspendues. Une prise de relais depuis WhatsApp Business expire après le délai
+configurable dans l’administration (10 minutes par défaut). Une pause posée dans
+l’administration exige une reprise manuelle. Les deux modes conservent
+l’historique et la reprise immédiate reste disponible dans l’administration.
+
+Les messages reçus pendant la pause automatique sont enregistrés avec une tâche
+par discussion. Une nouvelle réponse humaine décale l’échéance. Supabase
+réveille le serveur chaque minute quand une tâche est due. Le serveur réserve
+une tâche, relit la conversation et ne répond que si une demande reste ouverte.
+La réservation et la vérification de la reprise protègent contre les doublons.
+Le traitement ignore les tâches hors fenêtre de réponse. En cas de résultat
+d’envoi incertain, il privilégie l’absence de doublon.
+
+Ordre d’installation avant déploiement pilote :
+`supabase-assistant-whatsapp-differe.sql`, puis
+`supabase-assistant-whatsapp-reprise-auto.sql`. Les secrets de réveil restent
+dans les réglages privés de la base et ne sont accessibles ni au site public
+ni à l’administration.
 
 Vérifier en pilote que la coexistence est active sur le numéro actuel et que Meta
 livre les événements `smb_message_echoes` pour les réponses envoyées depuis
@@ -149,3 +164,66 @@ l’essai au numéro pilote choisi.
 
 Sources techniques [Meta Webhooks](https://developers.facebook.com/docs/graph-api/webhooks/getting-started/)
 et [événements de coexistence](https://docs.360dialog.com/partner/onboarding/whatsapp-coexistence/coexistence-webhooks).
+
+### Médias et réactions
+
+Le moteur commun peut recevoir une image JPEG, PNG ou WebP, ou une courte vidéo
+MP4, de 2 Mo maximum. Sur le site, le média est joint à la demande en cours.
+Sur WhatsApp, le serveur récupère le média auprès de Meta après validation du
+compte et du pilote. Un sticker WebP peut ainsi être transmis au modèle. Le
+serveur ne conserve pas les octets du média dans l’historique. Si une réponse
+différée est nécessaire, seul l’identifiant Meta du média reste en attente.
+Une réaction reçue dans WhatsApp peut alimenter la conversation sans imposer
+une réponse. Les fichiers indisponibles sont signalés comme tels au modèle.
+
+### Relais sur le site
+
+La migration `supabase-assistant-relais-site.sql` est appliquée après les réglages
+du traitement différé. Une réponse de l’équipe provoque une pause temporaire et
+reporte l’échéance d’une question en attente. Le travail est réservé côté base,
+puis annulé si la révision de la conversation change avant l’enregistrement.
+La pause permanente peut être choisie dans l’administration. Le navigateur
+récupère les réponses humaines et différées quand la discussion est ouverte.
+Le jeton de session reste dans le navigateur et son empreinte seule est stockée
+dans la base. L’historique web demeure indépendant de l’identité WhatsApp.
+
+### Vérification de l’historique Meta
+
+Le champ webhook `history` est distinct des messages en direct. Pendant une
+fenêtre de 30 minutes ouverte par le compte principal, un lot signé peut
+alimenter l’historique textuel du seul pilote dont l’identifiant Meta est
+confirmé. Les identifiants de messages évitent les doublons. Un lot historique
+ne provoque ni réponse automatique ni changement de la prise en charge.
+
+L’ouverture de cette fenêtre dans l’administration ne demande aucun transfert
+à Meta. La possibilité de demander un lot doit être vérifiée sous le compte
+Meta. Ne pas déconnecter le numéro ni relancer son intégration pour forcer
+un import. Le compteur de l’administration ne confirme que les lignes
+effectivement enregistrées.
+
+Après les migrations du pilote déjà en place, l’ordre de préparation de la
+version est : traitement différé, reprise automatique, livraisons, relais du
+site, index du site, puis historique WhatsApp. Préparer les migrations avant
+le déploiement pilote et vérifier ensuite chaque canal avec des comptes de test.
+
+### Validation des apprentissages
+
+La migration `supabase-assistant-apprentissages.sql` ajoute la file de
+propositions à relire. Le compte principal peut proposer une correction depuis
+un message du site ou de WhatsApp, ou proposer une règle générale. Le brouillon
+n’entre pas dans les instructions du modèle. La validation enregistre le
+texte final comme consigne commune aux deux canaux. Les propositions refusées
+et les consignes retirées ne sont pas utilisées pour répondre.
+
+### Continuité entre le site et WhatsApp
+
+Après une première conversation sur le site, le visiteur peut demander un code
+à usage unique. Il l’envoie depuis son WhatsApp au numéro officiel, puis vérifie
+et confirme le compte dans le navigateur d’origine. Le code expire après dix
+minutes. Son empreinte est effacée dès la première présentation valide.
+L’association s’appuie sur la session du navigateur et sur l’événement WhatsApp
+signé. Elle ne compare pas des noms ou des numéros saisis librement. On peut la
+retirer depuis le site ou en écrivant `MA2M-DISSOCIER` sur WhatsApp. Seuls les
+extraits anciens pertinents sont proposés au modèle. La liaison ne fusionne pas
+les historiques ni les commandes de prise en charge. Cette migration est
+installée après `supabase-assistant-relais-site.sql`.

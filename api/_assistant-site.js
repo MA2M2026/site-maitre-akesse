@@ -78,7 +78,22 @@ function castingsPublies(html) {
   ).join('\n');
 }
 
-async function contexteSite(message, pageActuelle) {
+async function pagesPourIndex() {
+  const plan = pagesPubliques(await lire('/sitemap.xml', 'xml'));
+  const resultats = [];
+  const chemins = [...plan].filter(chemin => /^\/(?:en\/)?[a-z0-9-]*$/.test(chemin)).slice(0, 80);
+  for (let debut = 0; debut < chemins.length; debut += 12) {
+    const lot = await Promise.all(chemins.slice(debut, debut + 12).map(async chemin => {
+      const html = await lire(chemin, 'text/html').catch(() => '');
+      const contenu = textePublic(html).slice(0, 12000);
+      return contenu ? { chemin, contenu } : null;
+    }));
+    resultats.push(...lot.filter(Boolean));
+  }
+  return resultats;
+}
+
+async function contexteSite(message, pageActuelle, index = []) {
   const lecturePlan = lire('/sitemap.xml', 'xml').catch(() => '');
   const demande = normaliser(message);
   const themes = THEMES.filter(([mots]) => mots.test(demande));
@@ -97,6 +112,8 @@ async function contexteSite(message, pageActuelle) {
     if (pages.has(canonique)) chemins.add(canonique);
   }
   // Ces parcours publics restent utilisables si le plan du site est momentanément indisponible.
+  for (const chemin of destinations.slice(0, 2)) chemins.add(chemin);
+  for (const chemin of index) if (pages.has(chemin)) chemins.add(chemin);
   for (const chemin of destinations) chemins.add(chemin);
   chemins.add('/parcours');
   chemins.add('/qui-sommes-nous');
@@ -120,6 +137,7 @@ async function contexteSite(message, pageActuelle) {
 }
 
 module.exports = contexteSite;
+module.exports.pagesPourIndex = pagesPourIndex;
 
 const MOTS_COURANTS = new Set(['model', 'models', 'book', 'paris', 'abidjan', 'show', 'mode', 'ma2m', 'faya', 'elle', 'dame', 'cours', 'page', 'fiche', 'lien', 'main', 'board', 'casting', 'trait', 'belle', 'bien']);
 

@@ -31,6 +31,9 @@
   const questionsAccueil = [...new Set([questionDePage, ...questions].filter(Boolean))].slice(0, 3);
   const cleSession = 'ma2m_assistant_conversation_v2';
 
+  const identifiant = taille => Array.from(crypto.getRandomValues(new Uint8Array(taille)),
+    octet => octet.toString(16).padStart(2, '0')).join('');
+
   function lireConversation(nouvelle = false) {
     if (!nouvelle) {
       try {
@@ -39,7 +42,8 @@
       } catch (_) { /* Stockage indisponible. */ }
     }
     return {
-      id: 'ma2m_' + Date.now() + '_' + Math.random().toString(36).slice(2, 12),
+      id: 'ma2m_' + Date.now() + '_' + identifiant(16),
+      jetonRelais: identifiant(32),
       messages: []
     };
   }
@@ -90,15 +94,28 @@
     </header>
     <div class="ma2m-messages" id="ma2m-messages" role="log" aria-label="Messages"></div>
     <form class="ma2m-form" id="ma2m-form">
-      <textarea rows="2" class="ma2m-input" id="ma2m-input" placeholder="${choisir('Écrivez votre message…', 'Type your message…')}" aria-label="${choisir('Votre message', 'Your message')}" autocomplete="off" maxlength="8000" required></textarea>
+      <textarea rows="2" class="ma2m-input" id="ma2m-input" placeholder="${choisir('Écrivez votre message…', 'Type your message…')}" aria-label="${choisir('Votre message', 'Your message')}" autocomplete="off" maxlength="8000"></textarea>
       <button type="submit" class="ma2m-send" id="ma2m-send" data-bouton-libre aria-label="${choisir('Envoyer le message', 'Send message')}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="m5 12 15-7-5 15-3-7-7-1Zm7 1 8-8"/>
         </svg>
       </button>
     </form>
+    <label class="ma2m-confidentialite">${choisir('Joindre une image ou une courte vidéo (2 Mo max.)', 'Attach an image or short video (2 MB max.)')}
+      <input id="ma2m-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4">
+    </label>
     <button type="button" class="ma2m-agent" data-bouton-libre aria-controls="ma2m-contact-dialog" aria-haspopup="dialog">${choisir('Parler à un agent', 'Talk to an agent')}</button>
     <p class="ma2m-confidentialite">${choisir('Les échanges peuvent être consultés par l’équipe MA2M.', 'The MA2M team may review this conversation.')} <a href="${choisir('/politique-confidentialite', '/en/politique-confidentialite')}">${choisir('Confidentialité', 'Privacy')}</a></p>
+    <details class="ma2m-confidentialite" id="ma2m-liaison">
+      <summary>${choisir('Continuer sur WhatsApp', 'Continue on WhatsApp')}</summary>
+      <p>${choisir('Cette option permet à l’assistant de tenir compte des échanges associés sur les deux canaux.', 'This option lets the assistant use linked conversations across both channels.')}</p>
+      <p id="ma2m-liaison-etat" role="status"></p>
+      <input id="ma2m-liaison-code" aria-label="${choisir('Code à envoyer', 'Code to send')}" readonly hidden>
+      <button type="button" data-liaison="creer">${choisir('Créer un code', 'Create a code')}</button>
+      <button type="button" data-liaison="lire">${choisir('Vérifier', 'Check')}</button>
+      <button type="button" data-liaison="confirmer" hidden>${choisir('Confirmer ce compte', 'Confirm this account')}</button>
+      <button type="button" data-liaison="retirer" hidden>${choisir('Dissocier', 'Unlink')}</button>
+    </details>
     <dialog class="ma2m-contact-dialog" id="ma2m-contact-dialog" aria-labelledby="ma2m-rappel-title">
       <form class="ma2m-contact-box" id="ma2m-contact-box">
         <div class="ma2m-contact-title" id="ma2m-rappel-title">${choisir('Souhaitez-vous qu’un responsable vous recontacte ?', 'Would you like someone from our team to contact you?')}</div>
@@ -160,7 +177,11 @@
   function appendMessage(role, text, profils = []) {
     const div = document.createElement('div');
     div.className = `ma2m-msg ${role === 'user' ? 'user' : 'bot'}`;
-    if (role === 'user') {
+    if (role === 'equipe') {
+      const auteur = document.createElement('strong');
+      auteur.textContent = choisir('Équipe MA2M', 'MA2M team');
+      div.append(auteur, document.createElement('br'), document.createTextNode(text));
+    } else if (role === 'user') {
       div.textContent = text;
     } else {
       const message = text.replace(/^([ \t]*)\*+[ \t]+/gm, '$1• ').replace(/\*+/g, '');
@@ -336,12 +357,80 @@
     void envoyerRappel();
   });
 
+  const liaison = panel.querySelector('#ma2m-liaison');
+  let liaisonEnCours = false;
+  async function gererLiaison(action) {
+    if (liaisonEnCours) return;
+    const etat = liaison.querySelector('#ma2m-liaison-etat');
+    if (!conversation.jetonRelais || !conversation.messages.length) {
+      etat.textContent = choisir('Commencez la discussion sur le site avant de l’associer.', 'Start a conversation on the site before linking it.');
+      return;
+    }
+    liaisonEnCours = true;
+    const champ = liaison.querySelector('#ma2m-liaison-code');
+    try {
+      const rep = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(6000), body: JSON.stringify({ action: 'liaison-' + action,
+          sessionId: conversation.id, jetonRelais: conversation.jetonRelais }) });
+      if (!rep.ok) throw new Error('Liaison indisponible');
+      const resultat = await rep.json();
+      champ.hidden = !resultat.code;
+      champ.value = resultat.code || '';
+      liaison.querySelector('[data-liaison="confirmer"]').hidden = resultat.etat !== 'a_confirmer';
+      liaison.querySelector('[data-liaison="retirer"]').hidden = resultat.etat === 'absent';
+      const fin = resultat.fin_whatsapp || '';
+      etat.textContent = resultat.etat === 'a_confirmer'
+        ? choisir('Le compte WhatsApp se termine par ' + fin + '. Confirmez seulement si c’est le vôtre.',
+          'The WhatsApp account ends in ' + fin + '. Confirm only if it is yours.')
+        : resultat.etat === 'confirme'
+          ? choisir('Compte WhatsApp associé.', 'WhatsApp account linked.')
+          : resultat.etat === 'attente'
+            ? choisir('Envoyez uniquement le code au WhatsApp officiel de l’agence, puis appuyez sur Vérifier. Le code expire après 10 minutes.',
+              'Send only the code to the agency’s official WhatsApp account, then select Check. The code expires after 10 minutes.')
+            : choisir('Aucun compte WhatsApp associé.', 'No WhatsApp account linked.');
+      if (resultat.code) { champ.focus(); champ.select(); }
+    } catch {
+      etat.textContent = choisir('Association indisponible pour le moment.', 'Linking is currently unavailable.');
+    } finally { liaisonEnCours = false; }
+  }
+  liaison.addEventListener('click', event => {
+    const bouton = event.target.closest('[data-liaison]');
+    if (bouton) void gererLiaison(bouton.dataset.liaison);
+  });
+  liaison.addEventListener('toggle', () => { if (liaison.open) void gererLiaison('lire'); });
+
+  let lectureEquipe = false;
+  window.setInterval(async () => {
+    if (lectureEquipe || isSending || !conversation.jetonRelais || !conversation.messages.length ||
+        document.hidden || panel.hidden) return;
+    lectureEquipe = true;
+    const session = conversation.id;
+    try {
+      const rep = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(5000), body: JSON.stringify({ action: 'relais', sessionId: session,
+          jetonRelais: conversation.jetonRelais, apres: conversation.dernierMessageEquipe || null }) });
+      if (!rep.ok || conversation.id !== session) return;
+      const { messages } = await rep.json();
+      for (const message of messages || []) {
+        conversation.dernierMessageEquipe = message.id;
+        ajouterAuFil(message.origine === 'assistant_site_differe' ? 'assistant' : 'equipe', message.contenu);
+      }
+    } catch { /* La prochaine lecture reprendra au dernier message reçu. */ }
+    finally { lectureEquipe = false; }
+  }, 12000);
+
   formEl.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (isSending) return;
 
     const text = inputEl.value.trim();
-    if (!text) return;
+    const champMedia = panel.querySelector('#ma2m-media');
+    const fichier = champMedia.files[0];
+    if (!text && !fichier) return;
+    if (fichier && (fichier.size > 2_000_000 || !['image/jpeg', 'image/png', 'image/webp', 'video/mp4'].includes(fichier.type))) {
+      appendMessage('bot', choisir('Pièce jointe non reconnue ou supérieure à 2 Mo.', 'Unsupported attachment or file larger than 2 MB.'));
+      return;
+    }
 
     isSending = true;
     inputEl.focus();
@@ -350,7 +439,7 @@
 
     const messagesPrecedents = conversation.messages.slice(-12);
     messagesEl.querySelector('.ma2m-suggestions')?.remove();
-    ajouterAuFil('user', text);
+    ajouterAuFil('user', fichier ? [text, choisir('[Pièce jointe]', '[Attachment]')].filter(Boolean).join('\n') : text);
 
     const loadingDiv = document.createElement('div');
     loadingDiv.className = 'ma2m-msg bot';
@@ -361,22 +450,33 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
 
     try {
+      const media = fichier ? await new Promise((resolve, reject) => {
+        const lecteur = new FileReader();
+        lecteur.onload = () => resolve({ mimeType: fichier.type, data: String(lecteur.result).split(',')[1] });
+        lecteur.onerror = reject;
+        lecteur.readAsDataURL(fichier);
+      }) : undefined;
+      champMedia.value = '';
       const response = await fetch('/api/chat', {
         signal: AbortSignal.timeout(35000),
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: text,
+          media,
           page: pageSource.pathname + pageSource.search,
           history: messagesPrecedents,
-          sessionId: conversation.id
+          sessionId: conversation.id,
+          jetonRelais: conversation.jetonRelais
         })
       });
 
       const data = await response.json();
       loadingDiv.remove();
 
-      if (!response.ok || !data.reply) {
+      if (data.priseEnCharge) {
+        appendMessage('bot', choisir('Votre message a été transmis à l’équipe.', 'Your message was sent to the team.'));
+      } else if (!response.ok || !data.reply) {
         appendMessage(
           'bot',
           (!anglais && data.error) || choisir('Une erreur temporaire est survenue. Veuillez réessayer.', 'Something went wrong. Please try again.')

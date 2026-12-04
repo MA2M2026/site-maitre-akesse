@@ -73,8 +73,24 @@ global.fetch = async (url, options) => {
   const lireSite = global.fetch;
   const appels = [];
   let incident = '';
+  let pauseWeb = false;
+  let agirPendantGeneration = false;
   global.fetch = async (url, options) => {
     const adresse = new URL(url);
+    if (adresse.pathname.endsWith('/assistant_whatsapp_reglage')) return Response.json([{ site_actif: true }]);
+    if (adresse.pathname.endsWith('/rpc/assistant_site_etat')) {
+      const corps = JSON.parse(options.body);
+      assert.match(corps.p_empreinte, /^[a-f0-9]{64}$/);
+      return Response.json({ pause: pauseWeb, revision: pauseWeb ? 'equipe' : 'assistant' });
+    }
+    if (adresse.pathname.endsWith('/rpc/assistant_site_enregistrer_attente')) return Response.json(null);
+    if (adresse.pathname.endsWith('/rpc/assistant_site_historique')) return Response.json([]);
+    if (adresse.pathname.endsWith('/rpc/assistant_site_messages_equipe')) {
+      return Response.json([{ id: '123e4567-e89b-12d3-a456-426614174000', contenu: 'L’équipe reprend.' }]);
+    }
+    if (adresse.pathname.endsWith('/assistant_whatsapp_consignes')) {
+      return Response.json([{ texte: 'Consigne institutionnelle simulée.' }]);
+    }
     if (adresse.pathname.endsWith('/assistant_conversations')) {
       if (incident === 'historique') throw new Error('base simulée indisponible');
       return { ok: true };
@@ -82,6 +98,7 @@ global.fetch = async (url, options) => {
     if (adresse.hostname === 'generativelanguage.googleapis.com') {
       const requete = JSON.parse(options.body);
       appels.push(requete);
+      if (agirPendantGeneration) pauseWeb = true;
       assert.equal(requete.generationConfig.responseMimeType, 'application/json');
       if (requete.contents.at(-1).parts.at(-1).text === 'Je cherche des mannequins de 1m75') {
         return Response.json({ candidates: [{ content: { parts: [{
@@ -99,9 +116,9 @@ global.fetch = async (url, options) => {
     return lireSite(url, options);
   };
 
-  async function envoyer(message, history = []) {
+  async function envoyer(message, history = [], media, options = {}) {
     const retour = { enTetes: {} };
-    await traiter({ method: 'POST', body: { message, history } }, {
+    await traiter({ method: 'POST', body: { message, history, media, ...options } }, {
       setHeader(nom, valeur) { retour.enTetes[nom] = valeur; },
       status(code) { retour.code = code; return this; },
       json(donnees) { retour.donnees = donnees; }
@@ -149,9 +166,25 @@ global.fetch = async (url, options) => {
     const requete = appels.at(-1);
     assert.equal(requete.contents.at(-1).parts.at(-1).text, question);
     assert.match(requete.systemInstruction.parts[0].text, /Ne déduis jamais les tarifs/);
+    assert.match(requete.systemInstruction.parts[0].text, /Consigne institutionnelle simulée/);
     assert.match(requete.systemInstruction.parts[0].text, /L’envoi ne confirme pas une réservation/);
   }
 
+  assert.equal((await envoyer('', [], { mimeType: 'image/png', data: 'dGV4dGU=' })).code, 400);
+  assert.equal((await envoyer('', [], { mimeType: 'image/png', data: 'iVBORw0KGgo=' })).code, 200);
+  assert.equal(appels.at(-1).contents.at(-1).parts[1].inlineData.mimeType, 'image/png');
+  const sessionRelais = { sessionId: 'ma2m_123_' + 'a'.repeat(32), jetonRelais: 'b'.repeat(64) };
+  assert.equal((await envoyer('Bonjour', [], null, { sessionId: sessionRelais.sessionId })).code, 403);
+  agirPendantGeneration = true;
+  assert.equal((await envoyer('J’ai une question sur les cours', [], null, sessionRelais)).donnees.priseEnCharge, true);
+  agirPendantGeneration = false;
+  const avantPause = appels.length;
+  assert.equal((await envoyer('Combien de temps ?', [], null, sessionRelais)).donnees.priseEnCharge, true);
+  assert.equal(appels.length, avantPause);
+  const paroleEquipe = await envoyer('', [], null, { ...sessionRelais, action: 'relais' });
+  assert.equal(paroleEquipe.donnees.messages[0].contenu, 'L’équipe reprend.');
+  pauseWeb = false;
+  assert.equal((await envoyer('Une autre question', [], null, sessionRelais)).donnees.reply, 'Réponse simulée.');
   incident = 'gemini-transitoire';
   const nombreAppels = appels.length;
   assert.equal((await envoyer('Quels sont vos services ?')).code, 200);
