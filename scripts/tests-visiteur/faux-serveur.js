@@ -139,6 +139,12 @@ function brancher(page, donnees, journal) {
           lignes = lignes.filter((l) => conds.some((c) => vrai(l, c)));
         }
         if (objet) return lignes[0] ? json(lignes[0]) : json({ code: 'PGRST116', message: 'aucune ligne' }, 406);
+        const debut = Number(url.searchParams.get('offset') || 0);
+        const limite = url.searchParams.get('limit');
+        // Pagination de la boîte de contact, comme PostgREST.
+        if (table === 'messages_contact' && limite !== null && m === 'GET') {
+          return json(lignes.slice(debut, debut + Number(limite)));
+        }
         return json(lignes);
       }
       return json({});

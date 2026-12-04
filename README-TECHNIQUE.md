@@ -6089,3 +6089,12 @@ Le moteur commun à la messagerie du site et à WhatsApp transmet le contexte
 à Gemini avant toute recherche de profils. Le Book est consulté lorsque la réponse structurée de Gemini contient une
 recherche de profils à consulter ou recruter. Les
 profils affichés viennent uniquement du Book public.
+
+### Messages de contact dans l’administration
+
+La rubrique « Messages de contact » affiche 20 entrées par page, par date de réception
+décroissante (heure d’Abidjan), avec un filtre sur les catégories du formulaire.
+La fiche charge le texte et les coordonnées enregistrés à l’ouverture. Le formulaire
+public ne comporte pas de champ Objet distinct. Les éventuels objets saisis dans le
+texte du message apparaissent avec celui-ci. Les droits de lecture et de suppression
+restent contrôlés par les règles Supabase existantes.

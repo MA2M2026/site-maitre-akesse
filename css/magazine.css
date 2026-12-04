@@ -55,7 +55,7 @@
   text-transform: uppercase;
   color: var(--mag-rouge);
 }
-.mag-texte { font-size: max(14px, 2.9cqmin); line-height: 1.55; margin: 0; }
+.mag-texte { font-size: var(--taille-corps, 1rem); line-height: 1.55; margin: 0; }
 .mag-folio {
   position: absolute; left: 6cqmin; right: 6cqmin; bottom: 3.4cqmin;
   display: flex; justify-content: space-between;
@@ -94,10 +94,10 @@
 .p-couv .lignes a { display: block; text-decoration: none; }
 .p-couv .lignes .une {
   font-family: var(--mag-titre); font-weight: 800; text-transform: uppercase;
-  font-size: max(30px, 7.8cqmin); line-height: 0.98;
+  font-size: clamp(1.75rem, 1rem + 3cqmin, 3.25rem); line-height: 0.98;
 }
 .p-couv .lignes .ligne {
-  margin-top: 2.6cqmin; font-size: max(14px, 3cqmin); line-height: 1.35;
+  margin-top: 2.6cqmin; font-size: var(--taille-corps, 1rem); line-height: 1.35;
   padding-left: 6cqmin; position: relative;
 }
 .p-couv .lignes .ligne::before {
@@ -119,7 +119,7 @@
 
 /* ---- 2 · Sommaire ---- */
 .p-sommaire { padding: 8cqmin 6cqmin; }
-.p-sommaire .mag-titre { font-size: max(44px, 13cqmin); margin-top: 1cqmin; }
+.p-sommaire .mag-titre { font-size: clamp(1.875rem, 1rem + 4cqmin, 3.5rem); margin-top: 1cqmin; }
 /* Photo du sommaire : un tirage de galerie (marge claire, ombre douce, légèrement incliné, nom du
    mannequin en légende), posé à droite ; les lignes du sommaire s'arrêtent avant lui
    (20/10/2026 : collée dans le coin, elle faisait « photo d'identité ») */
@@ -130,8 +130,8 @@
 .p-sommaire ol { list-style: none; margin: 8cqmin 0 0; padding: 0; }
 .p-sommaire li { border-top: 2px solid var(--mag-encre); }
 .p-sommaire li a { display: grid; grid-template-columns: 10cqmin 1fr; gap: 2cqmin; padding: 2.4cqmin 0; text-decoration: none; }
-.p-sommaire li b { font-family: var(--mag-titre); font-weight: 800; font-size: max(24px, 6cqmin); line-height: 1; color: var(--mag-rouge); }
-.p-sommaire li strong { display: block; font-size: max(15px, 3.6cqmin); font-weight: 600; }
+.p-sommaire li b { font-family: var(--mag-titre); font-weight: 800; font-size: clamp(1.25rem, 0.875rem + 1.5cqmin, 1.75rem); line-height: 1; color: var(--mag-rouge); }
+.p-sommaire li strong { display: block; font-size: var(--taille-corps, 1rem); font-weight: 600; }
 .p-sommaire li span { display: block; margin-top: 0.6cqmin; font-size: max(12px, 2.8cqmin); color: var(--mag-gris); line-height: 1.35; }
 .p-sommaire li a:hover strong { color: var(--mag-rouge); }
 /* sommaire long (pages agenda, film, partenaires, Instagram remplies) : plus serré, sans sous-titres */
@@ -170,7 +170,7 @@
 /* ---- 4 et 5 · Les visages ---- */
 .p-visages { padding: 7cqmin 6cqmin 10cqmin; display: flex; flex-direction: column; }
 .p-visages header { display: flex; justify-content: space-between; align-items: end; gap: 3cqmin; margin-bottom: 4cqmin; }
-.p-visages .mag-titre { font-size: max(40px, 12cqmin); }
+.p-visages .mag-titre { font-size: clamp(1.75rem, 1rem + 3.75cqmin, 3.25rem); }
 .p-visages header .mag-lien-suite { margin: 0 0 1cqmin; white-space: nowrap; }
 .p-visages .grille { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 2.4cqmin 2cqmin; }
 .p-visages .grille a { display: flex; flex-direction: column; min-height: 0; text-decoration: none; }
@@ -194,13 +194,13 @@
 .p-une > a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--mag-voile-plein) 0%, var(--mag-voile-fort) 30%, var(--mag-voile-texte) 44%, var(--mag-voile-nul) 62%); }
 .p-une .bas-une { position: absolute; z-index: 2; left: 6cqmin; right: 6cqmin; bottom: 9cqmin; }
 .p-une .mag-rubrique { color: var(--mag-sur-photo); }
-.p-une .mag-titre { font-size: max(40px, 13cqmin); margin-top: 1.5cqmin; overflow-wrap: anywhere; }
+.p-une .mag-titre { font-size: clamp(1.75rem, 1rem + 3.75cqmin, 3.25rem); margin-top: 1.5cqmin; overflow-wrap: anywhere; }
 .p-une .mag-texte { margin-top: 2cqmin; max-width: 64cqmin; }
 .p-une .mag-folio { color: var(--mag-sur-photo); z-index: 2; }
 
 /* ---- 7 · L'agence ---- */
 .p-agence { padding: 8cqmin 6cqmin 10cqmin; display: flex; flex-direction: column; }
-.p-agence .mag-titre { font-size: max(36px, 11cqmin); margin-top: 2cqmin; }
+.p-agence .mag-titre { font-size: clamp(1.625rem, 1rem + 3.25cqmin, 3rem); margin-top: 2cqmin; }
 .p-agence ul { list-style: none; margin: 6cqmin 0 0; padding: 0; }
 .p-agence li { display: grid; grid-template-columns: 1fr 1.3fr; gap: 4cqmin; padding: 3cqmin 0; border-top: 2px solid var(--mag-encre); }
 .p-agence li strong { font-family: var(--mag-titre); font-weight: 800; text-transform: uppercase; font-size: max(20px, 5cqmin); line-height: 1; }
@@ -213,7 +213,7 @@
 /* ---- Pages qui n'apparaissent que si l'Administration les remplit ---- */
 /* À venir (agenda : css/agenda.css, rendu de js/agenda.js, resserré pour la page) */
 .p-agenda { padding: 8cqmin 6cqmin 10cqmin; display: flex; flex-direction: column; }
-.p-agenda .mag-titre { font-size: max(40px, 12cqmin); margin: 1cqmin 0 5cqmin; }
+.p-agenda .mag-titre { font-size: clamp(1.75rem, 1rem + 3.75cqmin, 3.25rem); margin: 1cqmin 0 5cqmin; }
 .p-agenda .agenda-liste-publique { flex: 1; min-height: 0; overflow: hidden; display: grid; gap: 3cqmin; align-content: start; }
 
 /* Le film */
@@ -223,7 +223,7 @@
 .p-film .video-accueil-flou { filter: blur(24px); transform: scale(1.2); }
 .p-film .tete { position: absolute; z-index: 2; left: 6cqmin; top: 6cqmin; }
 .p-film .mag-rubrique { color: var(--mag-sur-photo); }
-.p-film .mag-titre { font-size: max(40px, 12cqmin); margin-top: 1cqmin; }
+.p-film .mag-titre { font-size: clamp(1.75rem, 1rem + 3.75cqmin, 3.25rem); margin-top: 1cqmin; }
 .p-film .video-accueil-son { position: absolute; z-index: 2; left: 50%; bottom: 8cqmin; }   /* bouton rouge commun (bouton-ma2m.css) */
 /* centré comme dans css/style.css (translateX(-50%)) : posé à gauche, il sortait de moitié de
    l'écran du téléphone (« ctiver le son », visite Android du 20/10/2026) */
@@ -231,21 +231,21 @@
 
 /* Ils nous font confiance */
 .p-partenaires { padding: 8cqmin 6cqmin 10cqmin; display: flex; flex-direction: column; }
-.p-partenaires .mag-titre { font-size: max(36px, 11cqmin); margin: 1cqmin 0 6cqmin; }
+.p-partenaires .mag-titre { font-size: clamp(1.625rem, 1rem + 3.25cqmin, 3rem); margin: 1cqmin 0 6cqmin; }
 .p-partenaires .logos { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(0, 22cqmin); gap: 3cqmin; align-content: start; }
 .p-partenaires .logos a { display: flex; align-items: center; justify-content: center; padding: 3cqmin; background: var(--mag-sur-photo); }
 .p-partenaires .logos img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
 
 /* Instagram */
 .p-instagram { padding: 8cqmin 6cqmin 10cqmin; display: flex; flex-direction: column; }
-.p-instagram .mag-titre { font-size: max(36px, 11cqmin); margin: 1cqmin 0 5cqmin; }
+.p-instagram .mag-titre { font-size: clamp(1.625rem, 1rem + 3.25cqmin, 3rem); margin: 1cqmin 0 5cqmin; }
 .p-instagram .grille { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 1.6cqmin; }
 .p-instagram .grille a { display: block; min-height: 0; overflow: hidden; background: var(--mag-attente); }
 
 /* ---- Dos de couverture rouge ---- */
 .p-dos { background: var(--mag-rouge); color: var(--sur-rouge); padding: 9cqmin 7cqmin; display: flex; flex-direction: column; }
 .p-dos .mag-rubrique { color: var(--sur-rouge); }
-.p-dos .mag-titre { font-size: max(40px, 13cqmin); margin-top: 3cqmin; }
+.p-dos .mag-titre { font-size: clamp(1.75rem, 1rem + 3.75cqmin, 3.25rem); margin-top: 3cqmin; }
 .p-dos .mag-texte { margin-top: 4cqmin; max-width: 72cqmin; }
 .p-dos .bouton {
   display: inline-flex; align-items: center; align-self: flex-start;

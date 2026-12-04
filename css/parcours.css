@@ -4,7 +4,7 @@
    a demandé moins de mouvement (prefers-reduced-motion). */
 
 .parcours-ouverture { padding-bottom: 1rem; }
-.parcours-ouverture h1 { font-size: clamp(2.4rem, 7vw, 5rem); }
+.parcours-ouverture h1 { font-size: var(--taille-titre-page, 2rem); }
 .parcours-intro { color: var(--texte-corps); font-size: 1.05rem; max-width: 60ch; }
 
 /* Frise des mois : défile de gauche à droite, le mois choisi au centre */
@@ -24,7 +24,7 @@
 .parcours-mois-btn.plein::after { content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 0.45rem; border-radius: 50%; background: var(--bordeaux-clair); vertical-align: middle; }
 .parcours-mois-btn.actif { background: var(--bordeaux); border-color: var(--bordeaux-clair); color: var(--blanc); transform: scale(1.06); }
 
-.parcours-titre-mois { font-size: clamp(1.8rem, 5vw, 3.2rem); margin: 0.6rem 0 1.4rem; text-transform: capitalize; }
+.parcours-titre-mois { font-size: var(--taille-titre-section, 1.5rem); margin: 0.6rem 0 1.4rem; text-transform: capitalize; }
 
 /* Chiffres du mois */
 .parcours-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 1px; background: var(--gris-clair); border: 1px solid var(--gris-clair); margin-bottom: 2.4rem; }

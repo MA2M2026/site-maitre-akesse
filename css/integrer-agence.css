@@ -21,7 +21,7 @@
 .ia-criteres { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
 @media (min-width: 800px) { .ia-criteres { grid-template-columns: repeat(4, 1fr); gap: 1.4rem; } }
 .ia-critere { padding: 1.8rem 1.2rem 1.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
-.ia-grand { font-family: var(--police-titre); font-weight: 800; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1; }
+.ia-grand { font-family: var(--police-titre); font-weight: 800; font-size: var(--taille-titre-page, 2rem); line-height: 1; }
 .ia-critere span:not(.ia-grand) { font-size: 0.88rem; line-height: 1.45; opacity: 0.9; }
 .ia-note { margin-top: 1.6rem; text-align: center; font-family: var(--police); font-style: normal; font-size: 1rem; }
 

@@ -41,7 +41,7 @@
 .qsn-ouverture h1 {
   font-family: var(--display);
   font-weight: 500;
-  font-size: clamp(2.6rem, 8vw, 6.2rem);
+  font-size: var(--taille-titre-editorial, 2.5rem);
   line-height: 0.98;
   color: var(--titre-clair);
   margin: 0.6rem 0 1.4rem;
@@ -331,7 +331,7 @@
 .qsn-bandeau-texte[data-sens="-1"] .qsn-bandeau-piste { margin-left: -100vw; }
 .qsn-bandeau-piste span {
   font-family: var(--display); font-weight: 800; text-transform: uppercase;
-  font-size: clamp(3.2rem, 11vw, 9rem); line-height: 1;
+  font-size: var(--taille-titre-editorial, 2.5rem); line-height: 1;
   color: var(--encre); -webkit-text-stroke: 0;
   letter-spacing: 0.02em;
 }

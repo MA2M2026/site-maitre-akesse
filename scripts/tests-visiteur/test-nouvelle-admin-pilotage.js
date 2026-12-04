@@ -22,7 +22,8 @@ const texte = (p, sel) => p.evaluate((s) => document.querySelector(s).innerText.
     const p = await ctx.newPage(); const errs = [], journal = [];
     p.on('pageerror', (e) => errs.push(e.message));
     p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console : ' + m.text().slice(0, 140)); });
-    await brancher(p, donnees('principal'), journal); await photosLocales(p);
+    const base = donnees('principal');
+    await brancher(p, base, journal); await photosLocales(p);
     await seConnecter(p, URL_ADMIN); await p.waitForSelector('.accueil-tete');
 
     // 1. Vue d'ensemble : les vrais chiffres de la base, chaque carte ouvre sa rubrique
@@ -78,6 +79,33 @@ const texte = (p, sel) => p.evaluate((s) => document.querySelector(s).innerText.
     const wa = await p.$$eval('#contenu a[href^="https://wa.me/"]', (l) => l.map((a) => a.getAttribute('href')));
     ok((await p.$$('#contenu .tache')).length === 2 && wa.length === 1 && /wa\.me\/2250707123456$/.test(wa[0]), n + 'messages de contact : 2 messages, WhatsApp ' + wa.join(','));
     await capture(p, 'pilotage-contacts' + suffixe);
+
+    Object.assign(base.tables.messages_contact[0], {
+      type_contact: 'Mannequin', email: 'marie@example.test', structure: 'Agence Test',
+      ville: 'Abidjan', message: 'Objet : partenariat\nBonjour, voici notre proposition.'
+    });
+    base.tables.messages_contact.push(...Array.from({ length: 20 }, (_, i) => ({
+      id: 'ancien-' + i, nom: 'Ancien message ' + i, type_contact: 'Autre',
+      created_at: new Date(Date.UTC(2025, 6, 1 + i)).toISOString()
+    })));
+    await p.reload();
+    await p.getByRole('link', { name: 'Page suivante' }).waitFor();
+    ok(await p.locator('.contact-ligne').count() === 20, n + 'vingt messages par page');
+    await p.getByRole('link', { name: 'Page suivante' }).click();
+    await p.getByRole('link', { name: 'Page précédente' }).waitFor();
+    ok(await p.locator('.contact-ligne').count() === 2, n + 'les messages anciens sont accessibles en page suivante');
+    await p.selectOption('#contact-categorie', { label: 'Mannequin' });
+    await p.getByRole('button', { name: 'Filtrer' }).click();
+    await p.getByRole('link', { name: /Marie Bamba.*Lire le message/ }).click();
+    await p.locator('.contact-fiche').waitFor();
+    const fiche = await texte(p, '.contact-fiche');
+    ok(['partenariat', 'Bonjour, voici notre proposition.', 'marie@example.test', 'Agence Test', 'Abidjan', '0707123456'].every((v) => fiche.includes(v)),
+      n + 'fiche complète du message');
+    ok(await p.locator('.contact-fiche a[href="mailto:marie@example.test"]').count() === 1, n + 'réponse par e-mail disponible');
+    await p.getByRole('link', { name: /Retour aux messages/ }).click();
+    await p.locator('.contact-ligne').waitFor();
+    ok(await p.locator('.contact-ligne').count() === 1 && await p.locator('#contact-categorie').inputValue() === '3',
+      n + 'le retour conserve le filtre');
 
     const pales = await lirePageEntiere(p);
     ok(!pales.length, n + 'textes lisibles ' + pales.slice(0, 4).map((x) => x.texte.slice(0, 20) + ' (' + x.contraste + ')').join(', '));

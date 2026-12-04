@@ -32,7 +32,7 @@
 .p-marques .marques-surtitre { display: block; font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--rouge-mat); }
 .mag .p-marques .marques-titre {
   font-family: var(--police-titre); font-weight: 800; text-transform: none; letter-spacing: 0;
-  font-size: clamp(38px, 4.4vw, 54px); line-height: 1.02; margin: 14px 0; color: var(--rouge-profond);
+  font-size: var(--taille-titre-page, 2rem); line-height: 1.02; margin: 14px 0; color: var(--rouge-profond);
 }
 .p-marques .marques-titre em { font-style: italic; font-weight: 400; color: var(--rouge-mat); }
 .mag .p-marques .marques-chapeau { color: #6E5A5C; font-size: 15.5px; line-height: 1.6; margin: 0 0 24px; }

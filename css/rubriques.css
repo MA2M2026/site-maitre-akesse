@@ -298,11 +298,11 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
   .pc-couv .pc-bas { max-width: var(--pc-largeur); }
   .pc-fiche .pc-pied, .pc-form .ct-boutons { padding-left: max(40px, calc((100% - var(--pc-largeur)) / 2 + 40px)); padding-right: max(40px, calc((100% - var(--pc-largeur)) / 2 + 40px)); }
   .pc .pc-continuer, .pc-form .lx-suivant, .pc-form #btn-envoyer, .pc-form #ct-suivant:not(.u-hidden), .pc-form #ct-envoyer:not(.u-hidden) { min-height: 66px; font-size: 18px; }
-  .pc-couv .pc-rubrique { font-size: clamp(40px, 5vw, 60px); }
+  .pc-couv .pc-rubrique { font-size: var(--taille-titre-page, 2rem); }
   .pc-couv .pc-rubrique small { font-size: 14px; }
   /* la fiche */
   .pc-fiche .pc-dedans { gap: 16px; justify-content: center; }
-  .pc-fiche h2 { font-size: clamp(46px, 5.6vw, 68px); }
+  .pc-fiche h2 { font-size: var(--taille-titre-page, 2rem); }
   .pc-fiche .pc-chapo { font-size: 18px; }
   .pc-fiche .pc-bloc { padding: 22px 26px; }
   .pc-fiche .pc-bloc small { font-size: 12.5px; }
@@ -312,7 +312,7 @@ body:has(#couverture:not([hidden])) .whatsapp-flottant, body:has(#fiche:not([hid
   .pc-fiche .pc-doc { padding: 12px 22px 12px 12px; font-size: 17px; }
   .pc-fiche .pc-doc span { font-size: 15px; }
   /* le formulaire */
-  .pc-form .ct-etape-titre h3 { font-size: clamp(34px, 3.8vw, 46px); }
+  .pc-form .ct-etape-titre h3 { font-size: var(--taille-titre-section, 1.5rem); }
   .pc-form label, .pc-form .ct-label, .pc-form .ct-aide, .pc-form .ca-7, .pc-form p { font-size: 17px; }
   .pc-form input[type="text"], .pc-form input[type="tel"], .pc-form input[type="date"], .pc-form input[type="email"], .pc-form select, .pc-form textarea { min-height: 60px; font-size: 18px; }
   .pc-form .ct-choix, .pc-form .ct-parcours-choix, .pc-form .ct-facon, .pc .pc-choix { min-height: 140px; }
@@ -372,7 +372,7 @@ html:has(main.pc), body:has(main.pc) { height: 100%; overflow: hidden; overscrol
 /* téléphone : la fiche tient dans l'écran (écran fixe) */
 @media (max-width: 599px) {
   .pc-fiche .pc-dedans { gap: 8px; padding-top: 14px; padding-bottom: 88px; }
-  .pc-fiche h2 { font-size: clamp(26px, 7.6vw, 32px); }
+  .pc-fiche h2 { font-size: var(--taille-titre-page, 2rem); }
   .pc-fiche .pc-chapo { font-size: 13px; margin-bottom: 2px; line-height: 1.4; }
   .pc-fiche .pc-bloc { padding: 9px 14px; }
   .pc-fiche .pc-bloc small { font-size: 11px; letter-spacing: 0.16em; }   /* (30/11/2026, visite : 9,5 px trop petit) */
@@ -468,4 +468,4 @@ body:has(main.pc) .whatsapp-flottant { display: none !important; }
    l'écran est loin de celle de la vidéo verticale (tablette debout), la vidéo est montrée ENTIÈRE, sur toute la largeur */
 @media (min-aspect-ratio: 3/5) and (max-aspect-ratio: 1/1) { .pc-video video { object-fit: contain; } }
 /* (30/11/2026, visite sur un petit téléphone de 320 px : « FÉLICITATIONS ! » coupé, le « ! » seul à la ligne) */
-.pc-bravo h2 { font-size: clamp(26px, 9vw, 42px); overflow-wrap: anywhere; }
+.pc-bravo h2 { font-size: var(--taille-titre-page, 2rem); overflow-wrap: anywhere; }

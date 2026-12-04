@@ -27,6 +27,8 @@ Object.assign(process.env, {
 const receptions = new Set();
 const diagnostics = new Set();
 const livraisons = new Map();
+let texteAttendu = /Bonjour/;
+let dernierEnvoi;
 let envois = 0, historiques = 0, simulerCoupure = false;
 let expiration = null;
 let mediaTransmis = false;
@@ -118,13 +120,14 @@ global.fetch = async (url, options) => {
     return new Response(null, { status: 201 });
   }
   assert.equal(u.hostname, 'graph.facebook.com');
+  dernierEnvoi = corps;
   assert.equal(options.headers.Authorization, 'Bearer jeton-test');
   assert.equal(corps.to, destinataireAttendu);
   if (corps.type === 'sticker') {
     assert.equal(corps.sticker.link, 'https://www.maitreakessemodelmanagement.com/assets/stickers/sourire.webp');
     assert.equal(corps.text, undefined);
     stickersEnvoyes++;
-  } else assert.match(corps.text.body, /Bonjour/);
+  } else assert.match(corps.text.body, texteAttendu);
   envois++;
   if (simulerCoupure) throw new Error('coupure simulée après envoi');
   return Response.json({ messages: [{ id: 'wamid.sortant' }] });
@@ -258,5 +261,12 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   await poster(demandeSticker);
   assert.equal(stickersEnvoyes, 1);
   assert.equal(envois, 10);
-  console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
+  ancienHistorique = [{ role: 'model', contenu: 'Je vois des messages d’erreur dans votre capture.' }];
+  texteAttendu = /^C’est à propos de l’erreur que vous venez de voir \?$/u;
+  for (const [i, emoji] of ['😭😭', '😡😡😡'].entries()) {
+    const evenement = charge({ id: 'wamid.emoji-' + i, from: destinataireAttendu, texte: emoji });
+    assert.equal((await poster(evenement)).code, 200);
+    assert.equal(envois, 11 + i, JSON.stringify(dernierEnvoi));
+  }
+  console.log('Webhook signé, pilote, doublons, échos, émojis et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

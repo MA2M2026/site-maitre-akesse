@@ -157,18 +157,81 @@
   }
 
   // ---------- Messages de contact ----------
-  async function pageContacts() {
-    const msgs = await P.bd(sb.from('messages_contact').select('id, nom, type_contact, telephone, created_at').order('created_at', { ascending: false }).limit(30));
-    // (16/11/2026, demande de la propriétaire) « Supprimer » (vieux messages d'essai) : principal seulement, avec confirmation
-    const principal = !!(P.moi && P.moi.role === 'principal');
-    return P.entete('Messages de contact', '<span class="doux">les ' + msgs.length + ' derniers</span>') +
-      (msgs.length ? '<div class="taches">' + msgs.map((m) => {
-        const n = numeroWhatsApp(m.telephone);
-        return '<div class="tache"><span class="point"></span><span class="t">' + P.esc(m.nom || 'Sans nom') + '<small>' + P.esc([m.type_contact, P.dateHeure(m.created_at)].filter(Boolean).join(' · ')) + '</small></span>' +
-          (n ? '<a class="btn petit" href="https://wa.me/' + n + '" target="_blank" rel="noopener">WhatsApp ↗</a>' : '<span class="doux petit-texte">' + P.esc(m.telephone || '') + '</span>') +
-          (principal ? '<button type="button" class="btn petit" data-action="contact-supprimer" data-id="' + P.esc(m.id) + '" data-nom="' + P.esc(m.nom || 'Sans nom') + '" aria-label="Supprimer le message de ' + P.esc(m.nom || 'Sans nom') + '">🗑</button>' : '') + '</div>';
-      }).join('') + '</div>' : '<div class="carte vide">Aucun message pour le moment.</div>');
+  const cheminContacts = '#/site/b2-contacts';
+  const taillePageContacts = 20;
+  const categoriesContact = ['Marque/Entreprise', 'Média/Presse', 'Mannequin', 'Particulier', 'Autre'];
+
+  function lienContacts(categorie, page) {
+    return cheminContacts + '/' + categorie + '/' + page;
   }
+
+  function lienWhatsAppContact(telephone) {
+    const numero = numeroWhatsApp(telephone);
+    return numero ? '<a class="btn petit" href="https://wa.me/' + numero + '" target="_blank" rel="noopener">WhatsApp ↗</a>' : '';
+  }
+
+  function boutonSupprimerContact(m) {
+    if (P.moi?.role !== 'principal') return '';
+    const nom = P.esc(m.nom || 'Sans nom');
+    return '<button type="button" class="btn petit" data-action="contact-supprimer" data-id="' + P.esc(m.id) +
+      '" data-nom="' + nom + '" aria-label="Supprimer le message de ' + nom + '">Supprimer</button>';
+  }
+
+  async function ficheContact(id, retour) {
+    const [m] = await P.bd(sb.from('messages_contact')
+      .select('id, nom, type_contact, telephone, email, structure, ville, message, created_at').eq('id', id).limit(1));
+    const lienRetour = '<a class="btn petit" href="' + retour + '">← Retour aux messages</a>';
+    if (!m) return P.entete('Message de contact', lienRetour) + '<p class="carte vide">Ce message est indisponible.</p>';
+
+    const champs = [['Catégorie', m.type_contact], ['Reçu le', P.dateEtHeure(m.created_at)],
+      ['Téléphone', m.telephone], ['Adresse e-mail', m.email], ['Structure', m.structure], ['Ville', m.ville]];
+    const email = String(m.email || '').trim();
+    const lienEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
+      ? '<a class="btn petit" href="mailto:' + P.esc(encodeURIComponent(email).replace('%40', '@')) + '">Répondre par e-mail</a>' : '';
+    return P.entete(m.nom || 'Sans nom', lienRetour) +
+      '<article class="carte contact-fiche"><dl>' + champs.filter(([, valeur]) => valeur).map(([label, valeur]) =>
+        '<div><dt>' + label + '</dt><dd>' + P.esc(valeur) + '</dd></div>').join('') + '</dl>' +
+      '<h2>Message</h2><p class="contact-texte">' + P.esc(m.message || 'Aucun texte enregistré.') + '</p>' +
+      '<div class="ligne">' + lienWhatsAppContact(m.telephone) + lienEmail + '</div></article>';
+  }
+
+  async function pageContacts([filtre = '0', numeroPage = '1', id] = []) {
+    const categorie = Number(filtre);
+    const filtreValide = Number.isInteger(categorie) && categorie > 0 && categorie <= categoriesContact.length ? categorie : 0;
+    const numero = Number(numeroPage);
+    const page = Number.isSafeInteger(numero) && numero > 0 && numero <= Math.floor(Number.MAX_SAFE_INTEGER / taillePageContacts) ? numero : 1;
+    const lien = lienContacts(filtreValide, page);
+    if (id) return ficheContact(id, lien);
+
+    const debut = (page - 1) * taillePageContacts;
+    let requete = sb.from('messages_contact').select('id, nom, type_contact, telephone, created_at');
+    if (filtreValide) requete = requete.eq('type_contact', categoriesContact[filtreValide - 1]);
+    const msgs = await P.bd(requete.order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(debut, debut + taillePageContacts));
+    const filtreHtml = '<form class="ligne" data-form="contact-filtrer"><label for="contact-categorie">Catégorie</label>' +
+      '<select id="contact-categorie" name="categorie">' + ['Toutes les catégories', ...categoriesContact].map((libelle, index) =>
+        '<option value="' + index + '"' + (index === filtreValide ? ' selected' : '') + '>' + P.esc(libelle) + '</option>').join('') +
+      '</select><button type="submit" class="btn petit">Filtrer</button></form>';
+
+    const groupes = P.parJour(msgs.slice(0, taillePageContacts), (m) => m.created_at);
+    const liste = groupes.map((g) => '<section class="jour-groupe"><h2 class="jour-titre">' + P.esc(g.titre) +
+      '</h2><div class="taches">' + g.elements.map((m) => '<div class="tache contact-ligne"><a class="t" href="' + lien +
+        '/' + encodeURIComponent(m.id) + '">' + P.esc(m.nom || 'Sans nom') + '<small>' +
+        P.esc([m.type_contact, P.dateEtHeure(m.created_at)].filter(Boolean).join(' · ')) +
+        '</small><span class="contact-lire">Lire le message</span></a>' + lienWhatsAppContact(m.telephone) +
+        boutonSupprimerContact(m) + '</div>').join('') + '</div></section>').join('');
+    const pagination = page > 1 || msgs.length > taillePageContacts
+      ? '<nav class="ligne" aria-label="Pages de messages">' +
+        (page > 1 ? '<a class="btn petit" href="' + lienContacts(filtreValide, page - 1) + '">Page précédente</a>' : '') +
+        '<span>Page ' + page + '</span>' +
+        (msgs.length > taillePageContacts ? '<a class="btn petit" href="' + lienContacts(filtreValide, page + 1) + '">Page suivante</a>' : '') + '</nav>' : '';
+    return P.entete('Messages de contact') + '<div class="contact-boite">' + filtreHtml +
+      (liste || '<p class="carte vide">Aucun message sur cette page.</p>') + pagination + '</div>';
+  }
+
+  P.formulaires['contact-filtrer'] = (form) => {
+    location.hash = lienContacts(Number(form.get('categorie')), 1);
+  };
 
   P.actions['contact-supprimer'] = async (el) => {
     if (!(P.moi && P.moi.role === 'principal')) return;

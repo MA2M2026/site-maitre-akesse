@@ -26,11 +26,11 @@ html { -webkit-text-size-adjust: 100%; }
 .ap-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: calc(10px + env(safe-area-inset-top)) 18px 10px; background: var(--rouge-mat-a96); backdrop-filter: blur(8px); }
 .ap-logo { height: 34px; width: auto; filter: brightness(0) invert(1); }   /* logo blanc sur le rouge */
-.ap-h-onglet { font: 800 30px/1.1 var(--police-titre); }
+.ap-h-onglet { font: 800 var(--taille-titre-section, 1.5rem)/1.1 var(--police-titre); }
 .ap-cloche { position: relative; width: 42px; height: 42px; border-radius: 50%; background: var(--ap-carte); display: grid; place-items: center; font-size: 19px; text-decoration: none; box-shadow: var(--ap-ombre); }
 .ap-cloche b, .ap-nav b { position: absolute; top: -3px; right: -3px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--ap-rouge); color: var(--blanc-pur); font-size: 11px; display: grid; place-items: center; }
 .ap-ecran { display: flex; flex-direction: column; gap: 14px; padding: 4px 18px calc(var(--ap-nav) + 24px + env(safe-area-inset-bottom)); }
-.ap-ecran > h1 { font: 800 36px/1.05 var(--police-titre); margin-top: 4px; }
+.ap-ecran > h1 { font: 800 var(--taille-titre-page, 2rem)/1.05 var(--police-titre); margin-top: 4px; }
 .ap-ecran > h1 em, .ap-presentation h1 em { font-style: italic; font-weight: 400; color: var(--ap-rouge-texte); }
 .ap-titre-sec { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--ap-rouge-texte); margin: 6px 0 -4px; }
 .ap-titre-sec .doux { letter-spacing: 0; font-size: 12px; }
@@ -185,7 +185,7 @@ body.ap-page-site :is(h1, h2, h3, h4) { font-family: var(--police-titre); font-w
 body.ap-page-profil .shell { max-width: var(--ap-largeur); padding: calc(14px + env(safe-area-inset-top)) 18px 0; }
 body.ap-page-profil .greet { background: linear-gradient(160deg, var(--sombre-actif), var(--sombre)); color: var(--sombre-encre); border: 0; border-radius: 18px; box-shadow: var(--ap-ombre); padding: 22px 20px; margin-bottom: 16px; }
 body.ap-page-profil .greet::before, body.ap-page-profil .greet::after { display: none; }
-body.ap-page-profil .greet h1 { color: var(--sombre-encre); font-size: 32px; margin: 0 0 6px; }
+body.ap-page-profil .greet h1 { color: var(--sombre-encre); font-size: var(--taille-titre-section, 1.5rem); margin: 0 0 6px; }
 body.ap-page-profil .greet p { color: var(--sombre-encre-douce); font-size: 14.5px; }
 /* (07/11/2026, plainte : sur certains téléphones anciens, les 6 cases s'alignaient sur une ligne et « Récapitulatif »
    sortait de l'écran) : 3 cases par ligne SANS grille ni « gap » (inconnus de vieux navigateurs), avec des marges et
@@ -216,7 +216,7 @@ body.ap-page-profil .editor-kicker { color: var(--ap-rouge-texte); font-size: 11
 /* paiements */
 body.ap-page-paiements .mp { padding: calc(14px + env(safe-area-inset-top)) 0 0; min-height: 0; background: none; }
 body.ap-page-paiements .mp-colonne { max-width: var(--ap-largeur); padding: 0 18px; }
-body.ap-page-paiements :is(.mp-tete, .mp-carte) h1 { font-size: 30px; font-weight: 600; }
+body.ap-page-paiements :is(.mp-tete, .mp-carte) h1 { font-size: var(--taille-titre-section, 1.5rem); font-weight: 600; }
 body.ap-page-paiements .mp h2 { font: 700 12px 'Work Sans', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ap-rouge-texte); margin: 10px 0 0; }
 body.ap-page-paiements .mp-carte { background: var(--ap-carte); border: 0; border-radius: 18px; box-shadow: var(--ap-ombre); padding: 16px; }
 body.ap-page-paiements .mp-montant { font: 800 26px var(--police-titre); white-space: nowrap; }
@@ -362,7 +362,7 @@ body.ap-page-profil .sc-studio { color: #FFFFFF; padding-bottom: 10px; }
 body.ap-page-profil .sc-tete { display: flex; align-items: center; gap: 12px; margin: 4px 0 6px; }
 body.ap-page-profil .sc-retour { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #FFFFFF;
   display: flex; align-items: center; justify-content: center; font: 400 24px/1 'Work Sans', sans-serif; text-decoration: none; }
-body.ap-page-profil .sc-tete h1 { margin: 0; font: 800 30px/1.1 var(--police-titre); color: #FFFFFF; }
+body.ap-page-profil .sc-tete h1 { margin: 0; font: 800 var(--taille-titre-section, 1.5rem)/1.1 var(--police-titre); color: #FFFFFF; }
 body.ap-page-profil .sc-sous { margin: 4px 0 14px; font-size: 13.5px; line-height: 1.5; opacity: 0.9; }
 body.ap-page-profil .sc-prog { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; font: 700 12.5px 'Work Sans', sans-serif; }
 body.ap-page-profil .sc-prog div { flex: 1; height: 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
@@ -461,7 +461,7 @@ body.ap-page-profil .scv-apercu img { width: 100%; height: auto; display: block;
 .ap-prochain { border-radius: 18px; padding: 16px; background: #FFFFFF; color: #2a1416; box-shadow: var(--ap-ombre); }
 .ap-prochain small { font: 700 9.5px 'Work Sans', sans-serif; letter-spacing: .2em; color: #6E4F53; }
 .ap-prochain-ligne { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
-.ap-prochain-ligne b { font: 800 30px/1.1 var(--police-titre); }
+.ap-prochain-ligne b { font: 800 var(--taille-titre-section, 1.5rem)/1.1 var(--police-titre); }
 .ap-prochain-ligne span { font-size: 13px; color: #5b4547; }
 .ap-prochain .ap-rien-a-payer { margin-top: 6px; font-size: 14px; color: #5b4547; }
 .ap-prochain .ap-btns { margin-top: 12px; }

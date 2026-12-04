@@ -21,7 +21,7 @@
 .lx-hero-lieu { display: none; }
 .lx-hero .eyebrow { color: #fff; letter-spacing: 0.32em; font-size: 0.72rem; }
 .lx-hero h1 { font-family: var(--police-titre); font-weight: 800; text-transform: none; letter-spacing: 0; color: #fff;
-  font-size: clamp(3rem, 11vw, 6.4rem); line-height: 0.92; text-shadow: 0 6px 30px rgba(90, 20, 27, 0.6); }
+  font-size: var(--taille-titre-editorial, 2.5rem); line-height: 0.92; text-shadow: 0 6px 30px rgba(90, 20, 27, 0.6); }
 .lx-hero h1 .oeil { display: none; }
 .lx-chapeau { max-width: 56ch; margin-top: 1.2rem; font-size: 1.08rem; line-height: 1.7; color: #fff; }
 .lx-hero-boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; }
@@ -58,9 +58,9 @@
 /* ---------- titres : surtitre espacé, grand titre, titre de partie centré en italique avec un filet, ornement */
 .lx-surtitre { margin: 0 0 0.8rem; text-align: center; color: #fff; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.38em; text-transform: uppercase; opacity: 0.85; }
 .lx-grand-titre, .lx-titre-section, .lx-piliers h3 { font-family: var(--police-titre); font-weight: 800; text-transform: none; letter-spacing: 0; color: #fff; }
-.lx-grand-titre { margin: 0 auto; max-width: 18em; text-align: center; font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.1; }
+.lx-grand-titre { margin: 0 auto; max-width: 18em; text-align: center; font-size: var(--taille-titre-page, 2rem); line-height: 1.1; }
 .lx-grand-titre em { font-style: italic; }
-.lx-titre-section { font-size: clamp(2.4rem, 6vw, 3.6rem); font-style: normal; text-align: center; margin-bottom: 2.4rem; }
+.lx-titre-section { font-size: var(--taille-titre-section, 1.5rem); font-style: normal; text-align: center; margin-bottom: 2.4rem; }
 .lx-titre-section::after { content: ""; display: block; width: 90px; height: 1px; margin: 1.1rem auto 0; background: rgba(255, 255, 255, 0.5); }
 .lx-ornement { position: relative; display: block; width: 160px; height: 1px; margin: 1.6rem auto 0; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0)); }
 .lx-ornement::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; transform: rotate(45deg); border: 1px solid #fff; background: var(--rouge-mat); }
@@ -105,7 +105,7 @@
 .lx-defile-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
 .lx-defile-voile { position: absolute; inset: 0; z-index: -1;
   background: linear-gradient(180deg, rgba(124, 33, 40, 1) 0%, rgba(90, 20, 27, 0.25) 22%, rgba(90, 20, 27, 0.3) 45%, rgba(90, 20, 27, 0.88) 75%, rgba(124, 33, 40, 1) 100%); }
-.lx-citation { margin: 0; color: #fff; font-family: var(--police-titre); font-size: clamp(2.2rem, 7vw, 4.4rem); line-height: 1.05; font-weight: 800; text-shadow: 0 6px 30px rgba(90, 20, 27, 0.8); }
+.lx-citation { margin: 0; color: #fff; font-family: var(--police-titre); font-size: var(--taille-titre-page, 2rem); line-height: 1.05; font-weight: 800; text-shadow: 0 6px 30px rgba(90, 20, 27, 0.8); }
 .lx-citation em { font-style: italic; }
 .lx-citation-sous { margin: 1rem 0 0; color: #fff; letter-spacing: 0.22em; text-transform: uppercase; font-size: 0.78rem; font-weight: 600; }
 @media (min-width: 900px) {

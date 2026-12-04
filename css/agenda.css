@@ -2,7 +2,7 @@
    Cartes remplies par js/agenda.js. */
 
 .agenda-ouverture { padding-bottom: 1rem; }
-.agenda-ouverture h1 { font-size: clamp(2.4rem, 7vw, 5rem); }
+.agenda-ouverture h1 { font-size: var(--taille-titre-page, 2rem); }
 .agenda-intro { color: var(--texte-corps); font-size: 1.05rem; }
 .agenda-section-titre { margin-bottom: 1.6rem; }
 
@@ -62,7 +62,7 @@ a.agenda-puce:hover, a.agenda-puce:focus-visible { border-color: var(--titre-cla
 .agenda-section-calendrier { padding-top: 1rem; }
 .cal { color: var(--texte-corps); }
 .cal-tete { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
-.cal-titre { margin: 0; font-family: var(--texte); font-weight: 400; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: 0; text-transform: none; color: var(--titre-clair); white-space: nowrap; }
+.cal-titre { margin: 0; font-family: var(--texte); font-weight: 400; font-size: var(--taille-titre-section, 1.5rem); letter-spacing: 0; text-transform: none; color: var(--titre-clair); white-space: nowrap; }
 .cal-vues { justify-self: center; display: inline-flex; padding: 0.3rem; border-radius: 999px; background: var(--noir-doux); border: 1px solid var(--gris-clair); }
 .cal-vue { background: transparent; border: 0; color: var(--texte-doux); padding: 0.55rem 1.2rem; border-radius: 999px; font: inherit; font-size: 0.95rem; cursor: pointer; transition: background 0.3s ease, color 0.3s ease; }
 .cal-vue.actif { background: var(--rouge-mat); color: #FFFFFF; font-weight: 500; }
