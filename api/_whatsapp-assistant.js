@@ -219,7 +219,7 @@ async function traiterMessage(message, config, numeroSession, attente) {
     });
     const memoire = await contexte.json();
     const media = await lireMediaWhatsApp(message.mediaId, config);
-    const { reply, resultats, sansReponse } = await genererReponse(texte, history, '/', 'whatsapp',
+    const { reply, sticker, resultats, sansReponse } = await genererReponse(texte, history, '/', 'whatsapp',
       { ...memoire, repriseDifferee: Boolean(attente), media, mediaIndisponible: Boolean(message.mediaId && !media),
         reaction: Boolean(message.reaction) });
     if (!reply && !sansReponse) throw new Error('Réponse WhatsApp indisponible');
@@ -253,9 +253,11 @@ async function traiterMessage(message, config, numeroSession, attente) {
       signal: AbortSignal.timeout(6000),
       headers: { Authorization: 'Bearer ' + config.token, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        messaging_product: 'whatsapp', to: message.from, type: 'text',
+        messaging_product: 'whatsapp', to: message.from,
         context: { message_id: message.id },
-        text: { body: contenu, preview_url: false }
+        ...(sticker
+          ? { type: 'sticker', sticker: { link: 'https://www.maitreakessemodelmanagement.com/assets/stickers/' + sticker + '.webp' } }
+          : { type: 'text', text: { body: contenu, preview_url: false } })
       })
     });
     if (!resultat.ok) {

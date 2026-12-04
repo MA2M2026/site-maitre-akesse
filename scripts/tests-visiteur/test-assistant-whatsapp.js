@@ -30,6 +30,7 @@ const livraisons = new Map();
 let envois = 0, historiques = 0, simulerCoupure = false;
 let expiration = null;
 let mediaTransmis = false;
+let stickersEnvoyes = 0;
 let reactionTraitee = false;
 let pause = false, revision = 0, pausePendantGeneration = false, ancienHistorique = [];
 global.fetch = async (url, options) => {
@@ -87,6 +88,11 @@ global.fetch = async (url, options) => {
     return Response.json({ url: 'https://lookaside.fbsbx.com/media', mime_type: 'image/webp', file_size: 13 });
   }
   if (u.hostname === 'generativelanguage.googleapis.com') {
+    if (corps.contents.at(-1).parts.at(-1).text === 'Envoie un sticker sourire') {
+      return Response.json({candidates:[{content:{parts:[{
+        text:JSON.stringify({reply:'', rechercheBook:'', sticker:'sourire'})
+      }]}}]});
+    }
     const morceaux = corps.contents.at(-1).parts;
     if (morceaux.some(partie => partie.inlineData)) {
       assert.equal(morceaux.find(partie => partie.inlineData).inlineData.mimeType, 'image/webp');
@@ -114,7 +120,11 @@ global.fetch = async (url, options) => {
   assert.equal(u.hostname, 'graph.facebook.com');
   assert.equal(options.headers.Authorization, 'Bearer jeton-test');
   assert.equal(corps.to, destinataireAttendu);
-  assert.match(corps.text.body, /Bonjour/);
+  if (corps.type === 'sticker') {
+    assert.equal(corps.sticker.link, 'https://www.maitreakessemodelmanagement.com/assets/stickers/sourire.webp');
+    assert.equal(corps.text, undefined);
+    stickersEnvoyes++;
+  } else assert.match(corps.text.body, /Bonjour/);
   envois++;
   if (simulerCoupure) throw new Error('coupure simulée après envoi');
   return Response.json({ messages: [{ id: 'wamid.sortant' }] });
@@ -243,5 +253,10 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   sessionAttendue = calculSession(destinataireAttendu);
   await poster(charge({ id: 'wamid.autre-conversation', from: destinataireAttendu }));
   assert.equal(envois, 9);
+  const demandeSticker = charge({ id: 'wamid.demande-sticker', from: destinataireAttendu, texte: 'Envoie un sticker sourire' });
+  await poster(demandeSticker);
+  await poster(demandeSticker);
+  assert.equal(stickersEnvoyes, 1);
+  assert.equal(envois, 10);
   console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });

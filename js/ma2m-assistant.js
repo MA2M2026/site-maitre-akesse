@@ -172,11 +172,19 @@
     conteneur.appendChild(lien);
   }
 
-  function appendMessage(role, text, profils = []) {
+  function appendMessage(role, text, profils = [], sticker) {
     const suivre = role === 'user' || messagesEl.scrollHeight - messagesEl.clientHeight - messagesEl.scrollTop < 100;
     const div = document.createElement('div');
     div.className = `ma2m-msg ${role === 'user' ? 'user' : 'bot'}`;
-    if (role === 'equipe') {
+    if (role === 'assistant' && ['sourire', 'merci'].includes(sticker)) {
+      const image = document.createElement('img');
+      image.src = '/assets/stickers/' + sticker + '.webp';
+      image.alt = sticker === 'sourire' ? choisir('Sticker sourire', 'Smile sticker') : choisir('Sticker merci', 'Thank you sticker');
+      image.width = 96;
+      image.height = 96;
+      div.classList.add('ma2m-sticker');
+      div.append(image);
+    } else if (role === 'equipe') {
       const auteur = document.createElement('strong');
       auteur.textContent = choisir('Équipe MA2M', 'MA2M team');
       div.append(auteur, document.createElement('br'), document.createTextNode(text));
@@ -247,7 +255,7 @@
     appendMessage('bot', accueil);
     if (!conversation.messages.length) afficherSuggestions();
     for (const message of conversation.messages) {
-      appendMessage(message.role, message.text, message.profils);
+      appendMessage(message.role, message.text, message.profils, message.sticker);
     }
     agentBtn.hidden = !!conversation.contactEnvoye;
   }
@@ -259,9 +267,9 @@
     afficherConversation();
   });
 
-  function ajouterAuFil(role, text, profils) {
-    appendMessage(role, text, profils);
-    conversation.messages.push({ role, text, profils });
+  function ajouterAuFil(role, text, profils, sticker) {
+    appendMessage(role, text, profils, sticker);
+    conversation.messages.push({ role, text, profils, sticker });
     conversation.messages = conversation.messages.slice(-24);
     enregistrerConversation();
   }
@@ -522,7 +530,7 @@
           (!anglais && data.error) || choisir('Une erreur temporaire est survenue. Veuillez réessayer.', 'Something went wrong. Please try again.')
         );
       } else {
-        ajouterAuFil('assistant', data.reply, data.profils);
+        ajouterAuFil('assistant', data.reply, data.profils, data.sticker);
         if (data.historiqueEnregistre === false) {
           appendMessage('bot', choisir(
             'Cet échange n’a pas pu être enregistré dans l’historique de l’agence.',

@@ -107,6 +107,11 @@ global.fetch = async (url, options) => {
       }
       assert.equal(adresse.search, '');
       assert.equal(options.headers['x-goog-api-key'], 'simulation');
+      if (requete.contents.at(-1).parts.at(-1).text === 'Envoie un sticker sourire') {
+        return Response.json({ candidates: [{ content: { parts: [{
+          text: JSON.stringify({ reply: '', rechercheBook: '', sticker: 'sourire' })
+        }] } }] });
+      }
       if (incident === 'gemini-transitoire') { incident = ''; return new Response(null, { status: 503 }); }
       if (incident === 'gemini') throw new DOMException('Délai simulé', 'TimeoutError');
       return Response.json({ candidates: [{ content: { parts: [
@@ -185,6 +190,9 @@ global.fetch = async (url, options) => {
   assert.equal(paroleEquipe.donnees.messages[0].contenu, 'L’équipe reprend.');
   pauseWeb = false;
   assert.equal((await envoyer('Une autre question', [], null, sessionRelais)).donnees.reply, 'Réponse simulée.');
+  const autocollant = (await envoyer('Envoie un sticker sourire')).donnees;
+  assert.equal(autocollant.sticker, 'sourire');
+  assert.equal(autocollant.reply, '😊');
   incident = 'gemini-transitoire';
   const nombreAppels = appels.length;
   assert.equal((await envoyer('Quels sont vos services ?')).code, 200);

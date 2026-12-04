@@ -34,6 +34,7 @@ async function main() {
       let request;
       await page.route('**/api/chat', (route) => {
         request = route.request().postDataJSON();
+        if (request.message === 'Envoie un sticker sourire') return route.fulfill({ json: { reply: '😊', sticker: 'sourire' } });
         if (request.action === 'rappel') return route.fulfill({ json: { ok: true } });
         return route.fulfill({ json: {
           reply: request.message === 'Comment postuler ?' ? '**Réponse de contrôle.**' : 'Voici le lien : https://www.maitreakessemodelmanagement.com/cours-talons.',
@@ -121,6 +122,12 @@ async function main() {
       assert.equal(await panel.getByRole('textbox', { name: 'Votre nom' }).isVisible(), false);
       assert.equal(await panel.getByRole('textbox', { name: 'Votre message' }).isVisible(), true);
       assert.equal(request.contact.phone, '+225 07 00 00 00 01');
+      await saisie.fill('Envoie un sticker sourire');
+      await panel.getByRole('button', { name: 'Envoyer le message' }).click();
+      const sticker = panel.getByRole('img', { name: 'Sticker sourire' });
+      await sticker.waitFor();
+      await page.waitForFunction(() => document.querySelector('.ma2m-sticker img')?.naturalWidth === 512);
+
       await close.click();
       await launcher.click();
       assert.equal(await panel.getByText('Réponse de contrôle.').isVisible(), true);

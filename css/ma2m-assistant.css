@@ -445,3 +445,14 @@ body:has(.retour-haut.visible) :is(#ma2m-assistant-launcher, #ma2m-assistant-pan
 }
 
 #ma2m-assistant-panel [hidden] { display: none; }
+
+#ma2m-assistant-panel .ma2m-msg.ma2m-sticker {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#ma2m-assistant-panel .ma2m-sticker img {
+  display: block;
+  width: 96px;
+  height: 96px;
+}
