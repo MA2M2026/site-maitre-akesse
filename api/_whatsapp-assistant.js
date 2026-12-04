@@ -153,17 +153,31 @@ module.exports = async function whatsappAssistant(req, res) {
     ? (env.WHATSAPP_ASSISTANT_PILOT_NUMBERS || '').split(',').map(n => n.trim()).filter(numeroValide)
     : []);
   config.piloteDepuisAdmin = mode !== 'live' && mode !== 'pilot';
+  const etapes = new Set();
+  const tracer = (etape) => {
+    if (mode !== 'live') etapes.add(etape);
+  };
   try {
     if (config.piloteDepuisAdmin) {
       const pilote = await base('assistant_whatsapp_pilote?select=numero&limit=1');
       for (const { numero } of await pilote.json()) autorises.add(numero);
     }
-    if (mode !== 'live' && !autorises.size) return res.status(200).json({ ok: true });
+    if (mode !== 'live' && !autorises.size) {
+      tracer('pilote_absent');
+      return res.status(200).json({ ok: true });
+    }
     for (const entree of corps.entry) {
-      if (entree?.id !== waba || !Array.isArray(entree.changes)) continue;
+      if (!Array.isArray(entree?.changes)) continue;
+      if (entree.id !== waba) {
+        if (entree.changes.some(c => c?.field === 'messages' && c.value?.messages?.length)) tracer('compte_filtre');
+        continue;
+      }
       for (const changement of entree.changes) {
         const v = changement?.value;
-        if (v?.metadata?.phone_number_id !== config.phoneId || v.messaging_product !== 'whatsapp') continue;
+        if (v?.metadata?.phone_number_id !== config.phoneId || v.messaging_product !== 'whatsapp') {
+          if (changement?.field === 'messages' && v?.messages?.length) tracer('numero_filtre');
+          continue;
+        }
         if (changement.field === 'smb_message_echoes' && Array.isArray(v.message_echoes)) {
           const agence = String(v.metadata.display_phone_number || '').replace(/\D/g, '');
           for (const echo of v.message_echoes) {
@@ -183,17 +197,37 @@ module.exports = async function whatsappAssistant(req, res) {
         for (const m of v.messages) {
           if (m?.type !== 'text' || typeof m.text?.body !== 'string' || !m.text.body.trim()
             || !identifiantMessage(m.id) || !numeroValide(m.from)
-            || m.from === String(v.metadata.display_phone_number || '').replace(/\D/g, '')
-            || (mode !== 'live' && !autorises.has(m.from))) continue;
+            || m.from === String(v.metadata.display_phone_number || '').replace(/\D/g, '')) {
+            tracer('message_non_eligible');
+            continue;
+          }
+          if (mode !== 'live' && !autorises.has(m.from)) {
+            tracer('hors_pilote');
+            continue;
+          }
           const age = Date.now() / 1000 - Number(m.timestamp);
-          if (!Number.isFinite(age) || age < -300 || age >= 23 * 3600) continue;
+          if (!Number.isFinite(age) || age < -300 || age >= 23 * 3600) {
+            tracer('message_perime');
+            continue;
+          }
+          tracer('message_admis');
           await traiterMessage(m, config);
         }
       }
     }
   } catch (_) {
+    tracer('erreur_traitement');
     console.warn('WhatsApp Assistant : traitement temporairement indisponible');
     return res.status(503).end();
+  } finally {
+    if (etapes.size) {
+      const date = new Date().toISOString();
+      await base('assistant_whatsapp_diagnostic?on_conflict=etape', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([...etapes].map(etape => ({ etape, dernier_le: date })))
+      }).catch(() => console.warn('WhatsApp Assistant : diagnostic indisponible'));
+    }
   }
   return res.status(200).json({ ok: true });
 };

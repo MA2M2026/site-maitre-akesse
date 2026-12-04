@@ -13,6 +13,7 @@ create or replace function public.assistant_whatsapp_gerer_pilote(p_numero text 
 returns text
 language plpgsql security definer set search_path = '' as $$
 declare present text;
+  numero_normalise text := regexp_replace(btrim(p_numero), '^(00|[+])', '');
 begin
   if public.portail_est_principal() is not true then
     raise exception 'Action réservée au compte principal' using errcode = '42501';
@@ -20,11 +21,11 @@ begin
   if p_numero = '' then
     delete from public.assistant_whatsapp_pilote where unique_ligne;
   elsif p_numero is not null then
-    if p_numero !~ '^[1-9][0-9]{7,14}$' or (p_numero like '225%' and p_numero !~ '^2250[157][0-9]{8}$') then
+    if numero_normalise !~ '^[1-9][0-9]{7,14}$' or (numero_normalise like '225%' and numero_normalise !~ '^2250[157][0-9]{8}$') then
       raise exception 'Indiquez un numéro international complet, en chiffres' using errcode = '22023';
     end if;
     insert into public.assistant_whatsapp_pilote (numero,auteur)
-    values (p_numero,auth.uid())
+    values (numero_normalise,auth.uid())
     on conflict (unique_ligne) do update set numero=excluded.numero,auteur=excluded.auteur,modifie_le=clock_timestamp();
   end if;
   select numero into present from public.assistant_whatsapp_pilote where unique_ligne;

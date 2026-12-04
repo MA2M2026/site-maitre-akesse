@@ -19,6 +19,7 @@ Object.assign(process.env, {
 });
 
 const receptions = new Set();
+const diagnostics = new Set();
 let envois = 0, historiques = 0, simulerCoupure = false;
 let pause = false, revision = 0, pausePendantGeneration = false, ancienHistorique = [];
 global.fetch = async (url, options) => {
@@ -34,6 +35,13 @@ global.fetch = async (url, options) => {
     return new Response(null, { status: 204 });
   }
   if (u.pathname.endsWith('/assistant_whatsapp_pilote')) return Response.json([]);
+  if (u.pathname.endsWith('/assistant_whatsapp_diagnostic')) {
+    for (const ligne of corps) {
+      assert.deepEqual(Object.keys(ligne), ['etape', 'dernier_le']);
+      diagnostics.add(ligne.etape);
+    }
+    return new Response(null, { status: 201 });
+  }
   if (u.pathname.endsWith('/assistant_whatsapp_reprises')) {
     return Response.json([{ pause, modifie_le: String(revision) }]);
   }
@@ -137,5 +145,8 @@ const poster = corps => appeler('POST', { corps, signature: signer(corps) });
   pausePendantGeneration = false;
   assert.equal((await poster(charge({ id: 'wamid.reprise', texte: 'Et ensuite, pour mon dossier ?' }))).code, 200);
   assert.equal(envois, 3);
+  for (const etape of ['pilote_absent', 'numero_filtre', 'hors_pilote', 'message_admis']) {
+    assert.ok(diagnostics.has(etape), etape);
+  }
   console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
