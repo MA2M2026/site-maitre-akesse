@@ -441,9 +441,11 @@ module.exports = async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     let message = typeof body.message === 'string' ? body.message.trim() : '';
     const history = Array.isArray(body.history) ? body.history : [];
-    const sessionId = typeof body.sessionId === 'string' && body.sessionId.trim()
-      ? body.sessionId.trim()
-      : `sess_${Date.now()}`;
+    const sessionFournie = typeof body.sessionId === 'string' ? body.sessionId.trim() : '';
+    if (sessionFournie && !/^ma2m_[0-9]{1,16}_[a-z0-9]{1,64}$/.test(sessionFournie)) {
+      return res.status(400).json({ error: 'Session de discussion invalide.' });
+    }
+    const sessionId = sessionFournie || `sess_${Date.now()}`;
     if (body.action === 'rappel') {
       if (apercu) return res.status(403).json({ error: 'Le rappel est réservé au site public.' });
       const nom = typeof body.contact?.name === 'string' ? body.contact.name.trim() : '';

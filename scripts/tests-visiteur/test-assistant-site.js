@@ -180,6 +180,9 @@ global.fetch = async (url, options) => {
   assert.equal((await envoyer('', [], { mimeType: 'image/png', data: 'dGV4dGU=' })).code, 400);
   assert.equal((await envoyer('', [], { mimeType: 'image/png', data: 'iVBORw0KGgo=' })).code, 200);
   assert.equal(appels.at(-1).contents.at(-1).parts[1].inlineData.mimeType, 'image/png');
+  const nombreEcritures = ecrituresConversation.length;
+  assert.equal((await envoyer('Bonjour', [], null, { sessionId: 'autre-canal' })).code, 400);
+  assert.equal(ecrituresConversation.length, nombreEcritures);
   const sessionRelais = { sessionId: 'ma2m_123_' + 'a'.repeat(32), jetonRelais: 'b'.repeat(64) };
   assert.equal((await envoyer('Bonjour', [], null, { sessionId: sessionRelais.sessionId })).code, 403);
   agirPendantGeneration = true;
