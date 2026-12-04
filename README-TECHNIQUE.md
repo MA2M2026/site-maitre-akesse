@@ -27,6 +27,53 @@ WhatsApp uniquement en ouvrant « Parler à un agent ». La fenêtre de rappel
 envoie la demande automatiquement dès que les coordonnées sont complètes,
 puis se ferme après l’enregistrement. `test-assistant-accueil.js` simule l’API, sans envoi réel.
 
+### MA2M ASSISTANT sur WhatsApp Cloud API
+
+Le point d’entrée `/api/whatsapp-assistant` réutilise la fonction de réponse
+de `api/_chat.js` et les sources du site. Le webhook historique garde son
+adresse et son fonctionnement. Le nouveau webhook exige la signature brute
+`X-Hub-Signature-256` et vérifie les identifiants du compte et du numéro.
+Il traite les messages texte entrants. Les statuts, réactions, médias et
+échos éventuels sont ignorés. Les conversations WhatsApp sont regroupées
+dans l’historique de l’assistant par une clé dérivée du numéro du correspondant.
+
+1. Dans Vercel, créer en **Secret** `WHATSAPP_ASSISTANT_ACCESS_TOKEN`,
+   `WHATSAPP_ASSISTANT_APP_SECRET` (clé secrète de l’app **MA2M ASSISTANT**)
+   et `WHATSAPP_ASSISTANT_VERIFY_TOKEN` (secret choisi pour le branchement).
+   Ajouter `WHATSAPP_ASSISTANT_WABA_ID=1408354257517667` et
+   `WHATSAPP_ASSISTANT_PHONE_NUMBER_ID=1476896322163373`. Configurer
+   `WHATSAPP_ASSISTANT_GRAPH_VERSION` si la version de l’application diffère
+   de la version par défaut du serveur. Le moteur utilise la configuration
+   Gemini existante. Une variable absente ou un mode non configuré rend
+   l’envoi automatique inactif.
+2. Avec le jeton injecté par un coffre dans l’environnement de test, exécuter
+   `node scripts/verifier-whatsapp-meta.js`. Ce contrôle lit le compte et
+   vérifie que le numéro y est rattaché. L’envoi pendant le pilote confirme
+   l’accès effectif en messagerie. Les droits attendus sont
+   `whatsapp_business_management` et `whatsapp_business_messaging`.
+3. Installer `supabase-assistant-whatsapp.sql` avant d’activer le pilote.
+   La table de réception est réservée au serveur. Un même identifiant
+   WhatsApp est réservé de façon atomique. Une panne avant l’envoi permet
+   à Meta de réessayer. Si le résultat de l’envoi est incertain, la
+   réservation reste en place pour éviter les doublons. Vérifier alors
+   manuellement l’envoi avant toute relance.
+4. Déployer le webhook sur une URL HTTPS que Meta peut atteindre, puis
+   déclarer `/api/whatsapp-assistant` dans la configuration Webhooks de
+   **MA2M ASSISTANT**, avec le secret de vérification. Abonner l’app au
+   champ `messages` et vérifier qu’elle est abonnée au compte attendu.
+   Un aperçu Vercel derrière une connexion n’est pas joignable par Meta.
+5. Utiliser `WHATSAPP_ASSISTANT_MODE=pilot` et
+   `WHATSAPP_ASSISTANT_PILOT_NUMBERS` (numéros de test internationaux,
+   chiffres seuls, séparés par des virgules). Envoyer un message depuis un
+   téléphone autorisé vers le numéro officiel. Vérifier la réception, la
+   réponse sur ce même fil et l’absence de doublon. Vérifier également qu’un
+   numéro hors pilote ne reçoit aucune réponse automatique. Passer le mode
+   à `live` seulement après validation. Mettre le mode à `off` pour
+   désactiver les réponses WhatsApp.
+
+Essais simulés : `node scripts/tests-visiteur/test-assistant-whatsapp.js`.
+Le script de vérification du jeton n’envoie aucun message et n’affiche pas le jeton.
+
 > **19/10/2026 (après-midi) — Administration v2.4, étape 1 en construction** (cahier v2.3 + mise à
 > jour v2.4 validée par la propriétaire, document confidentiel hors du dépôt). Adresse séparée
 > **admin.maitreakessemodelmanagement.com** (même projet Vercel ; redirections par hôte dans

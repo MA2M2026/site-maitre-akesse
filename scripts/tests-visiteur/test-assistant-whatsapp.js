@@ -1,0 +1,87 @@
+const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
+const { Readable } = require('node:stream');
+const webhook = require('../../api/_whatsapp-assistant');
+
+const compte = '1408354257517667';
+const numero = '1476896322163373';
+const contact = '2250100000000';
+const secret = 'secret-test';
+Object.assign(process.env, {
+  WHATSAPP_ASSISTANT_APP_SECRET: secret,
+  WHATSAPP_ASSISTANT_VERIFY_TOKEN: 'verification-test',
+  WHATSAPP_ASSISTANT_WABA_ID: compte,
+  WHATSAPP_ASSISTANT_PHONE_NUMBER_ID: numero,
+  WHATSAPP_ASSISTANT_MODE: 'pilot',
+  WHATSAPP_ASSISTANT_PILOT_NUMBERS: contact,
+  WHATSAPP_ASSISTANT_ACCESS_TOKEN: 'jeton-test',
+  SUPABASE_SERVICE_ROLE_KEY: 'base-test'
+});
+
+const receptions = new Set();
+let envois = 0, historiques = 0, simulerCoupure = false;
+global.fetch = async (url, options) => {
+  const u = new URL(url);
+  const corps = options.body && JSON.parse(options.body);
+  if (u.pathname.endsWith('/assistant_whatsapp_receptions')) {
+    if (options.method === 'POST') {
+      if (receptions.has(corps.message_id)) return Response.json([]);
+      receptions.add(corps.message_id);
+      return Response.json([corps]);
+    }
+    assert.equal(options.method, 'PATCH');
+    return new Response(null, { status: 204 });
+  }
+  if (u.pathname.endsWith('/assistant_conversations')) {
+    if (options.method !== 'POST') return Response.json([]);
+    historiques++;
+    assert.match(corps[0].session_id, /^wa_[a-f0-9]{64}$/);
+    return new Response(null, { status: 201 });
+  }
+  assert.equal(u.hostname, 'graph.facebook.com');
+  assert.equal(options.headers.Authorization, 'Bearer jeton-test');
+  assert.equal(corps.to, contact);
+  assert.match(corps.text.body, /Bonjour/);
+  envois++;
+  if (simulerCoupure) throw new Error('coupure simulée après envoi');
+  return Response.json({ messages: [{ id: 'wamid.sortant' }] });
+};
+
+function charge({ id = 'wamid.entrant', from = contact, phone = numero, champ = 'messages', type = 'text' } = {}) {
+  return JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: compte, changes: [{ field: champ,
+    value: { messaging_product: 'whatsapp', metadata: { phone_number_id: phone },
+      messages: [{ id, from, type, timestamp: String(Math.floor(Date.now() / 1000)), text: { body: 'Bonjour' } }] }
+  }] }] });
+}
+
+async function appeler(methode, { corps, signature, query } = {}) {
+  const req = Object.assign(Readable.from(corps ? [corps] : []), {
+    method: methode, query, headers: { 'x-hub-signature-256': signature }
+  });
+  const res = { setHeader() {}, status(code) { this.code = code; return this; },
+    json() {}, send(texte) { this.texte = texte; }, end() {} };
+  await webhook(req, res);
+  return res;
+}
+const signer = corps => 'sha256=' + createHmac('sha256', secret).update(corps).digest('hex');
+const poster = corps => appeler('POST', { corps, signature: signer(corps) });
+
+(async () => {
+  const query = { 'hub.mode': 'subscribe', 'hub.verify_token': 'verification-test', 'hub.challenge': '123' };
+  assert.equal((await appeler('GET', { query })).texte, '123');
+  assert.equal((await appeler('GET', { query: { ...query, 'hub.verify_token': 'autre' } })).code, 403);
+  assert.equal((await appeler('POST', { corps: charge(), signature: 'fausse' })).code, 401);
+  for (const test of [{ phone: '123' }, { from: '2250100000001' }, { champ: 'smb_message_echoes' }, { type: 'image' }]) {
+    assert.equal((await poster(charge(test))).code, 200);
+  }
+  assert.equal(envois, 0);
+  assert.ok((await Promise.all([poster(charge()), poster(charge())])).every(r => r.code === 200));
+  assert.equal(envois, 1);
+  assert.equal(historiques, 1);
+  simulerCoupure = true;
+  assert.equal((await poster(charge({ id: 'wamid.incertain' }))).code, 200);
+  assert.equal((await poster(charge({ id: 'wamid.incertain' }))).code, 200);
+  assert.equal(envois, 2);
+  assert.equal(historiques, 1);
+  console.log('Webhook signé, pilote, doublons, échos et coupure Meta vérifiés en simulation.');
+})().catch(e => { console.error(e); process.exitCode = 1; });

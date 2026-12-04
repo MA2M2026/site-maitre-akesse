@@ -39,6 +39,7 @@
     { "source": "/admin/:chemin*", "has": [{ "type": "host", "value": "www.maitreakessemodelmanagement.com" }], "destination": "https://admin.maitreakessemodelmanagement.com/admin/:chemin*", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/api/whatsapp-assistant", "destination": "/api/whatsapp-webhook?service=assistant" },
     { "source": "/api/chat", "destination": "/api/portail?service=chat" },
     { "source": "/api/paiement", "destination": "/api/portail?service=paiement" },
     {

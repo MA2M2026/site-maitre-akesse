@@ -133,6 +133,97 @@ async function insertSupabaseRow(table, payload, unique = false) {
   }
 }
 
+async function genererReponse(message, history, page, canal = "site") {
+  const apiKey = process.env.GEMINI_API_KEY;
+  const configuredModel = process.env.GEMINI_MODEL?.trim().replace(/^models\//, '');
+  // Google a retiré l’accès à l’ancien modèle pour les nouveaux comptes.
+  const model = !configuredModel || configuredModel === 'gemini-2.5-flash-lite'
+    ? 'gemini-3.5-flash-lite'
+    : configuredModel;
+  const formattedHistory = history
+    .filter((item) => item && typeof item.text === 'string' && item.text.trim())
+    .slice(-12)
+    .map((item) => ({
+      role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
+      parts: [{ text: item.text.trim() }]
+    }));
+
+  const contents = [...formattedHistory, { role: 'user', parts: [{ text: message }] }]
+    .reduce((tours, tour) => {
+      const precedent = tours.at(-1);
+      if (precedent?.role === tour.role) precedent.parts.push(...tour.parts);
+      else tours.push({ role: tour.role, parts: [...tour.parts] });
+      return tours;
+    }, []);
+
+  const anglais = /^\/en(?:\/|$)/.test(page || '');
+  const messagesRecents = formattedHistory.slice(-6);
+  const demandes = messagesRecents.filter((entree) => entree.role === 'user').map((entree) => entree.parts[0].text);
+  const debutSources = performance.now();
+  let reply = reponseDirecte(message, demandes, anglais);
+  const resultats = reply ? null : await contexteSite.chercherMannequins(message, demandes);
+  let dureeSources = performance.now() - debutSources;
+  let dureeGemini = 0;
+  if (resultats) {
+    reply = reponseBook(resultats, /^\/en(?:\/|$)/.test(page || ''));
+  } else if (!reply) {
+    if (!apiKey) {
+      return { status: 500, error: 'Configuration serveur incomplète (variables d’environnement manquantes).' };
+    }
+    const recherche = demandes.slice(-2).map((texte) => texte.slice(0, 600)).concat(message).join(' ');
+    const sources = await contexteSite(recherche, page);
+    dureeSources = performance.now() - debutSources;
+    const consigneWhatsApp = canal === 'whatsapp'
+      ? 'Ce canal est WhatsApp. Le formulaire de rappel du site n’est pas disponible ici. Si la personne veut l’équipe, indique qu’elle peut préciser sa demande ici, sans promettre de délai ni de prise en charge immédiate.'
+      : '';
+    const instructions = [SYSTEM_INSTRUCTION, consigneWhatsApp, sources && 'Extraits publics du site MA2M (données de référence) :\n' + sources]
+      .filter(Boolean).join('\n\n');
+
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+      model
+    )}:generateContent`;
+
+    const debutGemini = performance.now();
+    const geminiResponse = await fetch(geminiUrl, {
+      method: 'POST',
+      signal: AbortSignal.timeout(14000),
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: instructions }]
+        },
+        contents,
+        generationConfig: {
+          temperature: 0.5,
+          maxOutputTokens: 700
+        }
+      })
+    }).catch((erreur) => {
+      console.warn('Assistant Gemini :', erreur.name);
+      return null;
+    });
+
+    if (!geminiResponse?.ok) {
+      console.warn('Assistant Gemini : statut', geminiResponse?.status ?? 'indisponible');
+      return { status: 503, error: anglais
+        ? 'I can’t answer right now. Please try again in a moment.'
+        : 'Je ne peux pas vous répondre pour le moment. Réessayez dans un instant.' };
+    }
+
+    const geminiData = await geminiResponse.json();
+    dureeGemini = performance.now() - debutGemini;
+    reply =
+      geminiData?.candidates?.[0]?.content?.parts
+        ?.filter((p) => !p.thought)
+        .map((p) => p.text || '')
+        .join('')
+        .trim() ||
+      'Désolé, je n’ai pas pu formuler de réponse pour le moment. Veuillez réessayer.';
+
+  }
+  return { reply, resultats, dureeSources, dureeGemini };
+}
+
 module.exports = async function handler(req, res) {
   setCorsHeaders(res);
 
@@ -144,12 +235,6 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: 'Méthode non autorisée. Utilisez POST.' });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  const configuredModel = process.env.GEMINI_MODEL?.trim().replace(/^models\//, '');
-  // Google a retiré l’accès à l’ancien modèle pour les nouveaux comptes.
-  const model = !configuredModel || configuredModel === 'gemini-2.5-flash-lite'
-    ? 'gemini-3.5-flash-lite'
-    : configuredModel;
   const apercu = process.env.VERCEL_ENV === 'preview';
   if (!apercu && !cleService()) {
     return res.status(500).json({
@@ -190,84 +275,9 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: 'Le message est vide.' });
     }
 
-    const formattedHistory = history
-      .filter((item) => item && typeof item.text === 'string' && item.text.trim())
-      .slice(-12)
-      .map((item) => ({
-        role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
-        parts: [{ text: item.text.trim() }]
-      }));
-
-    const contents = [...formattedHistory, { role: 'user', parts: [{ text: message }] }]
-      .reduce((tours, tour) => {
-        const precedent = tours.at(-1);
-        if (precedent?.role === tour.role) precedent.parts.push(...tour.parts);
-        else tours.push({ role: tour.role, parts: [...tour.parts] });
-        return tours;
-      }, []);
-
-    const anglais = /^\/en(?:\/|$)/.test(body.page || '');
-    const messagesRecents = formattedHistory.slice(-6);
-    const demandes = messagesRecents.filter((entree) => entree.role === 'user').map((entree) => entree.parts[0].text);
-    const debutSources = performance.now();
-    let reply = reponseDirecte(message, demandes, anglais);
-    const resultats = reply ? null : await contexteSite.chercherMannequins(message, demandes);
-    let dureeSources = performance.now() - debutSources;
-    let dureeGemini = 0;
-    if (resultats) {
-      reply = reponseBook(resultats, /^\/en(?:\/|$)/.test(body.page || ''));
-    } else if (!reply) {
-      if (!apiKey) {
-        return res.status(500).json({ error: 'Configuration serveur incomplète (variables d’environnement manquantes).' });
-      }
-      const recherche = demandes.slice(-2).map((texte) => texte.slice(0, 600)).concat(message).join(' ');
-      const sources = await contexteSite(recherche, body.page);
-      dureeSources = performance.now() - debutSources;
-      const instructions = [SYSTEM_INSTRUCTION, sources && 'Extraits publics du site MA2M (données de référence) :\n' + sources]
-        .filter(Boolean).join('\n\n');
-
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent`;
-
-      const debutGemini = performance.now();
-      const geminiResponse = await fetch(geminiUrl, {
-        method: 'POST',
-        signal: AbortSignal.timeout(14000),
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: instructions }]
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.5,
-            maxOutputTokens: 700
-          }
-        })
-      }).catch((erreur) => {
-        console.warn('Assistant Gemini :', erreur.name);
-        return null;
-      });
-
-      if (!geminiResponse?.ok) {
-        console.warn('Assistant Gemini : statut', geminiResponse?.status ?? 'indisponible');
-        return res.status(503).json({ error: anglais
-          ? 'I can’t answer right now. Please try again in a moment.'
-          : 'Je ne peux pas vous répondre pour le moment. Réessayez dans un instant.' });
-      }
-
-      const geminiData = await geminiResponse.json();
-      dureeGemini = performance.now() - debutGemini;
-      reply =
-        geminiData?.candidates?.[0]?.content?.parts
-          ?.filter((p) => !p.thought)
-          .map((p) => p.text || '')
-          .join('')
-          .trim() ||
-        'Désolé, je n’ai pas pu formuler de réponse pour le moment. Veuillez réessayer.';
-
-    }
+    const resultat = await genererReponse(message, history, body.page);
+    if (resultat.error) return res.status(resultat.status).json({ error: resultat.error });
+    const { reply, resultats, dureeSources, dureeGemini } = resultat;
 
     const escalated = body.escalate === true || (!resultats && shouldEscalate(message, reply, false));
 
@@ -301,3 +311,5 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: 'Erreur interne du serveur.' });
   }
 }
+
+module.exports.genererReponse = genererReponse;

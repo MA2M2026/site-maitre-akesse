@@ -59,6 +59,7 @@ function extraireEvenements(corps, signatureVerifiee) {
 }
 
 module.exports = async function handler(req, res) {
+  if (req.query?.service === 'assistant') return require('./_whatsapp-assistant')(req, res);
   // Branchement : Meta vérifie qu'on connaît le mot de passe convenu.
   if (req.method === 'GET') {
     const q = req.query || {};
