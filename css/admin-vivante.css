@@ -1695,3 +1695,11 @@ body.video-pleine { overflow: hidden; }
 .contact-fiche dt { font-weight: 600; }
 .contact-fiche dd { margin: 0; overflow-wrap: anywhere; }
 .contact-fiche .contact-texte { margin: 8px 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.pub-participants-visages { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .35rem 0 .65rem; }
+.pub-participant-visage {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  overflow: hidden; background: var(--av-creux); color: var(--av-encre);
+  font-weight: 700; text-decoration: none;
+}
+.pub-participant-visage img { width: 100%; height: 100%; object-fit: cover; }

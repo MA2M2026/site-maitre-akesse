@@ -234,13 +234,15 @@ window.demarrerAgendaAdmin = function (racine, ouverture) {
       }
     }
     select.value = liee?.id || '';
+    publicationPrecedente = select.value;
+    projetIndependant = null;
     select.disabled = !!liee;
     $('agenda-publication-etat').textContent = liee ? 'Publication rattachée : ' + liee.titre : '';
   }
 
   async function chargerPublications() {
-    const r = await sb.from('evenements').select('id,titre,date_evenement,lieu,agenda_projet_id')
-      .order('date_evenement', { ascending: false }).limit(500);
+    const r = await lireToutesLignes(() => sb.from('evenements').select('id,titre,date_evenement,lieu,description,agenda_projet_id')
+      .order('date_evenement', { ascending: false }).order('id'));
     if (r.error) {
       $('agenda-publication').disabled = true;
       $('agenda-publication-etat').textContent = 'Impossible de charger les événements à rattacher.';
@@ -250,13 +252,29 @@ window.demarrerAgendaAdmin = function (racine, ouverture) {
     afficherRattachement();
   }
 
+  let publicationPrecedente = '';
+  let projetIndependant = null;
   $('agenda-publication').addEventListener('change', function () {
     const p = publications.find(x => x.id === this.value);
-    if (!p) return;
-    for (const [champ, valeur] of [['agenda-titre', p.titre], ['agenda-date', p.date_evenement], ['agenda-lieu', p.lieu]]) {
-      if (!$(champ).value.trim() && valeur) $(champ).value = valeur;
+    const champs = { 'agenda-titre': 'titre', 'agenda-date': 'date_evenement',
+      'agenda-lieu': 'lieu', 'agenda-description': 'description' };
+    if (!publicationPrecedente && p) {
+      projetIndependant = Object.fromEntries(Object.keys(champs).map(champ => [champ, $(champ).value]));
     }
-    dessinerSeances();
+    if (p) {
+      for (const [champ, cle] of Object.entries(champs)) {
+        if (publicationPrecedente || !$(champ).value.trim()) {
+          $(champ).value = cle === 'description' ? new DOMParser().parseFromString(p[cle] || '', 'text/html').body.textContent.slice(0, 1200) : p[cle] || '';
+        }
+      }
+    } else if (publicationPrecedente) {
+      for (const champ of Object.keys(champs)) $(champ).value = projetIndependant?.[champ] || '';
+    }
+    if (publicationPrecedente) {
+      $('agenda-date-fin').value = '';
+      dessinerSeances([]);
+    } else dessinerSeances();
+    publicationPrecedente = this.value;
   });
 
   async function charger() {

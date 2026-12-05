@@ -27,6 +27,8 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     p.on('dialog', (dl) => dl.accept());
     const simulation = donnees('principal');
     simulation.tables.agenda_projets.push({ id: 'agenda-gala', titre: 'Gala MA2M', date_debut: '2026-01-05', annule: false, visible: true, intervenants: [{ nom: 'Camille Test', role: 'Styliste' }] });
+    simulation.tables.agenda_projets.push({ id: 'agenda-autre', titre: 'Autre projet', date_debut: '2026-01-07', lieu: 'Cocody', description: 'Description du second projet', annule: false, visible: true });
+    simulation.tables.evenements.push({ id: 'pub-alternative', titre: 'Autre publication', date_evenement: '2026-02-03', lieu: 'Marcory', description: '<p>Description de la seconde publication</p>' });
     await brancher(p, simulation, journal); await photosLocales(p);
     await seConnecter(p, URL_ADMIN); await p.waitForSelector('.accueil-tete');
 
@@ -78,6 +80,12 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     ok(/5 décembre 2026.*Plateau/.test(await p.textContent('#apercu-quand')), n + 'aperçu : date et lieu');
     await p.selectOption('#pub-agenda', 'agenda-gala');
     ok(/Styliste : Camille Test/.test(await p.textContent('#pub-participants')), n + 'intervenants du projet visibles dans Événements');
+    await p.selectOption('#pub-agenda', 'agenda-autre');
+    ok(await p.inputValue('#pub-titre') === 'Autre projet' && await p.inputValue('#pub-date') === '2026-01-07' &&
+      await p.inputValue('#pub-lieu') === 'Cocody' && /Description du second projet/.test(await p.textContent('#pub-editeur')),
+      n + 'changer de projet actualise les renseignements dans Événements');
+    await p.selectOption('#pub-agenda', 'agenda-gala');
+    await p.fill('#pub-lieu', 'Plateau');
     await p.fill('#pub-date', '');
     await p.setInputFiles('input[data-change="photos-choisies-ajouter"]', [photo(3)]);
     await p.click('form[data-form="publication-enregistrer"] [type=submit]'); await p.waitForTimeout(3000);
@@ -143,6 +151,11 @@ const photo = (n) => chemin.join(__dirname, 'medias', 'photo' + n + '.jpg');
     await p.goto(URL_ADMIN + '#/site/b3c-agenda/publication/' + originId);
     await p.waitForFunction((id) => document.querySelector('#agenda-publication')?.value === id, originId);
     ok(await p.inputValue('#agenda-titre') === 'Abidjan Fashion Night', n + 'Agenda prérempli depuis une publication existante');
+    await p.selectOption('#agenda-publication', 'pub-alternative');
+    ok(await p.inputValue('#agenda-titre') === 'Autre publication' && await p.inputValue('#agenda-date') === '2026-02-03' &&
+      await p.inputValue('#agenda-lieu') === 'Marcory' && await p.inputValue('#agenda-description') === 'Description de la seconde publication',
+      n + 'changer de publication actualise les renseignements dans Agenda');
+    await p.selectOption('#agenda-publication', originId);
     await p.click('#agenda-enregistrer');
     await p.waitForTimeout(1200);
     ok(ecrits(journal, 'PATCH', 'evenements').some(j => j[2].includes('id=eq.' + originId) && /"agenda_projet_id":"/.test(j[3])),

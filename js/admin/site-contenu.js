@@ -58,12 +58,20 @@
     const select = document.getElementById('pub-agenda');
     if (!zone || !select || !redaction) return;
     const projet = redaction.projetsAgenda.find(p => p.id === select.value);
-    const personnes = [
-      ['Mannequins', (projet?.mannequin_ids || []).map(id => redaction.nomsMannequins[id]).concat(projet?.mannequins_libres || []).filter(Boolean)],
-      ['Intervenants', (projet?.intervenants || []).map(p => [p.role, p.nom].filter(Boolean).join(' : ')).filter(Boolean)]
-    ];
-    const listes = personnes.map(([titre, noms]) => '<p><strong>' + titre + '</strong> ' +
-      P.esc(noms.join(', ') || 'Aucun renseigné') + '</p>').join('');
+    const portraits = (projet?.mannequin_ids || []).map(id => {
+      const nom = redaction.nomsMannequins[id];
+      if (!nom) return '';
+      const photo = redaction.photosMannequins[id];
+      const visage = photo ? '<img src="' + P.esc(photo) + '" alt="" loading="lazy">' : P.esc(nom.charAt(0));
+      return '<a class="pub-participant-visage" href="#/site/b2-mannequins-publies/' + encodeURIComponent(id) +
+        '" aria-label="' + P.esc(nom) + '" title="' + P.esc(nom) + '">' + visage + '</a>';
+    }).join('');
+    const libres = (projet?.mannequins_libres || []).map(nom => '<span>' + P.esc(nom) + '</span>').join('');
+    const intervenants = (projet?.intervenants || []).map(p => [p.role, p.nom].filter(Boolean).join(' : ')).filter(Boolean);
+    const infos = [projet?.type && libelleTypeAgenda(projet.type), projet?.date_fin && dateMidi(projet.date_fin), projet?.ville, projet?.pays].filter(Boolean);
+    const listes = (infos.length ? '<p class="doux">' + P.esc(infos.join(' · ')) + '</p>' : '') +
+      '<p><strong>Mannequins</strong></p><div class="pub-participants-visages">' + (portraits + libres || 'Aucun renseigné') + '</div>' +
+      '<p><strong>Intervenants</strong> ' + P.esc(intervenants.join(', ') || 'Aucun renseigné') + '</p>';
     const chemin = '#/site/b3c-agenda/';
     const ouvrir = projet ? chemin + 'projet/' + encodeURIComponent(projet.id)
       : redaction.id ? chemin + 'publication/' + encodeURIComponent(redaction.id) : '';
@@ -78,10 +86,11 @@
     if (id !== 'nouvelle' && !existante) return P.entete(c.titre) + '<div class="carte vide">Cette publication n’existe plus. <a href="#/site/' + type + '">Retour</a></div>';
     // photos déjà en ligne, dans l'ordre du site (created_at) : modifiables (chantier 9, 31/10/2026)
     const photos = existante ? await P.bd(sb.from(c.t.tablePhotos).select('id, url, chemin, created_at').eq(c.t.colonne, existante.id).order('created_at', { ascending: true })).catch(() => []) : [];
-    const projetsAgenda = type === 'evenements' ? await P.bd(sb.from('agenda_projets')
-      .select('id,titre,date_debut,date_fin,visible,lieu,description,mannequin_ids,mannequins_libres,intervenants').eq('annule', false).order('date_debut', { ascending: false }).limit(500)) : [];
+    const projetsAgenda = type === 'evenements' ? await P.bd(lireToutesLignes(() => sb.from('agenda_projets')
+      .select('id,titre,date_debut,date_fin,visible,lieu,ville,pays,type,description,mannequin_ids,mannequins_libres,intervenants')
+      .eq('annule', false).order('date_debut', { ascending: false }).order('id'))) : [];
     if (existante?.agenda_projet_id && !projetsAgenda.some(p => p.id === existante.agenda_projet_id)) {
-      const projet = await P.bd(sb.from('agenda_projets').select('id,titre,date_debut,date_fin,visible,lieu,description,mannequin_ids,mannequins_libres,intervenants')
+      const projet = await P.bd(sb.from('agenda_projets').select('id,titre,date_debut,date_fin,visible,lieu,ville,pays,type,description,mannequin_ids,mannequins_libres,intervenants')
         .eq('id', existante.agenda_projet_id).maybeSingle());
       if (projet) projetsAgenda.unshift(projet);
     }
@@ -91,10 +100,10 @@
       const profils = await P.bd(sb.from('model_profiles').select('id,full_name').in('id', idsMannequins.slice(i, i + 100)));
       profils.forEach(p => { nomsMannequins[p.id] = p.full_name; });
     }
+    const photosMannequins = idsMannequins.length ? await P.photosCouverture(idsMannequins).catch(() => ({})) : {};
     const lienAgenda = type === 'evenements'
       ? '<label class="fl large" for="pub-agenda">Rattacher à l’Agenda<select id="pub-agenda" name="agenda_projet_id"><option value="">Événement indépendant</option>' +
-        projetsAgenda.filter(p => (p.visible && (p.date_fin || p.date_debut) <= P.aujourdhui()) || p.id === existante?.agenda_projet_id)
-          .map(p => '<option value="' + P.esc(p.id) + '" data-date="' + P.esc(p.date_debut) + '" data-fin="' + P.esc(p.date_fin || p.date_debut) +
+        projetsAgenda.map(p => '<option value="' + P.esc(p.id) + '" data-date="' + P.esc(p.date_debut) + '" data-fin="' + P.esc(p.date_fin || p.date_debut) +
             '" data-titre="' + P.esc(p.titre) + '" data-lieu="' + P.esc(p.lieu || '') + '" data-description="' + P.esc(p.description || '') + '"' + (p.id === existante?.agenda_projet_id ? ' selected' : '') + '>' +
             P.esc(dateMidi(p.date_debut) + ' · ' + p.titre) + '</option>').join('') + '</select><span id="pub-agenda-suggestion" class="doux" aria-live="polite"></span></label>' : '';
     await outilsRedaction();
@@ -103,7 +112,7 @@
     const couverture = existante ? existante.image_url || null : null;
     redaction = { type, id: existante ? existante.id : null, existante, editeur: null, enLigne, couverture,
       panier: P.photosChoisies('publication', { max: MAX_PHOTOS, quandChange: () => { montrerNouvelles(); garderBrouillon(); } }),
-      projetsAgenda, nomsMannequins, origine: { ordre: enLigne.map((p) => p.id).join(','), couverture } };
+      projetsAgenda, nomsMannequins, photosMannequins, origine: { ordre: enLigne.map((p) => p.id).join(','), couverture } };
     const v = (k) => P.esc(existante && existante[k] ? existante[k] : '');
     const propres = type === 'actualites'
       ? '<label class="fl" for="pub-categorie">Catégorie<select id="pub-categorie" name="categorie"><option value="">Choisir</option>' + CATEGORIES_ACTUALITES.map((k) => '<option' + (existante && existante.categorie === k ? ' selected' : '') + '>' + P.esc(k) + '</option>').join('') + '</select></label>' +
@@ -151,16 +160,30 @@
     if (redaction.editeur && typeof redaction.editeur.on === 'function') redaction.editeur.on('text-change', () => { apercu(); garderBrouillon(); });
     const form = document.querySelector('[data-form="publication-enregistrer"]');
     form.addEventListener('input', () => { apercu(); garderBrouillon(); });
+    redaction.agendaPrecedent = form.elements.agenda_projet_id?.value || '';
+    let saisieIndependante = null;
     form.elements.agenda_projet_id?.addEventListener('change', (e) => {
-      const projet = e.target.selectedOptions[0]?.dataset;
+      const id = e.target.value;
+      const agendaPrecedent = redaction.agendaPrecedent;
+      const projet = id && redaction.projetsAgenda.find(p => p.id === id);
+      const champs = { titre: 'titre', date: 'date_debut', lieu: 'lieu' };
+      if (!agendaPrecedent && projet) {
+        saisieIndependante = Object.fromEntries(Object.keys(champs).map(champ => [champ, form.elements[champ].value]));
+        saisieIndependante.description = lireContenuEditeur(redaction.editeur);
+      }
+      if (projet) {
+        for (const [champ, cle] of Object.entries(champs)) {
+          if (agendaPrecedent || !form.elements[champ].value.trim()) form.elements[champ].value = projet[cle] || '';
+        }
+        if (agendaPrecedent || !lireContenuEditeur(redaction.editeur).trim()) {
+          chargerContenuDansEditeur(redaction.editeur, convertirTexteBrutEnHtml(projet.description || ''));
+        }
+      } else if (agendaPrecedent) {
+        for (const champ of Object.keys(champs)) form.elements[champ].value = saisieIndependante?.[champ] || '';
+        chargerContenuDansEditeur(redaction.editeur, saisieIndependante?.description || '');
+      }
+      redaction.agendaPrecedent = id;
       participantsPublication();
-      if (!e.target.value || !projet) return;
-      for (const [champ, cle] of [['titre', 'titre'], ['date', 'date'], ['lieu', 'lieu']]) {
-        if (!form.elements[champ].value.trim()) form.elements[champ].value = projet[cle] || '';
-      }
-      if (projet.description && !lireContenuEditeur(redaction.editeur).trim()) {
-        chargerContenuDansEditeur(redaction.editeur, P.esc(projet.description).replace(/\r?\n/g, '<br>'));
-      }
       apercu();
       garderBrouillon();
     });
@@ -333,6 +356,8 @@
   function appliquerBrouillon(r, b) {
     const form = document.querySelector('[data-form="publication-enregistrer"]');
     Object.entries(b.champs || {}).forEach(([n, v]) => { if (form.elements[n] && v) form.elements[n].value = v; });
+    r.agendaPrecedent = form.elements.agenda_projet_id?.value || '';
+    participantsPublication();
     if (b.texte) chargerContenuDansEditeur(r.editeur, b.texte);
     r.panier.remplacer(b.fichiers);
     if (b.enLigne && r.enLigne.length) {
