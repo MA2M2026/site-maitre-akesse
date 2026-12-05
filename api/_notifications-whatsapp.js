@@ -97,7 +97,37 @@ async function envoyerPilote(modele, env = process.env) {
   const phoneId = identifiant(env, 'WHATSAPP_ASSISTANT_PHONE_NUMBER_ID');
   const approuve = (await lireModeles(env)).some((m) => m.name === modele && m.status === 'APPROVED' && m.category === 'UTILITY');
   if (!approuve) throw new Error('Modèle Utility en français en attente d’approbation ou indisponible.');
-  const reference = 'pilote:' + modele;
+  return envoyer({ reference: 'pilote:' + modele, modele, numero }, phoneId, env);
+}
+
+async function traiterAutomatiques(rpc, env = process.env) {
+  const validates = await rpc('notifications_whatsapp_activer_modeles', {});
+  if (!validates.length) return;
+  const approuves = (await lireModeles(env)).filter((m) => validates.includes(m.name) && m.status === 'APPROVED' && m.category === 'UTILITY').map((m) => m.name);
+  if (!approuves.length) return;
+  const phoneId = identifiant(env, 'WHATSAPP_ASSISTANT_PHONE_NUMBER_ID');
+  const [envoi] = await rpc('notifications_whatsapp_prendre', { p_modeles: approuves });
+  if (!envoi) return;
+  const optIn = await base('notifications_whatsapp_consentements?select=actif&actif=is.true&numero=eq.' + encodeURIComponent(envoi.numero));
+  if (optIn.length) await envoyer(envoi, phoneId, env);
+  else await rpc('notifications_whatsapp_annuler', { p_reference: envoi.reference });
+}
+
+async function consentement({ numero, preuve, actif, acteur }, rpc) {
+  if (typeof numero !== 'string' || numero.length > 40 || typeof preuve !== 'string' ||
+      !preuve.trim() || preuve.length > 500 || typeof actif !== 'boolean') {
+    throw new Error('Indiquez le numéro et la trace de l’accord ou de son retrait.');
+  }
+  const normalise = await rpc('notifications_whatsapp_numero', { p_telephone: numero });
+  if (!normalise) throw new Error('Indiquez un numéro au format international.');
+  await base('notifications_whatsapp_consentements?on_conflict=numero', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ numero: normalise, preuve: preuve.trim(), actif, acteur, modifie_le: new Date().toISOString() })
+  });
+  return { ok: true };
+}
+
+async function envoyer({ reference, modele, numero }, phoneId, env) {
   const chemin = 'notifications_whatsapp_envois';
   const reserve = await base(chemin + '?on_conflict=reference', {
     method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
@@ -142,4 +172,4 @@ async function bilan(reference) {
   return resultat;
 }
 
-module.exports = { bilan, controleCompte, envoyerPilote, lireModeles, soumettreModeles };
+module.exports = { bilan, consentement, controleCompte, envoyerPilote, lireModeles, soumettreModeles, traiterAutomatiques };

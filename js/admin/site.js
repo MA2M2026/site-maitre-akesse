@@ -157,7 +157,45 @@
     [['compte', 'Vérifier le compte Meta'], ['modeles', 'Vérifier les modèles'], ['soumettre', 'Soumettre les modèles à Meta'],
       ['essai', 'Envoyer un essai'], ['bilan', 'Vérifier la livraison']].map(([operation, libelle]) =>
       '<button class="btn" type="button" data-action="notification-wa-pilote" data-operation="' + operation + '">' + libelle + '</button>'
-    ).join('') + '</div><p role="status" id="notification-wa-resultat"></p></section>');
+    ).join('') + '</div><p role="status" id="notification-wa-resultat"></p></section>' +
+    '<section class="carte" id="notifications-wa-automatiques"><h2>Envois automatiques</h2>' +
+    '<p>Chaque notification démarre après la livraison de son essai par Meta, pour les nouveaux dossiers et destinataires ayant donné leur accord.</p>' +
+    '<button class="btn" type="button" data-action="notification-wa-automatique" data-operation="automatique">Vérifier les envois automatiques</button>' +
+    '<h3>Consentement WhatsApp</h3><label for="notification-wa-numero">Numéro international</label>' +
+    '<input id="notification-wa-numero" type="tel" maxlength="40">' +
+    '<label for="notification-wa-preuve">Trace de l’accord ou du retrait</label>' +
+    '<input id="notification-wa-preuve" maxlength="500" placeholder="Ex. accord confirmé par écrit le 5 décembre">' +
+    '<div class="ligne"><button class="btn" type="button" data-action="notification-wa-automatique" data-operation="accord">Enregistrer l’accord</button>' +
+    '<button class="btn" type="button" data-action="notification-wa-automatique" data-operation="retrait">Retirer l’accord</button></div>' +
+    '<p role="status" id="notification-wa-etat"></p></section>');
+  P.actions['notification-wa-automatique'] = async (el) => {
+    if (P.moi?.role !== 'principal') return;
+    const panneau = el.closest('.carte');
+    const sortie = panneau.querySelector('#notification-wa-etat');
+    const operation = el.dataset.operation;
+    el.disabled = true;
+    try {
+      if (operation === 'automatique') {
+        const etat = await P.serveur('notifications_whatsapp', { operation });
+        sortie.textContent = (etat.modeles.length ? 'Essais validés · ' + etat.modeles.join(', ') : 'En attente du premier essai livré') +
+          ' · En file ' + etat.attente + ' · Acceptés par Meta ' + etat.acceptes + ' · Livrés (suivi récent) ' + etat.livres + ' · À vérifier ' + etat.anomalies;
+      } else {
+        const numero = panneau.querySelector('#notification-wa-numero');
+        const preuve = panneau.querySelector('#notification-wa-preuve');
+        const actif = operation === 'accord';
+        await P.sensible(() => P.serveur('notifications_whatsapp', {
+          operation: 'consentement', numero: numero.value, preuve: preuve.value, actif
+        }));
+        numero.value = '';
+        preuve.value = '';
+        sortie.textContent = actif ? 'Accord enregistré.' : 'Accord retiré.';
+      }
+    } catch (erreur) {
+      sortie.textContent = P.erreurTexte(erreur);
+    } finally {
+      el.disabled = false;
+    }
+  };
   P.actions['notification-wa-pilote'] = async (el) => {
     if (P.moi?.role !== 'principal') return;
     const panneau = el.closest('.carte');

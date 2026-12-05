@@ -571,6 +571,18 @@ module.exports = async function handler(req, res) {
   // lecture du corps (l'avis de GeniusPay a besoin du corps brut pour vérifier sa signature) ; code : api/_paiement.js
   if (req.query && req.query.service === 'chat') return require('./_chat.js')(req, res);
   if (req.query && req.query.service === 'paiement') return require('./_paiement.js')(req, res);
+  if (req.method === 'GET' && req.query?.tache === 'notifications-whatsapp') {
+    const cle = String(req.headers['x-cle-convocations'] || '');
+    if (cle.length < 32 || await rpcService('convocations_cle_valide', { p_cle: cle }).catch(() => false) !== true) {
+      return res.status(401).json({ error: 'Non autorisé.' });
+    }
+    try {
+      await require('./_notifications-whatsapp').traiterAutomatiques(rpcService);
+      return res.status(200).json({ ok: true });
+    } catch (_) {
+      return res.status(502).json({ error: 'Traitement WhatsApp indisponible.' });
+    }
+  }
   if (req.method === 'GET' && req.query && req.query.tache === 'convocations') return envoisConvocations(req, res);
   if (req.method === 'GET') return relancesDuJour(req, res);
   const debut = debutRequete(req, res, false);
@@ -594,10 +606,17 @@ module.exports = async function handler(req, res) {
     }
     if (action === 'notifications_whatsapp') {
       const operation = corps.operation;
-      const lecture = ['compte', 'modeles', 'bilan'].includes(operation);
-      if (!await principaleVerifiee(req, jeton, res, !lecture)) return;
+      const lecture = ['compte', 'modeles', 'bilan', 'automatique'].includes(operation);
+      const garde = await principaleVerifiee(req, jeton, res, !lecture);
+      if (!garde) return;
       const notifications = require('./_notifications-whatsapp');
       try {
+        if (operation === 'automatique') return res.status(200).json(await rpcService('notifications_whatsapp_etat', {}));
+        if (operation === 'consentement') {
+          return res.status(200).json(await notifications.consentement({
+            numero: corps.numero, preuve: corps.preuve, actif: corps.actif, acteur: garde.auteur.id
+          }, rpcService));
+        }
         if (operation === 'compte') return res.status(200).json(await notifications.controleCompte());
         if (operation === 'modeles') return res.status(200).json(await notifications.lireModeles(process.env));
         if (operation === 'soumettre') return res.status(200).json(await notifications.soumettreModeles());

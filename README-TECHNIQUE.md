@@ -6140,3 +6140,21 @@ est nécessaire pour les modèles, et `whatsapp_business_messaging` pour l’env
 La réservation est durable, une par modèle pour ce pilote. Un résultat
 incertain ne provoque aucun renvoi. Le bilan lit les états que le webhook
 existant a enregistrés, dans les limites de ses filtres et de sa rétention.
+
+#### Activation par preuve de livraison
+
+La migration `supabase-notifications-whatsapp-automatiques.sql` prépare une
+file indépendante et un registre des accords réservé à l’administration
+principale. Le traitement s’éveille toutes les cinq minutes. Un accusé
+`delivered` ou `read` du pilote rend le modèle éligible. Le traitement ne
+prend que les modèles français toujours approuvés et utilitaires chez Meta.
+Il vérifie l’accord du destinataire au moment de l’envoi. Le retrait annule
+les entrées en attente. Les décisions anciennes ne sont pas rattrapées.
+
+Les déclencheurs couvrent les nouveaux passages aux statuts candidature
+retenue ou refusée, les nouvelles confirmations et les convocations e-mail
+marquées envoyées. Une convocation avec un envoi WhatsApp manuel déjà
+programmé garde ce circuit. La file prend un événement par passage et un
+résultat incertain reste à examiner. Le journal de livraison réutilise le
+webhook existant. Ses filtres et sa rétention déterminent les confirmations
+visibles. Aucune modification n’est apportée au traitement des e-mails.
