@@ -592,6 +592,24 @@ module.exports = async function handler(req, res) {
       const resultat = await require('./_whatsapp-assistant').verifierCoexistence();
       return res.status(resultat.error ? 502 : 200).json(resultat);
     }
+    if (action === 'notifications_whatsapp') {
+      const operation = corps.operation;
+      const lecture = ['compte', 'modeles', 'bilan'].includes(operation);
+      if (!await principaleVerifiee(req, jeton, res, !lecture)) return;
+      const notifications = require('./_notifications-whatsapp');
+      try {
+        if (operation === 'compte') return res.status(200).json(await notifications.controleCompte());
+        if (operation === 'modeles') return res.status(200).json(await notifications.lireModeles(process.env));
+        if (operation === 'soumettre') return res.status(200).json(await notifications.soumettreModeles());
+        if (operation === 'essai') return res.status(200).json(await notifications.envoyerPilote(corps.modele));
+        if (operation === 'bilan' && /^ma2m_[a-z_]{1,40}$/.test(corps.modele || '')) {
+          return res.status(200).json(await notifications.bilan('pilote:' + corps.modele));
+        }
+        return res.status(400).json({ error: 'Opération de notification inconnue.' });
+      } catch (e) {
+        return res.status(502).json({ error: e.message });
+      }
+    }
     if (action === 'formulaire') return await formulairePublic(req, corps, res);
     // ---------- administrateur principal ----------
     if (['inviter', 'reinitialiser_mfa', 'acces'].includes(action)) {

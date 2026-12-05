@@ -6121,3 +6121,22 @@ l’Agenda. Événements lit les mannequins et intervenants du projet rattaché 
 le formulaire Agenda correspondant pour les modifier. Une publication seule peut
 ouvrir un nouveau projet prérempli. Le rattachement est enregistré après le projet
 et peut être réessayé sur ce même projet si la publication n’a pas pu être liée.
+
+### Notifications WhatsApp de l’administration — essai privé
+
+La rubrique **Messages → Plus d’outils → Notifications WhatsApp** permet au
+compte principal de lire et de soumettre les quatre modèles transactionnels,
+puis de tester un modèle français approuvé par Meta en catégorie Utility.
+Le module serveur réutilise les variables Meta existantes. Il ne fait aucun
+appel au fournisseur IA. Le chemin de production reste à raccorder aux
+actions administratives après validation du pilote.
+
+Pour un déploiement d’essai, appliquer `supabase-notifications-whatsapp.sql`
+sur la base de test, puis poser `WHATSAPP_NOTIFICATIONS_NUMERO_TEST` au format
+international et `WHATSAPP_NOTIFICATIONS_CONSENTEMENT_TEST=oui` après accord
+du destinataire de test. Ne pas saisir le jeton Meta dans l’interface.
+L’accès au compte WhatsApp Business avec `whatsapp_business_management`
+est nécessaire pour les modèles, et `whatsapp_business_messaging` pour l’envoi.
+La réservation est durable, une par modèle pour ce pilote. Un résultat
+incertain ne provoque aucun renvoi. Le bilan lit les états que le webhook
+existant a enregistrés, dans les limites de ses filtres et de sa rétention.

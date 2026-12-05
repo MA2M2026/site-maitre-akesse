@@ -16,7 +16,7 @@
     [null, 'Castings et demandes'],
     ['b2-candidatures', 'Candidatures casting'], ['b2-projets', 'Projets et castings'], ['b2-recruteurs', 'Demandes recruteurs'], ['b2-contacts', 'Messages de contact'], ['b2-assistant', 'Assistant MA2M'], ['b2-cours-talons', 'Cours de talons'],
     [null, 'Projets et convocations'],
-    ['b3c-agenda', 'Agenda des projets'], ['b2-selection', 'Annoncer la sélection'], ['b2-convocations', 'Convocations'], ['b2-rappel', 'Rappeler l’information'],
+    ['b3c-agenda', 'Agenda des projets'], ['b2-selection', 'Annoncer la sélection'], ['b2-convocations', 'Convocations'], ['b2-rappel', 'Rappeler l’information'], ['b2-notifications-whatsapp', 'Notifications WhatsApp', () => P.moi?.role === 'principal'],
     ['b2-places', 'Places limitées'], ['b2-defiles', 'Programmation défilé'], ['b2-cartes', 'Cartes d’événement'], ['b2-infos', 'Informations agence'], ['b2-messages-groupes', 'Messages groupés'], ['b2-fiches-evenement', 'Fiches événement'],
     [null, 'Mannequins'],
     ['b2-mannequins-publies', 'Mannequins'], ['b2-presences', 'Liste de présence'], ['b2-bulletins', 'Bulletins trimestriels'], ['b2-documents', 'Documents des mannequins'], ['b2-exterieures', 'Mannequins extérieures'], ['b2-validations', 'Validations en attente'], ['b3c-vedette-admin', 'Mannequin à la une'],
@@ -64,7 +64,7 @@
       pages: ['b3c-agenda', 'b2-convocations', 'b2-defiles', 'b2-cartes'],
       plus: ['b2-selection', 'b2-rappel', 'b2-places', 'b2-fiches-evenement'] },
     { cle: 'messages', ic: '💌', titre: 'Messages', sous: 'Convoquer, annoncer, informer', envoi: true, hero: heroMessages,
-      pages: ['b2-messages-groupes', 'b2-infos', 'b2-contacts', 'b2-assistant'], plus: [] },
+      pages: ['b2-messages-groupes', 'b2-infos', 'b2-contacts', 'b2-assistant'], plus: ['b2-notifications-whatsapp'] },
     { cle: 'site', ic: '🌐', titre: 'Le site', sous: 'Actualités, textes, vidéo', discret: true,
       pages: ['actualites', 'evenements', 'b3c-textes-pages', 'b3d-video-accueil'],
       plus: ['partenaires', 'b3c-mot-fondateur', 'b3c-instagram', 'b3c-traductions'] },
@@ -88,6 +88,7 @@
     'b2-places': ['🎟️', 'Événements à places limitées'], 'b2-fiches-evenement': ['🗒️', 'Fiches pratiques des événements'],
     'b2-messages-groupes': ['💌', 'WhatsApp, e-mail et application, à plusieurs'], 'b2-infos': ['📢', 'Une information de l’agence à toutes'],
     'b2-assistant': ['💬', 'Discussions de l’assistant et demandes de rappel'],
+    'b2-notifications-whatsapp': ['📲', 'Vérifier le compte Meta et tester les notifications'],
     'b2-contacts': ['✉️', 'Messages reçus depuis le site'],
     'actualites': ['📰', 'Les actualités du site'], 'evenements': ['🎆', 'Les événements affichés sur le site'],
     'b3c-textes-pages': ['✍️', 'Modifier les textes des pages'], 'b3d-video-accueil': ['🎞️', 'La vidéo de la page d’accueil'],
@@ -145,6 +146,54 @@
   MENU.forEach((m) => {
     if (m[0]) pages[m[0]] = async () => P.entete(m[1]) + '<div class="carte vide">Cette rubrique n’a pas pu être chargée. Vérifiez la connexion puis rechargez la page.</div>';
   });
+  pages['b2-notifications-whatsapp'] = () => P.entete('Notifications WhatsApp') + (
+    P.moi?.role !== 'principal' ? '<p>Réservé au compte principal.</p>' :
+    '<section class="carte"><h2>Essai privé</h2><p>Les essais partent uniquement vers le numéro de test autorisé.</p>' +
+    '<label for="notification-wa-modele">Notification à tester</label><select id="notification-wa-modele">' +
+    '<option value="ma2m_candidature_retenue">Candidature retenue</option>' +
+    '<option value="ma2m_candidature_refusee">Candidature refusée</option>' +
+    '<option value="ma2m_convocation">Convocation</option>' +
+    '<option value="ma2m_confirmation">Confirmation</option></select><div class="ligne">' +
+    [['compte', 'Vérifier le compte Meta'], ['modeles', 'Vérifier les modèles'], ['soumettre', 'Soumettre les modèles à Meta'],
+      ['essai', 'Envoyer un essai'], ['bilan', 'Vérifier la livraison']].map(([operation, libelle]) =>
+      '<button class="btn" type="button" data-action="notification-wa-pilote" data-operation="' + operation + '">' + libelle + '</button>'
+    ).join('') + '</div><p role="status" id="notification-wa-resultat"></p></section>');
+  P.actions['notification-wa-pilote'] = async (el) => {
+    if (P.moi?.role !== 'principal') return;
+    const panneau = el.closest('.carte');
+    const sortie = panneau.querySelector('#notification-wa-resultat');
+    const modele = panneau.querySelector('select').value;
+    const operation = el.dataset.operation;
+    el.disabled = true;
+    sortie.textContent = 'Vérification en cours…';
+    try {
+      const appeler = () => P.serveur('notifications_whatsapp', { operation, modele });
+      const resultat = await (['soumettre', 'essai'].includes(operation) ? P.sensible(appeler) : appeler());
+      if (operation === 'compte') {
+        const financement = !resultat.financement_lisible ? 'à vérifier' : resultat.financement ? 'référencé par Meta' : 'non renseigné';
+        sortie.textContent = 'Plafond Meta ' + (resultat.plafond || 'indisponible') + ' · Financement ' + financement + ' · Numéro ' + (resultat.numero || 'non vérifié') +
+          ((resultat.erreurs || []).length ? ' · Codes Meta ' + resultat.erreurs.map((e) => e.code || e.http).join(', ') : '');
+      } else if (Array.isArray(resultat)) {
+        const statuts = { APPROVED: 'approuvé', PENDING: 'en attente', REJECTED: 'refusé' };
+        sortie.textContent = resultat.map((m) => m.name + ' — ' + (statuts[m.status] || (m.code ? 'code Meta ' + m.code : 'statut à vérifier'))).join(' · ') ||
+          'Aucun des modèles MA2M n’a été trouvé.';
+      } else {
+        const etats = { absent: 'Aucun essai enregistré.', en_cours: 'Envoi réservé, résultat à vérifier.',
+          incertain: 'Résultat incertain. Vérifiez sur le téléphone de test.',
+          refuse: 'Envoi refusé par Meta.', accepte: 'Envoi accepté par Meta. Livraison à confirmer.' };
+        const livraison = resultat.livraison || [];
+        sortie.textContent = livraison.some((e) => e.statut === 'read' || e.statut === 'delivered')
+          ? 'Livraison confirmée par Meta.'
+          : livraison.some((e) => e.statut === 'failed') ? 'Échec de livraison signalé par Meta.'
+            : etats[resultat.etat] || 'Résultat indisponible.';
+      }
+    } catch (erreur) {
+      sortie.textContent = P.erreurTexte(erreur);
+    } finally {
+      el.disabled = false;
+    }
+  };
+
   // Pièces réservées (middleware.js) : la clé d'accès est posée par le serveur après la double
   // authentification (api/acces-tableau.js), puis les pièces sont chargées une seule fois, dans
   // l'ordre. Sans clé (compte sans droit), elles restent introuvables : la page le dit.
