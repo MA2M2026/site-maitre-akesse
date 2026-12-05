@@ -9,6 +9,13 @@ Rappelée trois fois le 07/10/2026 : des messages intermédiaires étaient encor
 partis en anglais alors que la règle était déjà écrite. Avant d'envoyer, relire :
 « est-ce bien du français ? ».
 
+## Reprise du pilote des notifications WhatsApp
+
+Pour poursuivre ce chantier, lire d’abord la
+[passation des notifications WhatsApp](PASSATION-NOTIFICATIONS-WHATSAPP.md).
+Elle indique le dernier état vérifié, le premier essai réel et le travail
+restant avant l’ouverture générale.
+
 # Consignes de communication avec la propriétaire du site
 
 - **Une seule chose à la fois.** Ne pas enchaîner plusieurs actions ou

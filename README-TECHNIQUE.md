@@ -6124,6 +6124,8 @@ et peut être réessayé sur ce même projet si la publication n’a pas pu êtr
 
 ### Notifications WhatsApp de l’administration — essai privé
 
+Pour reprendre le chantier, voir la [passation des notifications WhatsApp](PASSATION-NOTIFICATIONS-WHATSAPP.md).
+
 La rubrique **Messages → Plus d’outils → Notifications WhatsApp** permet au
 compte principal de lire et de soumettre les quatre modèles transactionnels,
 puis de tester un modèle français approuvé par Meta en catégorie Utility.
